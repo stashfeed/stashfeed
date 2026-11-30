@@ -11,7 +11,19 @@ enum class EditableKind(val field: String, val updateInput: String) {
 }
 
 /** A performer, tag or studio as the editor shows it; [id] is null for one that will be created on save. */
-data class EditableRef(val id: String?, val name: String, val detail: String? = null)
+data class EditableRef(
+    val id: String?,
+    val name: String,
+    val detail: String? = null,
+    /** For a performer found on a stash-box (by Stash Sense): created with this link and profile image. */
+    val stashBox: StashBoxLink? = null,
+)
+
+/** A performer's entry on a stash-box: the box's GraphQL endpoint, its ID there and its profile image. */
+data class StashBoxLink(val endpoint: String, val stashId: String, val imageUrl: String? = null)
+
+/** A performer to add to some of a gallery's images as well, as Stash Sense found them there. */
+data class ImagePerformerLink(val performer: EditableRef, val imageIds: List<String>)
 
 /** The editable fields of a scene, gallery or image. [creator] is the director (scenes) or photographer (others). */
 data class EditableItem(
@@ -32,6 +44,8 @@ data class EditableItem(
     val coverImage: String? = null,
     /** The file name, shown as a hint and used as a scrape query. */
     val fileName: String? = null,
+    /** Galleries: performers to add to single images too, on save. */
+    val imagePerformerLinks: List<ImagePerformerLink> = emptyList(),
 )
 
 /** How a scraper can look something up. */
@@ -67,7 +81,11 @@ class StashItemEditing(private val client: StashGraphQlClient) {
     /** Saves every field; creates performers, tags and a studio that don't exist yet. */
     suspend fun save(item: EditableItem) {
         val studioId = item.studio?.let { it.id ?: create("studioCreate", "StudioCreateInput", it.name) }
-        val performerIds = item.performers.map { it.id ?: create("performerCreate", "PerformerCreateInput", it.name) }
+        // New performers are created once and matched back by name, so image links below reuse the same ones.
+        val createdPerformers = mutableMapOf<String, String>()
+        suspend fun performerId(ref: EditableRef): String = ref.id
+            ?: createdPerformers.getOrPut(ref.name.lowercase()) { createPerformer(ref) }
+        val performerIds = item.performers.map { performerId(it) }
         val tagIds = item.tags.map { it.id ?: create("tagCreate", "TagCreateInput", it.name) }
         val input = buildMap<String, Any?> {
             put("id", item.id)
@@ -90,6 +108,28 @@ class StashItemEditing(private val client: StashGraphQlClient) {
             }
         """
         graphQlData(client.executeRaw(mutation, mapOf("input" to JSONObject(input.mapValues { (_, value) -> value ?: JSONObject.NULL }))))
+        item.imagePerformerLinks.filter { it.imageIds.isNotEmpty() }.forEach { link ->
+            val bulk = """
+                mutation EditImagePerformers(${'$'}input: BulkImageUpdateInput!) { bulkImageUpdate(input: ${'$'}input) { id } }
+            """
+            val input = mapOf("ids" to link.imageIds, "performer_ids" to mapOf("ids" to listOf(performerId(link.performer)), "mode" to "ADD"))
+            graphQlData(client.executeRaw(bulk, mapOf("input" to input)))
+        }
+    }
+
+    /** Creates a performer; one found on a stash-box keeps that link and its profile image. */
+    private suspend fun createPerformer(ref: EditableRef): String {
+        val box = ref.stashBox ?: return create("performerCreate", "PerformerCreateInput", ref.name)
+        val gql = """
+            mutation EditCreatePerformer(${'$'}input: PerformerCreateInput!) { performerCreate(input: ${'$'}input) { id } }
+        """
+        val input = buildMap<String, Any?> {
+            put("name", ref.name.trim())
+            put("stash_ids", listOf(mapOf("endpoint" to box.endpoint, "stash_id" to box.stashId)))
+            box.imageUrl?.let { put("image", it) }
+        }
+        return graphQlData(client.executeRaw(gql, mapOf("input" to input)))
+            .optJSONObject("performerCreate")?.optNullableString("id") ?: error("Stash did not create \"${ref.name}\"")
     }
 
     suspend fun searchPerformers(query: String): List<EditableRef> = search("findPerformers", "performers", "disambiguation", query)

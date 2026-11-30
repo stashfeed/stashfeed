@@ -68,6 +68,7 @@ import gomeng.dev.stashplayer.core.model.SceneBulkDeleteConfirmationState
 import gomeng.dev.stashplayer.core.model.SceneBulkDeleteResult
 import gomeng.dev.stashplayer.core.model.SimilarSceneRecommendation
 import gomeng.dev.stashplayer.core.model.SimilarVideosRecommendationSource
+import gomeng.dev.stashplayer.core.network.StashSenseAvailability
 import gomeng.dev.stashplayer.core.network.GraphQlStashStreamResolver
 import gomeng.dev.stashplayer.core.network.ResolvedStashStreamCandidate
 import gomeng.dev.stashplayer.core.network.StashGraphQlClient
@@ -267,6 +268,7 @@ fun PlayerRoute(
     onOpenScene: (String) -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onEditScene: (String) -> Unit = {},
+    onIdentifyScene: (String) -> Unit = {},
     onExitPlayer: () -> Unit = {},
     onPlaylistDrawerOpen: suspend (String, Int) -> Unit = { _, _ -> },
     /** Shrunk into the mini player bar: playback goes on, only the bar is drawn. */
@@ -393,6 +395,7 @@ fun PlayerRoute(
             onOpenScene = onOpenScene,
             onOpenSettings = onOpenSettings,
             onEditScene = onEditScene,
+            onIdentifyScene = onIdentifyScene,
             onExitPlayer = onExitPlayer,
             onRefreshStream = { streamLoadRetryKey += 1L },
             onPlaylistDrawerOpen = onPlaylistDrawerOpen,
@@ -434,6 +437,7 @@ private fun RealPlayerRoute(
     onOpenScene: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onEditScene: (String) -> Unit,
+    onIdentifyScene: (String) -> Unit,
     onExitPlayer: () -> Unit,
     onRefreshStream: () -> Unit,
     onPlaylistDrawerOpen: suspend (String, Int) -> Unit,
@@ -1744,6 +1748,7 @@ private fun RealPlayerRoute(
     val stashTagResourceGenerationRunning = stashTagResourceGenerationInFlight ||
         (stashTagDialogState as? StashTagDialogState.Error)
             ?.resourceGenerationState == StashTagResourceGenerationState.Running
+    val identifyAvailable by StashSenseAvailability.installed.collectAsState()
     val watchPageActionItems = PlayerWatchPageController.buildSceneWatchPageActionRowItems(
         ratingStep = ratingState.ratingStep,
         ratingUpdating = ratingState.isUpdating,
@@ -1753,6 +1758,7 @@ private fun RealPlayerRoute(
         oCounter = oCounter,
         oCounterUpdating = oCounterUpdating,
         ratingMessage = ratingState.message,
+        identifyAvailable = identifyAvailable == true,
     ).map { item ->
         if (item.action == gomeng.dev.stashplayer.core.player.PlayerExpandedStashAction.StashTag) {
             PlayerWatchPageController.buildPlayerStashTagActionRowItem(
@@ -2249,6 +2255,7 @@ private fun RealPlayerRoute(
             onToggleFavorite = toggleFavorite,
             onToggleWatchLater = toggleWatchLater,
             onEdit = { onEditScene(sceneId) },
+            onIdentify = { onIdentifyScene(sceneId) },
             onPlaySimilarScene = playSimilarScene,
             onAddSimilarSceneToQueue = addSimilarSceneToQueue,
             onRetrySimilarRecommendations = retrySimilarRecommendations,

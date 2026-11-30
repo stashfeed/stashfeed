@@ -1,5 +1,8 @@
 package gomeng.dev.stashplayer.app.navigation
 
+import androidx.navigation.navArgument
+import androidx.navigation.NavType
+import gomeng.dev.stashplayer.core.network.StashSenseAvailability
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -342,6 +345,9 @@ fun StashNavHost(
             StashShareInbox.downloadsShown()
         }
     }
+
+    // Whether Stash Sense is on this server, so Identify only shows where it works.
+    LaunchedEffect(runtimeProfile) { StashSenseAvailability.refresh(runtimeProfile) }
 
     LaunchedEffect(savedProfile, currentRoute) {
         if (shouldRedirectSetupWithSavedProfile(savedProfile != null, currentRoute)) {
@@ -870,9 +876,13 @@ fun StashNavHost(
                             onOpenGallery = { linkedGalleryId -> navController.navigate(galleryDetailRouteForGallery(linkedGalleryId)) },
                             onOpenSettings = { navigateSecondary(SettingsDestinations.Root) },
                             onEditGallery = { editedGalleryId -> navController.navigate(editItemRoute(EditableKind.Gallery, editedGalleryId)) },
+                            onIdentifyGallery = { galleryToIdentify -> navController.navigate(editItemRoute(EditableKind.Gallery, galleryToIdentify, identify = true)) },
                         )
                     }
-                    composable(EditItemRoutePattern) { backStackEntry ->
+                    composable(
+                        EditItemRoutePattern,
+                        arguments = listOf(navArgument("identify") { type = NavType.BoolType; defaultValue = false }),
+                    ) { backStackEntry ->
                         val kind = backStackEntry.arguments?.getString("kind")?.let { name -> EditableKind.entries.firstOrNull { it.name == name } }
                         val itemId = backStackEntry.arguments?.getString("itemId").orEmpty()
                         if (kind != null && itemId.isNotEmpty()) {
@@ -880,6 +890,7 @@ fun StashNavHost(
                                 kind = kind,
                                 id = itemId,
                                 isFoldLikeLayout = isFoldLikeLayout,
+                                startIdentify = backStackEntry.arguments?.getBoolean("identify") == true,
                                 onBack = { if (!navController.popBackStack()) navigateTopLevel(TopLevelDestination.Home) },
                             )
                         }
@@ -965,6 +976,10 @@ fun StashNavHost(
                             playerMinimized = true
                             navController.navigate(editItemRoute(EditableKind.Scene, editedSceneId))
                         },
+                        onIdentifyScene = { sceneToIdentify ->
+                            playerMinimized = true
+                            navController.navigate(editItemRoute(EditableKind.Scene, sceneToIdentify, identify = true))
+                        },
                         onExitPlayer = ::exitPlayer,
                         onPlaylistDrawerOpen = ::ensurePlaylistTrailingItems,
                         minimized = playerMinimized,
@@ -1012,6 +1027,10 @@ fun StashNavHost(
                     onEditImage = { imageId ->
                         activeGalleryPhotoViewer = null
                         navController.navigate(editItemRoute(EditableKind.Image, imageId))
+                    },
+                    onIdentifyImage = { imageId ->
+                        activeGalleryPhotoViewer = null
+                        navController.navigate(editItemRoute(EditableKind.Image, imageId, identify = true))
                     },
                 )
             }

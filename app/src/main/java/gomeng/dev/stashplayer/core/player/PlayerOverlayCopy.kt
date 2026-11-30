@@ -92,6 +92,8 @@ enum class PlayerExpandedStashAction {
     MoreDetails,
     /** Opens the scene editor (watch page only). */
     Edit,
+    /** Opens the scene editor with Stash Sense's performer search (watch page only, when installed). */
+    Identify,
 }
 
 enum class PlayerExpandedStashActionVisualState {

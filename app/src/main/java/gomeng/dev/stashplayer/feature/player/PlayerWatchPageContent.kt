@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.Star
@@ -121,6 +122,7 @@ fun PlayerWatchPageContent(
     onToggleFavorite: () -> Unit,
     onToggleWatchLater: () -> Unit,
     onEdit: () -> Unit,
+    onIdentify: () -> Unit,
     onPlaySimilarScene: (String) -> Unit,
     onAddSimilarSceneToQueue: (String) -> Unit,
     onRetrySimilarRecommendations: () -> Unit,
@@ -187,6 +189,7 @@ fun PlayerWatchPageContent(
                             onToggleWatchLater = onToggleWatchLater,
                             onOpenDetails = { detailsDialogOpen = true },
                             onEdit = onEdit,
+                            onIdentify = onIdentify,
                         )
                     }
                     SceneWatchPageSection.RatingControls -> PlayerWatchPageRatingControlsSurface(
@@ -358,6 +361,7 @@ private fun PlayerWatchPageActionRow(
     onToggleWatchLater: () -> Unit,
     onOpenDetails: () -> Unit,
     onEdit: () -> Unit,
+    onIdentify: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -378,6 +382,7 @@ private fun PlayerWatchPageActionRow(
                     PlayerExpandedStashAction.MoreDetails -> onOpenDetails
                     PlayerExpandedStashAction.Rating -> ({})
                     PlayerExpandedStashAction.Edit -> onEdit
+                    PlayerExpandedStashAction.Identify -> onIdentify
                 },
             )
         }
@@ -467,6 +472,7 @@ private fun PlayerExpandedStashAction.watchPageIcon(
     PlayerExpandedStashAction.MoreDetails -> Icons.Outlined.Info
     PlayerExpandedStashAction.Rating -> Icons.Outlined.Star
     PlayerExpandedStashAction.Edit -> Icons.Outlined.Edit
+    PlayerExpandedStashAction.Identify -> Icons.Outlined.Face
 }
 
 @Composable

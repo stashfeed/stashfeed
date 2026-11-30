@@ -61,7 +61,9 @@ import gomeng.dev.stashplayer.core.network.EditableItem
 import gomeng.dev.stashplayer.core.network.EditableKind
 import gomeng.dev.stashplayer.core.network.EditableRef
 import gomeng.dev.stashplayer.core.network.StashGraphQlClient
+import gomeng.dev.stashplayer.core.network.ImagePerformerLink
 import gomeng.dev.stashplayer.core.network.StashItemEditing
+import gomeng.dev.stashplayer.core.network.StashSenseAvailability
 import gomeng.dev.stashplayer.core.network.StashSettingsRepository
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
 import gomeng.dev.stashplayer.core.ui.designsystem.StashSpace
@@ -82,6 +84,8 @@ fun EditItemRoute(
     id: String,
     isFoldLikeLayout: Boolean,
     onBack: () -> Unit,
+    /** Opens Stash Sense's performer search as soon as the item is loaded (the Identify shortcut). */
+    startIdentify: Boolean = false,
 ) {
     val context = LocalContext.current
     val settingsRepository = remember(context) { StashSettingsRepository(context) }
@@ -97,6 +101,16 @@ fun EditItemRoute(
     var confirmLeave by remember { mutableStateOf(false) }
     var picker by remember { mutableStateOf<PickerKind?>(null) }
     var scraping by remember { mutableStateOf(false) }
+    var identifying by remember { mutableStateOf(false) }
+    var identifyStarted by remember { mutableStateOf(false) }
+    val senseInstalled by StashSenseAvailability.installed.collectAsState()
+    LaunchedEffect(profile) { StashSenseAvailability.refresh(profile) }
+    LaunchedEffect(startIdentify, senseInstalled, original) {
+        if (startIdentify && !identifyStarted && senseInstalled == true && original != null) {
+            identifyStarted = true
+            identifying = true
+        }
+    }
 
     LaunchedEffect(editing, kind, id) {
         val client = editing ?: return@LaunchedEffect
@@ -200,6 +214,7 @@ fun EditItemRoute(
                 isFoldLikeLayout = isFoldLikeLayout,
                 onChange = { draft = it },
                 onPick = { picker = it },
+                onIdentify = if (senseInstalled == true) ({ identifying = true }) else null,
             )
         }
     }
@@ -226,6 +241,22 @@ fun EditItemRoute(
                 onDismiss = { picker = null },
             )
         }
+        val activeProfile = profile
+        if (identifying && activeProfile != null) {
+            IdentifySheet(
+                item = current,
+                profile = activeProfile,
+                onAdd = { found ->
+                    val latest = draft ?: return@IdentifySheet
+                    draft = latest.copy(
+                        performers = (latest.performers + found.ref).distinctBy { it.id ?: it.stashBox?.stashId ?: it.name.lowercase() },
+                        imagePerformerLinks = if (found.imageIds.isEmpty()) latest.imagePerformerLinks
+                        else latest.imagePerformerLinks + ImagePerformerLink(found.ref, found.imageIds),
+                    )
+                },
+                onDismiss = { identifying = false },
+            )
+        }
         if (scraping) {
             ScrapeSheet(
                 item = current,
@@ -249,6 +280,7 @@ private fun EditForm(
     isFoldLikeLayout: Boolean,
     onChange: (EditableItem) -> Unit,
     onPick: (PickerKind) -> Unit,
+    onIdentify: (() -> Unit)?,
 ) {
     Column(
         modifier = Modifier
@@ -309,7 +341,11 @@ private fun EditForm(
                 RefChip(studio) { onChange(item.copy(studio = null)) }
             } ?: Text(stringResource(R.string.edit_none), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-            SectionHeader(stringResource(R.string.edit_field_performers), stringResource(R.string.edit_add)) { onPick(PickerKind.Performer) }
+            SectionHeader(
+                stringResource(R.string.edit_field_performers),
+                stringResource(R.string.edit_add),
+                secondary = onIdentify?.let { identify -> stringResource(R.string.identify_action) to identify },
+            ) { onPick(PickerKind.Performer) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 item.performers.forEach { ref -> RefChip(ref) { onChange(item.copy(performers = item.performers - ref)) } }
             }
@@ -372,9 +408,10 @@ private fun EditCard(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SectionHeader(title: String, action: String, onAction: () -> Unit) {
+private fun SectionHeader(title: String, action: String, secondary: Pair<String, () -> Unit>? = null, onAction: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        secondary?.let { (label, onClick) -> TextButton(onClick = onClick) { Text(label) } }
         TextButton(onClick = onAction) { Text(action) }
     }
 }
@@ -405,7 +442,7 @@ private fun changedFieldCount(original: EditableItem?, draft: EditableItem?): In
     if (original == null || draft == null) return 0
     return listOf<(EditableItem) -> Any?>(
         { it.title }, { it.code }, { it.date }, { it.details }, { it.creator }, { it.urls }, { it.rating100 },
-        { it.organized }, { it.studio }, { it.performers }, { it.tags }, { it.coverImage },
+        { it.organized }, { it.studio }, { it.performers }, { it.tags }, { it.coverImage }, { it.imagePerformerLinks },
     ).count { field -> field(original) != field(draft) }
 }
 

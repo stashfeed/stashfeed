@@ -50,6 +50,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -175,6 +176,7 @@ import gomeng.dev.stashplayer.core.model.stashGalleryImageGridLayoutPolicy
 import gomeng.dev.stashplayer.core.model.stashGalleryImageGridThumbnailHeightDp
 import gomeng.dev.stashplayer.core.model.stashImageSortOptions
 import gomeng.dev.stashplayer.core.model.switchStashGalleryBrowseMode
+import gomeng.dev.stashplayer.core.network.StashSenseAvailability
 import gomeng.dev.stashplayer.core.network.StashGraphQlClient
 import gomeng.dev.stashplayer.core.network.StashServerProfile
 import gomeng.dev.stashplayer.core.network.StashSettingsRepository
@@ -1392,6 +1394,7 @@ fun GalleryDetailRoute(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     onEditGallery: (String) -> Unit = {},
+    onIdentifyGallery: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val settingsRepository = remember(context) { StashSettingsRepository(context) }
@@ -1511,6 +1514,7 @@ fun GalleryDetailRoute(
         onOpenGallery = onOpenGallery,
         onOpenSettings = onOpenSettings,
         onEditGallery = { onEditGallery(galleryId) },
+        onIdentifyGallery = { onIdentifyGallery(galleryId) },
     )
 }
 
@@ -1524,7 +1528,9 @@ fun GalleryPhotoViewerOverlay(
     modifier: Modifier = Modifier,
     onOpenLinkedGallery: (String) -> Unit = {},
     onEditImage: (String) -> Unit = {},
+    onIdentifyImage: (String) -> Unit = {},
 ) {
+    val identifyAvailable by StashSenseAvailability.installed.collectAsState()
     val context = LocalContext.current
     val settingsRepository = remember(context) { StashSettingsRepository(context) }
     val persistedGalleryPhotoDisplayMode by settingsRepository.galleryPhotoDisplayMode.collectAsState(initial = null)
@@ -2092,6 +2098,11 @@ fun GalleryPhotoViewerOverlay(
                         contentDescription = stringResource(R.string.gallery_photo_viewer_details_content_description),
                         tint = Color.White,
                     )
+                }
+                if (identifyAvailable == true) {
+                    IconButton(onClick = { activeImage?.id?.let(onIdentifyImage) }, enabled = activeImage != null) {
+                        Icon(imageVector = Icons.Outlined.Face, contentDescription = stringResource(R.string.identify_title), tint = Color.White)
+                    }
                 }
                 IconButton(onClick = { activeImage?.id?.let(onEditImage) }, enabled = activeImage != null) {
                     Icon(imageVector = Icons.Outlined.Edit, contentDescription = stringResource(R.string.edit_title_image), tint = Color.White)
@@ -2724,8 +2735,10 @@ private fun GalleryDetailContent(
     onOpenGallery: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onEditGallery: () -> Unit,
+    onIdentifyGallery: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val identifyAvailable by StashSenseAvailability.installed.collectAsState()
     val horizontalPadding = if (isFoldLikeLayout) StashSpacing.ScreenHorizontalExpanded else StashSpacing.ScreenHorizontalCompact
     val gridGap = StashSpacing.CardGap
     val bottomContentPadding = 96.dp
@@ -2759,6 +2772,11 @@ private fun GalleryDetailContent(
                 }
             },
             actions = {
+                if (identifyAvailable == true) {
+                    IconButton(onClick = onIdentifyGallery, enabled = serverProfile != null) {
+                        Icon(Icons.Outlined.Face, contentDescription = stringResource(R.string.identify_title))
+                    }
+                }
                 IconButton(onClick = onEditGallery, enabled = serverProfile != null) {
                     Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.edit_title_gallery))
                 }

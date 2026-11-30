@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Finding performers with Stash Sense. -->
+    <string name="identify_action">Identify</string>
+    <string name="identify_title">Identify performers</string>
+    <string name="identify_cancel">Cancel</string>
+    <string name="identify_loading_scene">Stash Sense is looking at frames of this scene on your server. This takes about 1–2 minutes; you can keep editing.</string>
+    <string name="identify_loading_image">Stash Sense is looking at this image. The first look after the server restarts takes longer.</string>
+    <string name="identify_loading_gallery">Stash Sense is looking at every image of this gallery. Large galleries take a few minutes; over about 100 images it may time out.</string>
+    <string name="identify_nobody">No faces Stash Sense could match.</string>
+    <string name="identify_in_frames">In %1$d of %2$d frames</string>
+    <string name="identify_in_images">In %1$d of %2$d images</string>
+    <string name="identify_in_library">In library</string>
+    <string name="identify_new">New</string>
+    <string name="identify_add">Add</string>
+    <string name="identify_add_new">Add as new</string>
+    <string name="identify_added">Added</string>
+    <string name="identify_other_candidates">Other candidates</string>
+    <string name="identify_strong">strong match</string>
+    <string name="identify_likely">likely</string>
+    <string name="identify_weak">no confident match</string>
+    <string name="identify_not_installed">Stash Sense isn\'t installed or enabled on your Stash server.</string>
+    <plurals name="identify_people_frames">
+        <item quantity="one">%1$d person · %2$d frames</item>
+        <item quantity="other">%1$d people · %2$d frames</item>
+    </plurals>
+    <plurals name="identify_faces">
+        <item quantity="one">%1$d face</item>
+        <item quantity="other">%1$d faces</item>
+    </plurals>
+    <plurals name="identify_people_images">
+        <item quantity="one">%1$d person · %2$d images</item>
+        <item quantity="other">%1$d people · %2$d images</item>
+    </plurals>
+    <plurals name="identify_also_images">
+        <item quantity="one">Also add to the %d image they\'re in</item>
+        <item quantity="other">Also add to the %d images they\'re in</item>
+    </plurals>
+</resources>

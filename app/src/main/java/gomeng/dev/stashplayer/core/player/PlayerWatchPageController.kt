@@ -267,6 +267,7 @@ object PlayerWatchPageController {
         oCounter: Int? = null,
         oCounterUpdating: Boolean = false,
         ratingMessage: String? = null,
+        identifyAvailable: Boolean = false,
     ): List<PlayerExpandedStashActionRowItem> {
         val localItems = buildPlayerExpandedStashActionRowItems(
             ratingStep = ratingStep,
@@ -289,6 +290,12 @@ object PlayerWatchPageController {
                     updating = oCounterUpdating,
                 )
             },
+            PlayerExpandedStashActionRowItem(
+                action = PlayerExpandedStashAction.Identify,
+                label = stashString(R.string.identify_action),
+                contentDescription = stashString(R.string.identify_title),
+                visualState = PlayerExpandedStashActionVisualState.Inactive,
+            ).takeIf { identifyAvailable },
             PlayerExpandedStashActionRowItem(
                 action = PlayerExpandedStashAction.Edit,
                 label = stashString(R.string.edit_action),

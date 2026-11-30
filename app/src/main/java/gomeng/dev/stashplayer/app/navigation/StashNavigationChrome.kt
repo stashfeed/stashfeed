@@ -75,9 +75,11 @@ internal fun galleryDetailRouteForGallery(galleryId: String): String =
     "gallery/${galleryId.encodeRouteSegment()}"
 
 /** The editor for a scene, gallery or image. */
-internal const val EditItemRoutePattern = "edit/{kind}/{itemId}"
+internal const val EditItemRoutePattern = "edit/{kind}/{itemId}?identify={identify}"
 
-internal fun editItemRoute(kind: EditableKind, id: String): String = "edit/${kind.name}/${id.encodeRouteSegment()}"
+/** [identify]: open Stash Sense's performer search right away (the Identify shortcut). */
+internal fun editItemRoute(kind: EditableKind, id: String, identify: Boolean = false): String =
+    "edit/${kind.name}/${id.encodeRouteSegment()}?identify=$identify"
 
 internal const val PerformerProfileRoutePattern = "performer/{performerId}"
 

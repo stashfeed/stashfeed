@@ -32,6 +32,7 @@ import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.outlined.AspectRatio
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.LockOpen
@@ -429,6 +430,7 @@ private fun PlayerExpandedStashActionRow(
                         PlayerExpandedStashAction.MoreDetails -> onOpenDetails
                         PlayerExpandedStashAction.Rating -> ({})
                         PlayerExpandedStashAction.Edit -> ({})
+                        PlayerExpandedStashAction.Identify -> ({})
                     },
                 )
             }
@@ -490,6 +492,7 @@ private fun PlayerExpandedStashActionChip(
                 PlayerExpandedStashAction.MoreDetails -> Icons.Outlined.MoreHoriz
                 PlayerExpandedStashAction.Rating -> Icons.Outlined.Star
                 PlayerExpandedStashAction.Edit -> Icons.Outlined.Edit
+                PlayerExpandedStashAction.Identify -> Icons.Outlined.Face
             },
             contentDescription = null,
             tint = accentColor.copy(alpha = contentAlpha),
