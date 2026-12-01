@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.app.navigation
 
+import gomeng.dev.stashplayer.feature.review.PerformerReviewRoute
 import androidx.navigation.navArgument
 import androidx.navigation.NavType
 import gomeng.dev.stashplayer.core.network.StashSenseAvailability
@@ -189,6 +190,7 @@ private enum class TopLevelDestination(
 /** Screens that used to be tabs; they now open from Explore or Library. */
 private const val GalleryRoutePath = "gallery"
 private const val QueueRoutePath = "queue"
+private const val PerformerReviewRoutePath = "performer-review"
 private const val DownloadsRoutePath = "downloads"
 private const val LegacyHomeRoutePath = "home/dashboard"
 
@@ -790,6 +792,7 @@ fun StashNavHost(
                                 onOpenPerformer = { performerId ->
                                     navController.navigate(performerProfileRouteForPerformer(performerId))
                                 },
+                                onOpenReview = { navController.navigate(PerformerReviewRoutePath) },
                             )
                         }
                     }
@@ -895,6 +898,12 @@ fun StashNavHost(
                             )
                         }
                     }
+                    composable(PerformerReviewRoutePath) {
+                        PerformerReviewRoute(
+                            onBack = { if (!navController.popBackStack()) navigateTopLevel(TopLevelDestination.Performers) },
+                            onOpenScene = { sceneId -> openPlaybackQueueScene(sceneId = sceneId, scenes = emptyList()) },
+                        )
+                    }
                     composable(QueueRoutePath) {
                         QueueRoute(
                             isFoldLikeLayout = isFoldLikeLayout,
@@ -979,6 +988,10 @@ fun StashNavHost(
                         onIdentifyScene = { sceneToIdentify ->
                             playerMinimized = true
                             navController.navigate(editItemRoute(EditableKind.Scene, sceneToIdentify, identify = true))
+                        },
+                        onOpenPerformer = { performerId ->
+                            playerMinimized = true
+                            navController.navigate(performerProfileRouteForPerformer(performerId))
                         },
                         onExitPlayer = ::exitPlayer,
                         onPlaylistDrawerOpen = ::ensurePlaylistTrailingItems,

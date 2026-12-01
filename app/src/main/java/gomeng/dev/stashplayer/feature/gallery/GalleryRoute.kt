@@ -1,5 +1,13 @@
 package gomeng.dev.stashplayer.feature.gallery
 
+import gomeng.dev.stashplayer.feature.edit.QuickIdentifySheet
+import gomeng.dev.stashplayer.feature.edit.IdentifyTarget
+import gomeng.dev.stashplayer.core.network.EditableKind
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
 import gomeng.dev.stashplayer.core.model.StashSavedFilterMode
 import gomeng.dev.stashplayer.core.model.StashServerSavedFilter
@@ -1561,6 +1569,9 @@ fun GalleryPhotoViewerOverlay(
     var ratingStates by remember(images) { mutableStateOf<Map<String, PlayerRatingState>>(emptyMap()) }
     var oCounterUpdatingImageId by remember { mutableStateOf<String?>(null) }
     var viewerViewportSize by remember { mutableStateOf(IntSize.Zero) }
+    var identifyImageId by remember { mutableStateOf<String?>(null) }
+    var performersReloadKey by remember { mutableIntStateOf(0) }
+    var oMenuOpen by remember { mutableStateOf(false) }
     val zoomStates = remember(viewerImages) { mutableStateMapOf<String, GalleryPhotoZoomState>() }
     val activeImageId = viewerImages.getOrNull(pagerState.currentPage)?.id
     val activeZoomState = activeImageId?.let { zoomStates[it] } ?: GalleryPhotoZoomState()
@@ -2038,253 +2049,182 @@ fun GalleryPhotoViewerOverlay(
             )
         }
 
+        val appreciationLabel = if (appreciationModeEnabled) {
+            stringResource(R.string.gallery_photo_viewer_appreciation_mode_on)
+        } else {
+            stringResource(R.string.gallery_photo_viewer_appreciation_mode_off)
+        }
+        val slideshowLabel = if (slideshowPlaying) {
+            stringResource(R.string.gallery_photo_viewer_slideshow_pause)
+        } else {
+            stringResource(R.string.gallery_photo_viewer_slideshow_play)
+        }
+        val toggleSlideshow = {
+            if (policy.totalCount > 1) {
+                slideshowPlaying = !slideshowPlaying
+                refreshChrome(show = true)
+            }
+        }
         if (policy.chromeVisible && viewerChromePolicy.showTopChrome) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .background(Color.Black.copy(alpha = 0.58f))
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                StashSecondaryButton(
-                    text = stringResource(R.string.gallery_photo_viewer_close_action),
-                    onClick = onDismiss,
-                    contentDescription = stringResource(R.string.gallery_photo_viewer_close_content_description),
+            PhotoViewerTopBar(
+                title = policy.image?.title.takeIf { viewerChromePolicy.showPersistentMetadataChrome },
+                indexLabel = policy.indexLabel,
+                onBack = onDismiss,
+                modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding(),
+            ) { close ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.gallery_photo_viewer_details_content_description)) },
+                    leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
+                    enabled = activeImage != null,
+                    onClick = { close(); detailsDialogOpen = true; refreshChrome(show = true) },
                 )
-                Column(modifier = Modifier.weight(1f)) {
-                    if (viewerChromePolicy.showPersistentMetadataChrome) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.edit_title_image)) },
+                    leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                    enabled = activeImage != null,
+                    onClick = { close(); activeImage?.id?.let(onEditImage) },
+                )
+                DropdownMenuItem(
+                    text = { Text(slideshowLabel) },
+                    enabled = policy.totalCount > 1,
+                    onClick = { close(); toggleSlideshow() },
+                )
+                DropdownMenuItem(
+                    text = {
                         Text(
-                            text = policy.image?.title.orEmpty(),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            when (photoDisplayMode) {
+                                GalleryPhotoDisplayMode.FitToScreen -> stringResource(R.string.gallery_photo_viewer_fit_mode)
+                                GalleryPhotoDisplayMode.OriginalSize -> stringResource(R.string.gallery_photo_viewer_original_mode)
+                            },
                         )
-                    }
-                    Text(
-                        text = policy.indexLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color.White.copy(alpha = 0.78f),
-                    )
-                }
-                if (viewerChromePolicy.showAppreciationModeToggleInTopChrome) {
-                    StashSecondaryButton(
-                        text = if (appreciationModeEnabled) {
-                            stringResource(R.string.gallery_photo_viewer_appreciation_mode_on)
-                        } else {
-                            stringResource(R.string.gallery_photo_viewer_appreciation_mode_off)
-                        },
-                        onClick = {
-                            appreciationModeEnabled = !appreciationModeEnabled
-                            refreshChrome(show = true)
-                        },
-                        selected = appreciationModeEnabled,
-                        contentDescription = stringResource(
-                            R.string.gallery_photo_viewer_appreciation_mode_content_description,
-                        ),
-                    )
-                }
-                IconButton(
+                    },
                     onClick = {
-                        detailsDialogOpen = true
+                        close()
+                        val update = toggleGalleryPhotoDisplayMode(photoDisplayMode, activeZoomState)
+                        photoDisplayMode = update.displayMode
+                        scope.launch { settingsRepository.setGalleryPhotoDisplayMode(update.displayMode) }
+                        activeImageId?.let { zoomStates[it] = update.zoomState }
                         refreshChrome(show = true)
                     },
-                    enabled = activeImage != null,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Info,
-                        contentDescription = stringResource(R.string.gallery_photo_viewer_details_content_description),
-                        tint = Color.White,
-                    )
-                }
-                if (identifyAvailable == true) {
-                    IconButton(onClick = { activeImage?.id?.let(onIdentifyImage) }, enabled = activeImage != null) {
-                        Icon(imageVector = Icons.Outlined.Face, contentDescription = stringResource(R.string.identify_title), tint = Color.White)
+                )
+                DropdownMenuItem(
+                    text = { Text(appreciationLabel) },
+                    onClick = {
+                        close()
+                        appreciationModeEnabled = !appreciationModeEnabled
+                        refreshChrome(show = true)
+                    },
+                )
+                if (viewerChromePolicy.showLinkedGalleryShortcut) {
+                    resolveGalleryPhotoLinkedGalleryNavigation(activeImage, 0)?.let { navigation ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.gallery_photo_viewer_open_linked_gallery, navigation.label)) },
+                            onClick = {
+                                close()
+                                slideshowPlaying = false
+                                onOpenLinkedGallery(navigation.galleryId)
+                            },
+                        )
                     }
-                }
-                IconButton(onClick = { activeImage?.id?.let(onEditImage) }, enabled = activeImage != null) {
-                    Icon(imageVector = Icons.Outlined.Edit, contentDescription = stringResource(R.string.edit_title_image), tint = Color.White)
                 }
             }
         }
 
-        if (policy.chromeVisible) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val transportState = PlayerOverlayTransportUiState(
-                    visible = true,
-                    previousContentDescription = stringResource(R.string.gallery_photo_viewer_previous_content_description),
-                    playPauseContentDescription = if (slideshowPlaying) {
-                        stringResource(R.string.gallery_photo_viewer_slideshow_pause)
-                    } else {
-                        stringResource(R.string.gallery_photo_viewer_slideshow_play)
+        if (policy.chromeVisible && viewerChromePolicy.showEditingControls) {
+            Box(modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp)) {
+                PhotoViewerBottomBar(
+                    imageId = activeImage?.id,
+                    profile = serverProfile,
+                    performersReloadKey = performersReloadKey,
+                    identifyAvailable = identifyAvailable == true && serverProfile != null,
+                    oCount = activeOCounter,
+                    oEnabled = activeImage != null && oCounterUpdatingImageId == null,
+                    onIdentify = {
+                        slideshowPlaying = false
+                        identifyImageId = activeImage?.id
                     },
-                    nextContentDescription = stringResource(R.string.gallery_photo_viewer_next_content_description),
-                    previousEnabled = policy.hasPrevious,
-                    playPauseEnabled = policy.totalCount > 1,
-                    nextEnabled = policy.hasNext,
-                )
-                if (bottomToolsExpanded) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color.Black.copy(alpha = 0.58f))
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (!viewerChromePolicy.showAppreciationModeToggleInTopChrome) {
-                            StashSecondaryButton(
-                                text = if (appreciationModeEnabled) {
-                                    stringResource(R.string.gallery_photo_viewer_appreciation_mode_on)
-                                } else {
-                                    stringResource(R.string.gallery_photo_viewer_appreciation_mode_off)
-                                },
-                                onClick = {
-                                    appreciationModeEnabled = !appreciationModeEnabled
-                                    refreshChrome(show = true)
-                                },
-                                selected = appreciationModeEnabled,
-                                contentDescription = stringResource(
-                                    R.string.gallery_photo_viewer_appreciation_mode_content_description,
-                                ),
-                            )
-                        }
-                        StashSecondaryButton(
-                            text = if (tapNavigationEnabled) {
-                                stringResource(R.string.gallery_photo_viewer_tap_navigation_on)
-                            } else {
-                                stringResource(R.string.gallery_photo_viewer_tap_navigation_off)
+                    onAddO = { mutateImageOCounter(GalleryImageOCounterAction.Increment) },
+                    onOMenu = { oMenuOpen = true },
+                ) {
+                    activeRatingState?.let { ratingState ->
+                        PlayerRatingControls(
+                            ratingStep = ratingState.ratingStep,
+                            ratingMessage = ratingState.message,
+                            ratingUpdating = ratingState.isUpdating,
+                            onSelectRatingStep = ::selectImageRatingStep,
+                        )
+                    }
+                }
+                DropdownMenu(expanded = oMenuOpen, onDismissRequest = { oMenuOpen = false }) {
+                    listOf(GalleryImageOCounterAction.Decrement, GalleryImageOCounterAction.Reset).forEach { action ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    when (action) {
+                                        GalleryImageOCounterAction.Decrement -> stringResource(R.string.gallery_photo_viewer_o_decrement)
+                                        else -> stringResource(R.string.gallery_photo_viewer_o_reset)
+                                    },
+                                )
                             },
                             onClick = {
-                                tapNavigationEnabled = !tapNavigationEnabled
-                                refreshChrome(show = true)
+                                oMenuOpen = false
+                                mutateImageOCounter(action)
                             },
-                            enabled = appreciationModeEnabled,
-                            selected = appreciationModeEnabled && tapNavigationEnabled,
-                            contentDescription = stringResource(
-                                R.string.gallery_photo_viewer_tap_navigation_content_description,
-                            ),
-                        )
-                        if (viewerChromePolicy.showEditingControls) {
-                            Text(
-                                text = stringResource(R.string.gallery_image_o_counter_label, activeOCounter),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Color.White,
-                            )
-                            galleryPhotoViewerOCounterToolbarActions().forEach { action ->
-                                StashSecondaryButton(
-                                    text = when (action) {
-                                        GalleryImageOCounterAction.Increment -> stringResource(R.string.gallery_photo_viewer_o_increment)
-                                        GalleryImageOCounterAction.Decrement -> stringResource(R.string.gallery_photo_viewer_o_decrement)
-                                        GalleryImageOCounterAction.Reset -> stringResource(R.string.gallery_photo_viewer_o_reset)
-                                    },
-                                    onClick = { mutateImageOCounter(action) },
-                                    enabled = activeImage != null && oCounterUpdatingImageId == null,
-                                    contentDescription = when (action) {
-                                        GalleryImageOCounterAction.Increment -> stringResource(R.string.gallery_photo_viewer_o_increment_content_description)
-                                        GalleryImageOCounterAction.Decrement -> stringResource(R.string.gallery_photo_viewer_o_decrement_content_description)
-                                        GalleryImageOCounterAction.Reset -> stringResource(R.string.gallery_photo_viewer_o_reset_content_description)
-                                    },
-                                )
-                            }
-                            activeRatingState?.let { ratingState ->
-                                PlayerRatingControls(
-                                    ratingStep = ratingState.ratingStep,
-                                    ratingMessage = ratingState.message,
-                                    ratingUpdating = ratingState.isUpdating,
-                                    onSelectRatingStep = ::selectImageRatingStep,
-                                )
-                            }
-                        }
-                        if (viewerChromePolicy.showLinkedGalleryShortcut) {
-                            val linkedGalleryNavigation = resolveGalleryPhotoLinkedGalleryNavigation(activeImage, 0)
-                            linkedGalleryNavigation?.let { navigation ->
-                                StashSecondaryButton(
-                                    text = stringResource(R.string.gallery_photo_viewer_open_linked_gallery, navigation.label),
-                                    onClick = {
-                                        slideshowPlaying = false
-                                        onOpenLinkedGallery(navigation.galleryId)
-                                    },
-                                    contentDescription = stringResource(
-                                        R.string.gallery_photo_viewer_open_linked_gallery_content_description,
-                                        navigation.label,
-                                    ),
-                                )
-                            }
-                        }
-                    }
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color.Black.copy(alpha = 0.52f))
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = policy.indexLabel,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White,
-                    )
-                    PlayerOverlayTransportControls(
-                        state = transportState,
-                        isPlaying = slideshowPlaying,
-                        onPreviousTransport = { navigateToPhotoIndex(policy.currentIndex - 1) },
-                        onPlayPause = {
-                            if (policy.totalCount > 1) {
-                                slideshowPlaying = !slideshowPlaying
-                                refreshChrome(show = true)
-                            }
-                        },
-                        onNextTransport = { navigateToPhotoIndex(policy.currentIndex + 1) },
-                        visualStyles = buildImageViewerTransportButtonVisualStyles(
-                            previousEnabled = transportState.previousEnabled,
-                            playPauseEnabled = transportState.playPauseEnabled,
-                            nextEnabled = transportState.nextEnabled,
-                        ),
-                        containerAlpha = ImageViewerTransportVisualPolicy.ContainerAlpha,
-                        buttonSpacingDp = ImageViewerTransportVisualPolicy.ButtonSpacingDp,
-                    )
-                    StashSecondaryButton(
-                        text = when (photoDisplayMode) {
-                            GalleryPhotoDisplayMode.FitToScreen -> stringResource(R.string.gallery_photo_viewer_fit_mode)
-                            GalleryPhotoDisplayMode.OriginalSize -> stringResource(R.string.gallery_photo_viewer_original_mode)
-                        },
-                        onClick = {
-                            val update = toggleGalleryPhotoDisplayMode(photoDisplayMode, activeZoomState)
-                            photoDisplayMode = update.displayMode
-                            scope.launch { settingsRepository.setGalleryPhotoDisplayMode(update.displayMode) }
-                            activeImageId?.let { zoomStates[it] = update.zoomState }
-                            refreshChrome(show = true)
-                        },
-                        selected = photoDisplayMode == GalleryPhotoDisplayMode.OriginalSize,
-                        contentDescription = stringResource(R.string.gallery_photo_viewer_display_mode_content_description),
-                    )
-                    IconButton(
-                        onClick = {
-                            bottomToolsExpanded = !bottomToolsExpanded
-                            refreshChrome(show = true)
-                        },
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.MoreVert,
-                            contentDescription = stringResource(R.string.gallery_photo_viewer_more_tools_content_description),
-                            tint = Color.White,
                         )
                     }
                 }
+            }
+        } else if (policy.chromeVisible) {
+            // Appreciation mode: only the way back out, tap navigation and the slideshow.
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(12.dp)
+                    .background(Color.Black.copy(alpha = 0.58f), RoundedCornerShape(percent = 50))
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StashSecondaryButton(
+                    text = appreciationLabel,
+                    onClick = {
+                        appreciationModeEnabled = !appreciationModeEnabled
+                        refreshChrome(show = true)
+                    },
+                    selected = appreciationModeEnabled,
+                    contentDescription = stringResource(R.string.gallery_photo_viewer_appreciation_mode_content_description),
+                )
+                StashSecondaryButton(
+                    text = if (tapNavigationEnabled) {
+                        stringResource(R.string.gallery_photo_viewer_tap_navigation_on)
+                    } else {
+                        stringResource(R.string.gallery_photo_viewer_tap_navigation_off)
+                    },
+                    onClick = {
+                        tapNavigationEnabled = !tapNavigationEnabled
+                        refreshChrome(show = true)
+                    },
+                    selected = tapNavigationEnabled,
+                    contentDescription = stringResource(R.string.gallery_photo_viewer_tap_navigation_content_description),
+                )
+                StashSecondaryButton(
+                    text = slideshowLabel,
+                    onClick = toggleSlideshow,
+                    enabled = policy.totalCount > 1,
+                    selected = slideshowPlaying,
+                    contentDescription = slideshowLabel,
+                )
+            }
+        }
+        identifyImageId?.let { imageId ->
+            serverProfile?.let { activeProfile ->
+                QuickIdentifySheet(
+                    target = IdentifyTarget(EditableKind.Image, imageId),
+                    profile = activeProfile,
+                    onChanged = { performersReloadKey += 1 },
+                    onDismiss = { identifyImageId = null },
+                )
             }
         }
         if (detailsDialogOpen) {

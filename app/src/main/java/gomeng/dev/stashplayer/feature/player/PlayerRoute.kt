@@ -269,6 +269,7 @@ fun PlayerRoute(
     onOpenSettings: () -> Unit = {},
     onEditScene: (String) -> Unit = {},
     onIdentifyScene: (String) -> Unit = {},
+    onOpenPerformer: (String) -> Unit = {},
     onExitPlayer: () -> Unit = {},
     onPlaylistDrawerOpen: suspend (String, Int) -> Unit = { _, _ -> },
     /** Shrunk into the mini player bar: playback goes on, only the bar is drawn. */
@@ -396,6 +397,7 @@ fun PlayerRoute(
             onOpenSettings = onOpenSettings,
             onEditScene = onEditScene,
             onIdentifyScene = onIdentifyScene,
+            onOpenPerformer = onOpenPerformer,
             onExitPlayer = onExitPlayer,
             onRefreshStream = { streamLoadRetryKey += 1L },
             onPlaylistDrawerOpen = onPlaylistDrawerOpen,
@@ -438,6 +440,7 @@ private fun RealPlayerRoute(
     onOpenSettings: () -> Unit,
     onEditScene: (String) -> Unit,
     onIdentifyScene: (String) -> Unit,
+    onOpenPerformer: (String) -> Unit,
     onExitPlayer: () -> Unit,
     onRefreshStream: () -> Unit,
     onPlaylistDrawerOpen: suspend (String, Int) -> Unit,
@@ -570,7 +573,11 @@ private fun RealPlayerRoute(
             presentationRouteState = presentationRouteState.settleAnimation()
         }
     }
-    val panelMaxTranslationYPx = with(LocalDensity.current) { 360.dp.toPx() }
+    // The info panel takes what a 16:9 video leaves free in portrait (at least the old 360dp, at most 560dp).
+    val watchPanelMaxHeight = LocalConfiguration.current.let { config ->
+        (config.screenHeightDp - config.screenWidthDp * 9 / 16 - 120).coerceIn(360, 560).dp
+    }
+    val panelMaxTranslationYPx = with(LocalDensity.current) { watchPanelMaxHeight.toPx() }
     val presentationMotionState = buildPlayerPresentationMotionState(
         transitionProgress = presentationProgressAnimation.value,
         maxWatchPageContentTranslationYPx = panelMaxTranslationYPx,
@@ -2256,6 +2263,7 @@ private fun RealPlayerRoute(
             onToggleWatchLater = toggleWatchLater,
             onEdit = { onEditScene(sceneId) },
             onIdentify = { onIdentifyScene(sceneId) },
+            onOpenPerformer = onOpenPerformer,
             onPlaySimilarScene = playSimilarScene,
             onAddSimilarSceneToQueue = addSimilarSceneToQueue,
             onRetrySimilarRecommendations = retrySimilarRecommendations,
@@ -2271,7 +2279,7 @@ private fun RealPlayerRoute(
             },
             presentationGestureLocked = locked,
             modifier = Modifier
-                .heightIn(max = 360.dp * presentationMotionState.watchPageContentHeightFraction)
+                .heightIn(max = watchPanelMaxHeight * presentationMotionState.watchPageContentHeightFraction)
                 .graphicsLayer {
                     alpha = presentationMotionState.watchPageContentAlpha
                     translationY = presentationMotionState.watchPageContentTranslationYPx

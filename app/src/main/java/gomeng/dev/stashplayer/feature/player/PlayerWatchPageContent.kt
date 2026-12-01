@@ -1,5 +1,10 @@
 package gomeng.dev.stashplayer.feature.player
 
+import gomeng.dev.stashplayer.feature.edit.QuickIdentifySheet
+import gomeng.dev.stashplayer.feature.edit.IdentifyTarget
+import gomeng.dev.stashplayer.core.network.EditableKind
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -123,6 +128,7 @@ fun PlayerWatchPageContent(
     onToggleWatchLater: () -> Unit,
     onEdit: () -> Unit,
     onIdentify: () -> Unit,
+    onOpenPerformer: (String) -> Unit,
     onPlaySimilarScene: (String) -> Unit,
     onAddSimilarSceneToQueue: (String) -> Unit,
     onRetrySimilarRecommendations: () -> Unit,
@@ -133,6 +139,25 @@ fun PlayerWatchPageContent(
     modifier: Modifier = Modifier,
 ) {
     var detailsDialogOpen by remember { mutableStateOf(false) }
+    var moreOpen by remember { mutableStateOf(false) }
+    var identifyOpen by remember { mutableStateOf(false) }
+    var performersReload by remember { mutableIntStateOf(0) }
+    val identifyAvailable = actionItems.any { it.action == PlayerExpandedStashAction.Identify }
+    val (primaryActions, moreActions) = remember(actionItems, debugEntry) { splitWatchPageActions(actionItems + debugEntry) }
+    val startIdentify = { if (serverProfile != null) identifyOpen = true else onIdentify() }
+    val runAction: (PlayerExpandedStashAction) -> Unit = { action ->
+        when (action) {
+            PlayerExpandedStashAction.Favorite -> onToggleFavorite()
+            PlayerExpandedStashAction.WatchLater -> onToggleWatchLater()
+            PlayerExpandedStashAction.Queue -> onAddCurrentSceneToQueue()
+            PlayerExpandedStashAction.StashTag -> onOpenStashTag()
+            PlayerExpandedStashAction.OCounter -> onIncrementOCounter()
+            PlayerExpandedStashAction.MoreDetails -> detailsDialogOpen = true
+            PlayerExpandedStashAction.Rating -> Unit
+            PlayerExpandedStashAction.Edit -> onEdit()
+            PlayerExpandedStashAction.Identify -> startIdentify()
+        }
+    }
     var ratingControlsInteracting by remember { mutableStateOf(false) }
     var contentContainerHeightPx by remember { mutableFloatStateOf(0f) }
     val scrollState = rememberScrollState()
@@ -148,7 +173,6 @@ fun PlayerWatchPageContent(
         modifier = Modifier
             .then(modifier)
             .fillMaxWidth()
-            .heightIn(max = 360.dp)
             .onSizeChanged { size -> contentContainerHeightPx = size.height.toFloat() }
             .navigationBarsPadding(),
         color = surfaceTreatment.containerRole.toStashSurfaceThemeColor().copy(alpha = surfaceTreatment.containerAlpha),
@@ -169,6 +193,17 @@ fun PlayerWatchPageContent(
                 when (section) {
                     SceneWatchPageSection.SceneHeader -> PlayerWatchPageHeader(
                         title = state.title,
+                        metaLine = watchPageMetaLine(state.metadataBadges),
+                        performers = {
+                            WatchPagePerformersRow(
+                                sceneId = sceneId,
+                                profile = serverProfile,
+                                reloadKey = performersReload,
+                                identifyAvailable = identifyAvailable,
+                                onOpenPerformer = onOpenPerformer,
+                                onIdentify = startIdentify,
+                            )
+                        },
                         modifier = Modifier.watchPageContentPullToFullscreenGesture(
                             contentScrolledToTop = { latestContentScrolledToTop },
                             locked = { latestPresentationGestureLocked },
@@ -179,29 +214,33 @@ fun PlayerWatchPageContent(
                             onHudText = latestOnGestureHudText,
                         ),
                     )
-                    SceneWatchPageSection.ActionRow -> {
-                        PlayerWatchPageActionRow(
-                            items = actionItems + debugEntry,
-                            onAddCurrentSceneToQueue = onAddCurrentSceneToQueue,
-                            onIncrementOCounter = onIncrementOCounter,
-                            onOpenStashTag = onOpenStashTag,
-                            onToggleFavorite = onToggleFavorite,
-                            onToggleWatchLater = onToggleWatchLater,
-                            onOpenDetails = { detailsDialogOpen = true },
-                            onEdit = onEdit,
-                            onIdentify = onIdentify,
-                        )
-                    }
-                    SceneWatchPageSection.RatingControls -> PlayerWatchPageRatingControlsSurface(
-                        ratingStep = ratingStep,
-                        ratingMessage = ratingMessage,
-                        ratingUpdating = ratingUpdating,
-                        onSelectRatingStep = onSelectRatingStep,
-                        onRatingInteractionStart = { ratingControlsInteracting = true },
-                        onRatingInteractionEnd = { ratingControlsInteracting = false },
+                    SceneWatchPageSection.ActionRow -> WatchPageActionBar(
+                        primary = primaryActions,
+                        onAction = runAction,
+                        onMore = { moreOpen = true },
                     )
-                    SceneWatchPageSection.MetadataBadges -> PlayerWatchPageMetadataBadges(labels = state.metadataBadges)
-                    SceneWatchPageSection.Tags -> PlayerWatchPageTagChips(labels = state.tagLabels)
+                    SceneWatchPageSection.RatingControls -> Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                            PlayerRatingControls(
+                                ratingStep = ratingStep,
+                                ratingMessage = ratingMessage,
+                                ratingUpdating = ratingUpdating,
+                                onSelectRatingStep = onSelectRatingStep,
+                                onRatingInteractionStart = { ratingControlsInteracting = true },
+                                onRatingInteractionEnd = { ratingControlsInteracting = false },
+                            )
+                        }
+                        actionItems.firstOrNull { it.action == PlayerExpandedStashAction.OCounter }?.let { oItem ->
+                            PlayerWatchPageActionChip(item = oItem, onClick = onIncrementOCounter)
+                        }
+                    }
+                    // Folded into the meta line under the title.
+                    SceneWatchPageSection.MetadataBadges -> Unit
+                    SceneWatchPageSection.Tags -> WatchPageTagLine(labels = state.tagLabels)
                     SceneWatchPageSection.SimilarScenes -> {
                         SimilarVideosSection(
                             currentSceneId = sceneId,
@@ -220,6 +259,17 @@ fun PlayerWatchPageContent(
                 }
             }
         }
+    }
+    if (moreOpen) {
+        WatchPageMoreSheet(items = moreActions, onAction = runAction, onDismiss = { moreOpen = false })
+    }
+    if (identifyOpen && serverProfile != null) {
+        QuickIdentifySheet(
+            target = IdentifyTarget(EditableKind.Scene, sceneId),
+            profile = serverProfile,
+            onChanged = { performersReload += 1 },
+            onDismiss = { identifyOpen = false },
+        )
     }
     if (detailsDialogOpen) {
         PlayerWatchPageDebugInfoDialog(
@@ -328,6 +378,8 @@ private suspend fun AwaitPointerEventScope.awaitWatchPageContentPullGesture(
 @Composable
 private fun PlayerWatchPageHeader(
     title: String,
+    metaLine: String?,
+    performers: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -341,51 +393,16 @@ private fun PlayerWatchPageHeader(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        PlayerWatchPageController.sceneWatchPageHeaderSubtitle()?.let { subtitle ->
+        (metaLine ?: PlayerWatchPageController.sceneWatchPageHeaderSubtitle())?.let { subtitle ->
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-    }
-}
-
-@Composable
-private fun PlayerWatchPageActionRow(
-    items: List<PlayerExpandedStashActionRowItem>,
-    onAddCurrentSceneToQueue: () -> Unit,
-    onIncrementOCounter: () -> Unit,
-    onOpenStashTag: () -> Unit,
-    onToggleFavorite: () -> Unit,
-    onToggleWatchLater: () -> Unit,
-    onOpenDetails: () -> Unit,
-    onEdit: () -> Unit,
-    onIdentify: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        items.forEach { item ->
-            PlayerWatchPageActionChip(
-                item = item,
-                onClick = when (item.action) {
-                    PlayerExpandedStashAction.Favorite -> onToggleFavorite
-                    PlayerExpandedStashAction.WatchLater -> onToggleWatchLater
-                    PlayerExpandedStashAction.Queue -> onAddCurrentSceneToQueue
-                    PlayerExpandedStashAction.StashTag -> onOpenStashTag
-                    PlayerExpandedStashAction.OCounter -> onIncrementOCounter
-                    PlayerExpandedStashAction.MoreDetails -> onOpenDetails
-                    PlayerExpandedStashAction.Rating -> ({})
-                    PlayerExpandedStashAction.Edit -> onEdit
-                    PlayerExpandedStashAction.Identify -> onIdentify
-                },
-            )
-        }
+        Box(Modifier.padding(top = 8.dp)) { performers() }
     }
 }
 
@@ -457,7 +474,7 @@ private fun PlayerWatchPageActionChip(
     }
 }
 
-private fun PlayerExpandedStashAction.watchPageIcon(
+internal fun PlayerExpandedStashAction.watchPageIcon(
     visualState: PlayerExpandedStashActionVisualState,
 ): ImageVector = when (this) {
     PlayerExpandedStashAction.Queue -> Icons.AutoMirrored.Outlined.PlaylistAdd
@@ -473,89 +490,6 @@ private fun PlayerExpandedStashAction.watchPageIcon(
     PlayerExpandedStashAction.Rating -> Icons.Outlined.Star
     PlayerExpandedStashAction.Edit -> Icons.Outlined.Edit
     PlayerExpandedStashAction.Identify -> Icons.Outlined.Face
-}
-
-@Composable
-private fun PlayerWatchPageRatingControlsSurface(
-    ratingStep: Int,
-    ratingMessage: String?,
-    ratingUpdating: Boolean,
-    onSelectRatingStep: (Int) -> Unit,
-    onRatingInteractionStart: () -> Unit,
-    onRatingInteractionEnd: () -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = stashString(R.string.auto_kr_0234),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.Bold,
-        )
-        PlayerRatingControls(
-            ratingStep = ratingStep,
-            ratingMessage = ratingMessage,
-            ratingUpdating = ratingUpdating,
-            onSelectRatingStep = onSelectRatingStep,
-            onRatingInteractionStart = onRatingInteractionStart,
-            onRatingInteractionEnd = onRatingInteractionEnd,
-        )
-    }
-}
-
-@Composable
-@OptIn(ExperimentalLayoutApi::class)
-private fun PlayerWatchPageMetadataBadges(
-    labels: List<String>,
-) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
-        verticalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
-    ) {
-        labels.forEach { label ->
-            val ratingLabel = label.isWatchPageRatingMetadataLabel()
-            val badgePolicy = PlayerWatchPageController.resolveSceneWatchPageMetadataBadgePolicy(
-                isRatingBadge = ratingLabel,
-            )
-            var badgeModifier: Modifier = Modifier
-            badgePolicy.minimumWidthDp?.let { minimumWidthDp ->
-                badgeModifier = badgeModifier.defaultMinSize(minWidth = minimumWidthDp.dp)
-            }
-            badgePolicy.minimumHeightDp?.let { minimumHeightDp ->
-                badgeModifier = badgeModifier.defaultMinSize(minHeight = minimumHeightDp.dp)
-            }
-            StashMetadataBadge(
-                badge = StashMetadataBadgeModel(
-                    label = label,
-                    contentDescription = if (ratingLabel) {
-                        stashString(R.string.auto_kr_0493, label.removePrefix("★").trim())
-                    } else {
-                        null
-                    },
-                ),
-                modifier = badgeModifier,
-            )
-        }
-    }
-}
-
-private fun String.isWatchPageRatingMetadataLabel(): Boolean = trim().startsWith("★")
-
-@Composable
-@OptIn(ExperimentalLayoutApi::class)
-private fun PlayerWatchPageTagChips(labels: List<String>) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
-        verticalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
-    ) {
-        labels.forEach { label ->
-            StashTagChip(tag = StashTagChipModel(label = label))
-        }
-    }
 }
 
 @Composable

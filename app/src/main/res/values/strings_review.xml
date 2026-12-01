@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Performer review (local face suggestions from the review service next to Stash). -->
+    <string name="review_title">Performer review</string>
+    <string name="review_back">Back</string>
+    <string name="review_tab_open">Open</string>
+    <string name="review_tab_history">History</string>
+    <string name="review_tab_calibration">Calibration</string>
+    <string name="review_stat_open">open</string>
+    <string name="review_stat_approved">approved</string>
+    <string name="review_stat_rejected">rejected</string>
+    <string name="review_stat_auto">automatic</string>
+    <string name="review_stat_scanned">checked</string>
+    <string name="review_phase_learning">Learning phase: everything from %1$d %% lands here; nothing is assigned automatically.</string>
+    <string name="review_phase_auto">Automatic from %1$d %% (tagged \"KI-zugeordnet\"); %2$d–%1$d %% lands here.</string>
+    <string name="review_nothing_open">Nothing open. The next scan runs tonight.</string>
+    <string name="review_group_range">up to %1$d %% · avg %2$d %%</string>
+    <plurals name="review_group_videos">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+    <string name="review_new_from">New · %1$s</string>
+    <plurals name="review_unsure">
+        <item quantity="one">%d unsure</item>
+        <item quantity="other">%d unsure</item>
+    </plurals>
+    <string name="review_group_hint">Tap the wrong ones. Everything else gets approved.</string>
+    <string name="review_group_hint_new">Not in Stash yet: saving creates the performer from %1$s first.</string>
+    <string name="review_right_wrong">%1$d right · %2$d wrong</string>
+    <string name="review_all_wrong">All wrong</string>
+    <string name="review_save">Save</string>
+    <string name="review_create_save">Create + save</string>
+    <string name="review_all_wrong_confirm_title">Reject all?</string>
+    <string name="review_all_wrong_confirm">Reject all %1$d suggestions for %2$s?</string>
+    <string name="review_reject">Reject</string>
+    <string name="review_cancel">Cancel</string>
+    <string name="review_saved">%1$d approved, %2$d rejected</string>
+    <string name="review_created">%1$s created</string>
+    <string name="review_undo">Undo</string>
+    <string name="review_undone">Back in Open</string>
+    <string name="review_source_local">local</string>
+    <string name="review_source_sense">StashDB</string>
+    <string name="review_source_both">local + StashDB</string>
+    <string name="review_video">Video</string>
+    <string name="review_image">Image</string>
+    <string name="review_extra_person">another person</string>
+    <string name="review_also">also: %1$s</string>
+    <string name="review_folder">folder %1$d/%2$d</string>
+    <string name="review_open_item">Open in Stash</string>
+    <string name="review_marked_wrong">%1$s, %2$d %%, marked wrong</string>
+    <string name="review_marked_right">%1$s, %2$d %%</string>
+    <string name="review_status_approved">approved</string>
+    <string name="review_status_rejected">rejected</string>
+    <string name="review_status_auto">automatic</string>
+    <string name="review_history_empty">No decisions yet.</string>
+    <string name="review_calibration_intro">How often you approved suggestions at each confidence level. Automatic assignment only pays off from the level where you practically never reject (goal %1$d %%, at least %2$d decisions).</string>
+    <string name="review_calibration_local">Local index (alone or with StashDB)</string>
+    <string name="review_calibration_sense">StashDB/ThePornDB only (never automatic)</string>
+    <string name="review_col_confidence">Confidence</string>
+    <string name="review_col_approved">approved</string>
+    <string name="review_col_rejected">rejected</string>
+    <string name="review_col_rate">rate</string>
+    <string name="review_no_decisions">No decisions yet.</string>
+    <string name="review_now_learning">Now: learning phase (nothing assigned automatically)</string>
+    <string name="review_now_auto">Now: automatic from %1$d %%</string>
+    <string name="review_suggested">Suggested from your decisions: from %1$d %%</string>
+    <string name="review_too_few">Not enough decisions for a suggestion yet.</string>
+    <string name="review_auto_from">Automatic from %1$d %%</string>
+    <string name="review_back_to_learning">Back to learning phase</string>
+    <string name="review_config_saved">Saved; applies from the next scan</string>
+    <string name="review_setup_title">Connect the performer review</string>
+    <string name="review_setup_message">The review service runs next to Stash (stash-sense local faces). Enter its address and the access key (REVIEW_TOKEN in the service\'s .env).</string>
+    <string name="review_setup_url">Address</string>
+    <string name="review_setup_key">Access key</string>
+    <string name="review_setup_connect">Connect</string>
+    <string name="review_setup_wrong_key">That key was not accepted.</string>
+    <string name="review_setup_unreachable">Can\'t reach the review service: %1$s</string>
+    <string name="review_retry">Retry</string>
+    <string name="review_banner_open">Review suggestions</string>
+    <plurals name="review_banner_count">
+        <item quantity="one">%d face suggestion is waiting</item>
+        <item quantity="other">%d face suggestions are waiting</item>
+    </plurals>
+    <string name="review_banner_none">Nothing open · history and calibration</string>
+    <string name="review_banner_connect">Review service found · connect it</string>
+</resources>

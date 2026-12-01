@@ -1,0 +1,911 @@
+package gomeng.dev.stashplayer.feature.review
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import gomeng.dev.stashplayer.R
+import gomeng.dev.stashplayer.core.network.PerformerReviewClient
+import gomeng.dev.stashplayer.core.network.PerformerReviewSettings
+import gomeng.dev.stashplayer.core.network.ReviewAuthException
+import gomeng.dev.stashplayer.core.network.ReviewBucket
+import gomeng.dev.stashplayer.core.network.ReviewCalibration
+import gomeng.dev.stashplayer.core.network.ReviewDecision
+import gomeng.dev.stashplayer.core.network.ReviewGroup
+import gomeng.dev.stashplayer.core.network.ReviewItem
+import gomeng.dev.stashplayer.core.network.ReviewSummary
+import gomeng.dev.stashplayer.core.network.StashSettingsRepository
+import gomeng.dev.stashplayer.core.network.defaultPerformerReviewUrl
+import gomeng.dev.stashplayer.core.ui.designsystem.rememberStashHaptics
+import kotlinx.coroutines.launch
+
+private enum class ReviewTab { Open, History, Calibration }
+
+/**
+ * The performer review in the app: the same queue as the web page of the review service
+ * (open suggestions per performer, history with undo, calibration of the automatic threshold).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PerformerReviewRoute(
+    onBack: () -> Unit,
+    onOpenScene: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val reviewSettings = remember(context) { PerformerReviewSettings(context) }
+    val stashSettings = remember(context) { StashSettingsRepository(context) }
+    val profile by stashSettings.serverProfile.collectAsState(initial = null)
+    val savedUrl by reviewSettings.url.collectAsState(initial = null)
+    val savedToken by reviewSettings.token.collectAsState(initial = null)
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+
+    val url = savedUrl ?: profile?.baseUrl?.let(::defaultPerformerReviewUrl)
+    val client = remember(url, savedToken) {
+        val token = savedToken ?: return@remember null
+        url?.let { PerformerReviewClient(it, token) }
+    }
+
+    var tab by rememberSaveable { mutableStateOf(ReviewTab.Open) }
+    var reload by remember { mutableIntStateOf(0) }
+    var summary by remember { mutableStateOf<ReviewSummary?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var needsKey by remember { mutableStateOf(false) }
+    var openGroup by remember { mutableStateOf<ReviewGroup?>(null) }
+
+    LaunchedEffect(client, reload) {
+        val active = client ?: return@LaunchedEffect
+        error = null
+        runCatching { active.summary() }
+            .onSuccess { summary = it; needsKey = false }
+            .onFailure { failure ->
+                if (failure is ReviewAuthException) needsKey = true else error = failure.message ?: failure::class.simpleName
+            }
+    }
+
+    BackHandler(enabled = openGroup != null) { openGroup = null }
+
+    fun openItem(stashUrl: String, kind: String, itemId: String) {
+        if (kind == "scene") {
+            onOpenScene(itemId)
+        } else if (stashUrl.isNotBlank()) {
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$stashUrl/images/$itemId"))) }
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        openGroup?.name ?: stringResource(R.string.review_title),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = { if (openGroup != null) openGroup = null else onBack() }) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.review_back))
+                    }
+                },
+                actions = {
+                    if (client != null && !needsKey && openGroup == null) {
+                        IconButton(onClick = { reload += 1 }) {
+                            Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.review_retry))
+                        }
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            val active = client
+            when {
+                savedToken == null -> CenteredState()
+                active == null || needsKey -> ReviewSetup(
+                    initialUrl = url.orEmpty(),
+                    initialToken = savedToken.orEmpty(),
+                    wrongKey = needsKey && !savedToken.isNullOrBlank(),
+                    onConnect = { newUrl, newToken ->
+                        scope.launch {
+                            reviewSettings.save(newUrl, newToken)
+                            needsKey = false
+                            reload += 1
+                        }
+                    },
+                )
+                openGroup != null -> ReviewGroupScreen(
+                    client = active,
+                    group = openGroup!!,
+                    onOpenItem = { item -> openItem(summary?.stashUrl.orEmpty(), item.kind, item.itemId) },
+                    onDone = { message, decidedIds ->
+                        openGroup = null
+                        reload += 1
+                        scope.launch {
+                            val result = snackbar.showSnackbar(
+                                message,
+                                actionLabel = context.getString(R.string.review_undo),
+                                duration = SnackbarDuration.Long,
+                            )
+                            if (result == SnackbarResult.ActionPerformed) {
+                                runCatching { active.undo(decidedIds) }
+                                    .onSuccess { reload += 1; snackbar.showSnackbar(context.getString(R.string.review_undone)) }
+                                    .onFailure { snackbar.showSnackbar(it.message.orEmpty()) }
+                            }
+                        }
+                    },
+                    onError = { message -> scope.launch { snackbar.showSnackbar(message) } },
+                )
+                else -> Column(Modifier.fillMaxSize()) {
+                    PrimaryTabRow(selectedTabIndex = tab.ordinal) {
+                        ReviewTab.entries.forEach { entry ->
+                            Tab(
+                                selected = tab == entry,
+                                onClick = { tab = entry },
+                                text = {
+                                    Text(
+                                        when (entry) {
+                                            ReviewTab.Open -> stringResource(R.string.review_tab_open) +
+                                                (summary?.counts?.pending?.takeIf { it > 0 }?.let { " ($it)" } ?: "")
+                                            ReviewTab.History -> stringResource(R.string.review_tab_history)
+                                            ReviewTab.Calibration -> stringResource(R.string.review_tab_calibration)
+                                        },
+                                    )
+                                },
+                            )
+                        }
+                    }
+                    when (tab) {
+                        ReviewTab.Open -> ReviewQueue(
+                            client = active,
+                            summary = summary,
+                            error = error,
+                            onRetry = { reload += 1 },
+                            onOpenGroup = { openGroup = it },
+                        )
+                        ReviewTab.History -> ReviewHistory(
+                            client = active,
+                            reloadKey = reload,
+                            onOpenItem = { d -> openItem(summary?.stashUrl.orEmpty(), d.kind, d.itemId) },
+                            onUndone = {
+                                reload += 1
+                                scope.launch { snackbar.showSnackbar(context.getString(R.string.review_undone)) }
+                            },
+                            onError = { message -> scope.launch { snackbar.showSnackbar(message) } },
+                        )
+                        ReviewTab.Calibration -> ReviewCalibrationTab(
+                            client = active,
+                            onSaved = { scope.launch { snackbar.showSnackbar(context.getString(R.string.review_config_saved)) } },
+                            onError = { message -> scope.launch { snackbar.showSnackbar(message) } },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun rememberReviewImage(url: String?, client: PerformerReviewClient): Any? {
+    val context = LocalContext.current
+    return remember(url, client) {
+        url?.let {
+            ImageRequest.Builder(context).data(it).apply {
+                // Only our own service gets the key; StashDB images are loaded without it.
+                if (it.startsWith(client.baseUrl)) client.imageHeaders.forEach { (k, v) -> setHeader(k, v) }
+            }.crossfade(true).build()
+        }
+    }
+}
+
+@Composable
+private fun ReviewSetup(
+    initialUrl: String,
+    initialToken: String,
+    wrongKey: Boolean,
+    onConnect: (String, String) -> Unit,
+) {
+    var url by rememberSaveable(initialUrl) { mutableStateOf(initialUrl) }
+    var token by rememberSaveable { mutableStateOf(initialToken) }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(stringResource(R.string.review_setup_title), style = MaterialTheme.typography.titleLarge)
+        Text(
+            stringResource(R.string.review_setup_message),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedTextField(
+            value = url,
+            onValueChange = { url = it },
+            label = { Text(stringResource(R.string.review_setup_url)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = token,
+            onValueChange = { token = it },
+            label = { Text(stringResource(R.string.review_setup_key)) },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            isError = wrongKey,
+            supportingText = if (wrongKey) ({ Text(stringResource(R.string.review_setup_wrong_key)) }) else null,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Button(
+            onClick = { onConnect(url, token) },
+            enabled = url.isNotBlank(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.review_setup_connect)) }
+    }
+}
+
+@Composable
+private fun ReviewQueue(
+    client: PerformerReviewClient,
+    summary: ReviewSummary?,
+    error: String?,
+    onRetry: () -> Unit,
+    onOpenGroup: (ReviewGroup) -> Unit,
+) {
+    if (summary == null) {
+        CenteredState(error = error?.let { stringResource(R.string.review_setup_unreachable, it) }, onRetry = onRetry)
+        return
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item(key = "stats") {
+            val c = summary.counts
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Stat(c.pending, stringResource(R.string.review_stat_open), Modifier.weight(1f))
+                Stat(c.approved, stringResource(R.string.review_stat_approved), Modifier.weight(1f))
+                Stat(c.rejected, stringResource(R.string.review_stat_rejected), Modifier.weight(1f))
+                Stat(c.auto, stringResource(R.string.review_stat_auto), Modifier.weight(1f))
+                Stat(c.scanned, stringResource(R.string.review_stat_scanned), Modifier.weight(1f))
+            }
+        }
+        item(key = "phase") {
+            Text(
+                summary.autoAssignPercent?.let { stringResource(R.string.review_phase_auto, it, summary.reviewMinPercent) }
+                    ?: stringResource(R.string.review_phase_learning, summary.reviewMinPercent),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 4.dp),
+            )
+        }
+        if (summary.groups.isEmpty()) {
+            item(key = "empty") {
+                Text(
+                    stringResource(R.string.review_nothing_open),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 32.dp),
+                )
+            }
+        }
+        items(summary.groups, key = { it.key }) { group -> GroupRow(group, client, onClick = { onOpenGroup(group) }) }
+    }
+}
+
+@Composable
+private fun Stat(value: Int, label: String, modifier: Modifier) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(value.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+@Composable
+private fun GroupRow(group: ReviewGroup, client: PerformerReviewClient, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+            AsyncImage(
+                model = rememberReviewImage(client.avatarUrl(group), client),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(group.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val range = stringResource(R.string.review_group_range, group.best, group.average)
+            val videos = if (group.scenes > 0) " · " + pluralStringResource(R.plurals.review_group_videos, group.scenes, group.scenes) else ""
+            Text(range + videos, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (group.isNew || group.conflicts > 0) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (group.isNew) Pill(stringResource(R.string.review_new_from, group.stashBox?.domain ?: "StashDB"), accent = true)
+                    if (group.conflicts > 0) Pill(pluralStringResource(R.plurals.review_unsure, group.conflicts, group.conflicts), warn = true)
+                }
+            }
+        }
+        Text(
+            group.count.toString(),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+@Composable
+private fun Pill(text: String, accent: Boolean = false, warn: Boolean = false, onImage: Boolean = false) {
+    val (bg, fg) = when {
+        warn -> Color(0x33E0A83A) to Color(0xFFE0A83A)
+        accent -> MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) to MaterialTheme.colorScheme.primary
+        onImage -> Color.Black.copy(alpha = 0.6f) to Color.White
+        else -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = fg,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.clip(RoundedCornerShape(percent = 50)).background(bg).padding(horizontal = 8.dp, vertical = 2.dp),
+    )
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ReviewGroupScreen(
+    client: PerformerReviewClient,
+    group: ReviewGroup,
+    onOpenItem: (ReviewItem) -> Unit,
+    onDone: (message: String, decidedIds: List<Long>) -> Unit,
+    onError: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val haptics = rememberStashHaptics()
+    val scope = rememberCoroutineScope()
+    var items by remember(group.key) { mutableStateOf<List<ReviewItem>?>(null) }
+    var loadError by remember(group.key) { mutableStateOf<String?>(null) }
+    var wrong by remember(group.key) { mutableStateOf(emptySet<Long>()) }
+    var busy by remember { mutableStateOf(false) }
+    var confirmAllWrong by remember { mutableStateOf(false) }
+    var attempt by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(group.key, attempt) {
+        loadError = null
+        runCatching { client.group(group.key) }.onSuccess { items = it }.onFailure { loadError = it.message }
+    }
+
+    fun send(approve: List<Long>, reject: List<Long>) {
+        busy = true
+        scope.launch {
+            runCatching {
+                var created: String? = null
+                if (approve.isNotEmpty() && group.isNew) {
+                    val performer = client.createPerformer(group.key)
+                    if (performer.created) created = performer.name
+                }
+                val result = client.decide(approve, reject)
+                val saved = context.getString(R.string.review_saved, result.approved, result.rejected)
+                created?.let { context.getString(R.string.review_created, it) + " · " + saved } ?: saved
+            }.onSuccess { message -> onDone(message, approve + reject) }
+                .onFailure { busy = false; onError(it.message ?: it::class.simpleName.orEmpty()) }
+        }
+    }
+
+    val list = items
+    if (list == null) {
+        CenteredState(error = loadError, onRetry = { attempt += 1 })
+        return
+    }
+    Column(Modifier.fillMaxSize()) {
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 112.dp),
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item(key = "hint", span = { GridItemSpan(maxLineSpan) }) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+                        AsyncImage(
+                            model = rememberReviewImage(client.avatarUrl(group), client),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.review_group_hint), style = MaterialTheme.typography.bodyMedium)
+                        if (group.isNew) {
+                            Text(
+                                stringResource(R.string.review_group_hint_new, group.stashBox?.domain ?: "StashDB"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+            items(list, key = { it.id }) { item ->
+                SuggestionTile(
+                    item = item,
+                    client = client,
+                    wrong = item.id in wrong,
+                    onToggle = {
+                        haptics.tick()
+                        wrong = if (item.id in wrong) wrong - item.id else wrong + item.id
+                    },
+                    onOpen = { onOpenItem(item) },
+                )
+            }
+        }
+        HorizontalDivider()
+        Row(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                stringResource(R.string.review_right_wrong, list.size - wrong.size, wrong.size),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedButton(onClick = { confirmAllWrong = true }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.review_all_wrong))
+            }
+            Button(
+                onClick = { send(list.filter { it.id !in wrong }.map { it.id }, wrong.toList()) },
+                enabled = !busy,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                if (busy) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                } else {
+                    Text(stringResource(if (group.isNew) R.string.review_create_save else R.string.review_save))
+                }
+            }
+        }
+    }
+    if (confirmAllWrong) {
+        AlertDialog(
+            onDismissRequest = { confirmAllWrong = false },
+            title = { Text(stringResource(R.string.review_all_wrong_confirm_title)) },
+            text = { Text(stringResource(R.string.review_all_wrong_confirm, list.size, group.name)) },
+            confirmButton = {
+                TextButton(onClick = { confirmAllWrong = false; send(emptyList(), list.map { it.id }) }) {
+                    Text(stringResource(R.string.review_reject), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmAllWrong = false }) { Text(stringResource(R.string.review_cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun SuggestionTile(
+    item: ReviewItem,
+    client: PerformerReviewClient,
+    wrong: Boolean,
+    onToggle: () -> Unit,
+    onOpen: () -> Unit,
+) {
+    val shape = RoundedCornerShape(12.dp)
+    val description = if (wrong) {
+        stringResource(R.string.review_marked_wrong, item.name, item.percent)
+    } else {
+        stringResource(R.string.review_marked_right, item.name, item.percent)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .then(if (wrong) Modifier.border(3.dp, MaterialTheme.colorScheme.error, shape) else Modifier)
+                .clickable(role = Role.Checkbox, onClick = onToggle)
+                .semantics { contentDescription = description },
+        ) {
+            AsyncImage(
+                model = rememberReviewImage(client.pictureUrl(item), client),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (wrong) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.error.copy(alpha = 0.35f)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.Close, contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp))
+                }
+            }
+            Row(
+                Modifier.align(Alignment.BottomStart).padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Pill("${item.percent} %", onImage = true)
+                if (item.isScene) {
+                    Icon(
+                        Icons.Outlined.Movie,
+                        contentDescription = stringResource(R.string.review_video),
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp).background(Color.Black.copy(alpha = 0.6f), CircleShape).padding(2.dp),
+                    )
+                }
+            }
+            IconButton(onClick = onOpen, modifier = Modifier.align(Alignment.TopEnd)) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.OpenInNew,
+                    contentDescription = stringResource(R.string.review_open_item),
+                    tint = Color.White,
+                    modifier = Modifier.size(28.dp).background(Color.Black.copy(alpha = 0.55f), CircleShape).padding(5.dp),
+                )
+            }
+        }
+        val tags = buildList {
+            add(sourceLabel(item.source))
+            if (item.extraPerson) add(stringResource(R.string.review_extra_person))
+            item.folder?.let { add(stringResource(R.string.review_folder, it.same, it.total)) }
+        }
+        Text(
+            tags.joinToString(" · "),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (item.conflict) Pill(stringResource(R.string.review_also, item.second ?: "?"), warn = true)
+    }
+}
+
+@Composable
+private fun sourceLabel(source: String): String = when (source) {
+    "local" -> stringResource(R.string.review_source_local)
+    "sense" -> stringResource(R.string.review_source_sense)
+    "both" -> stringResource(R.string.review_source_both)
+    else -> source
+}
+
+@Composable
+private fun ReviewHistory(
+    client: PerformerReviewClient,
+    reloadKey: Int,
+    onOpenItem: (ReviewDecision) -> Unit,
+    onUndone: () -> Unit,
+    onError: (String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var decisions by remember { mutableStateOf<List<ReviewDecision>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var attempt by remember { mutableIntStateOf(0) }
+    var undoing by remember { mutableStateOf(emptySet<Long>()) }
+    LaunchedEffect(reloadKey, attempt) {
+        error = null
+        runCatching { client.recent() }.onSuccess { decisions = it }.onFailure { error = it.message }
+    }
+    val list = decisions
+    if (list == null) {
+        CenteredState(error = error, onRetry = { attempt += 1 })
+        return
+    }
+    if (list.isEmpty()) {
+        CenteredState(message = stringResource(R.string.review_history_empty))
+        return
+    }
+    LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
+        items(list, key = { it.id }) { d ->
+            Row(
+                Modifier.fillMaxWidth().clickable { onOpenItem(d) }.padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+                    AsyncImage(
+                        model = rememberReviewImage(client.pictureUrl(d), client),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("${d.name}  ${d.percent} %", style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val status = when (d.status) {
+                        "approved" -> stringResource(R.string.review_status_approved)
+                        "rejected" -> stringResource(R.string.review_status_rejected)
+                        "auto" -> stringResource(R.string.review_status_auto)
+                        else -> d.status
+                    }
+                    val kind = stringResource(if (d.kind == "scene") R.string.review_video else R.string.review_image)
+                    Text(
+                        "$status · $kind ${d.itemId}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (d.status == "rejected") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(
+                    enabled = d.id !in undoing,
+                    onClick = {
+                        undoing = undoing + d.id
+                        scope.launch {
+                            runCatching { client.undo(listOf(d.id)) }
+                                .onSuccess { onUndone() }
+                                .onFailure { onError(it.message.orEmpty()) }
+                            undoing = undoing - d.id
+                        }
+                    },
+                ) { Text(stringResource(R.string.review_undo)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReviewCalibrationTab(
+    client: PerformerReviewClient,
+    onSaved: () -> Unit,
+    onError: (String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var data by remember { mutableStateOf<ReviewCalibration?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var attempt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(attempt) {
+        error = null
+        runCatching { client.calibration() }.onSuccess { data = it }.onFailure { error = it.message }
+    }
+    val d = data
+    if (d == null) {
+        CenteredState(error = error, onRetry = { attempt += 1 })
+        return
+    }
+    fun set(percent: Int?) {
+        scope.launch {
+            runCatching { client.setAutoAssign(percent) }
+                .onSuccess { onSaved(); attempt += 1 }
+                .onFailure { onError(it.message.orEmpty()) }
+        }
+    }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            stringResource(R.string.review_calibration_intro, Math.round(d.targetRate * 100).toInt(), d.minDecisions),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(stringResource(R.string.review_calibration_local), style = MaterialTheme.typography.titleSmall)
+        BucketTable(d.buckets)
+        Text(stringResource(R.string.review_calibration_sense), style = MaterialTheme.typography.titleSmall)
+        BucketTable(d.senseOnly)
+        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    d.autoAssignPercent?.let { stringResource(R.string.review_now_auto, it) } ?: stringResource(R.string.review_now_learning),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    d.suggestedAutoPercent?.let { stringResource(R.string.review_suggested, it) } ?: stringResource(R.string.review_too_few),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                d.suggestedAutoPercent?.takeIf { it != d.autoAssignPercent }?.let { suggested ->
+                    Button(onClick = { set(suggested) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.review_auto_from, suggested))
+                    }
+                }
+                if (d.autoAssignPercent != null) {
+                    OutlinedButton(onClick = { set(null) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.review_back_to_learning))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BucketTable(buckets: List<ReviewBucket>) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        TableRow(
+            stringResource(R.string.review_col_confidence),
+            stringResource(R.string.review_col_approved),
+            stringResource(R.string.review_col_rejected),
+            stringResource(R.string.review_col_rate),
+            header = true,
+        )
+        if (buckets.isEmpty()) {
+            Text(stringResource(R.string.review_no_decisions), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        buckets.forEach { b ->
+            TableRow("${b.from}–${b.to} %", b.approved.toString(), b.rejected.toString(), b.rate?.let { "${Math.round(it * 100)} %" } ?: "–")
+        }
+    }
+}
+
+@Composable
+private fun TableRow(a: String, b: String, c: String, d: String, header: Boolean = false) {
+    val style = if (header) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium
+    val color = if (header) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+    Row(Modifier.fillMaxWidth()) {
+        Text(a, style = style, color = color, modifier = Modifier.weight(1.3f))
+        Text(b, style = style, color = color, modifier = Modifier.weight(1f))
+        Text(c, style = style, color = color, modifier = Modifier.weight(1f))
+        Text(d, style = style, color = color, modifier = Modifier.weight(0.8f))
+    }
+}
+
+@Composable
+private fun CenteredState(error: String? = null, message: String? = null, onRetry: (() -> Unit)? = null) {
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        when {
+            error != null -> {
+                Text(error, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                Spacer(Modifier.size(12.dp))
+                onRetry?.let { OutlinedButton(onClick = it) { Text(stringResource(R.string.review_retry)) } }
+            }
+            message != null -> Text(message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else -> CircularProgressIndicator()
+        }
+    }
+}
+
+/** Entry on the performer list: open count, or a prompt to connect when the service answers without a key. */
+@Composable
+fun PerformerReviewBanner(stashBaseUrl: String?, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val reviewSettings = remember(context) { PerformerReviewSettings(context) }
+    val savedUrl by reviewSettings.url.collectAsState(initial = null)
+    val token by reviewSettings.token.collectAsState(initial = null)
+    val url = savedUrl ?: stashBaseUrl?.let(::defaultPerformerReviewUrl)
+    // null: not reachable (no banner); -1: needs its key; otherwise the open count.
+    var pending by remember(url, token) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(url, token) {
+        val address = url ?: return@LaunchedEffect
+        val key = token ?: return@LaunchedEffect
+        pending = runCatching { PerformerReviewClient(address, key).summary().counts.pending }
+            .getOrElse { if (it is ReviewAuthException) -1 else null }
+    }
+    val count = pending ?: return
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (count > 0) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(role = Role.Button, onClick = onOpen)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.review_banner_open), style = MaterialTheme.typography.titleSmall)
+            Text(
+                when {
+                    count < 0 -> stringResource(R.string.review_banner_connect)
+                    count == 0 -> stringResource(R.string.review_banner_none)
+                    else -> pluralStringResource(R.plurals.review_banner_count, count, count)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (count > 0) {
+            Text(
+                count.toString(),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.clip(RoundedCornerShape(percent = 50)).background(MaterialTheme.colorScheme.primary)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
+    }
+}

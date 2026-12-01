@@ -19,6 +19,9 @@ data class EditableRef(
     val stashBox: StashBoxLink? = null,
 )
 
+/** A performer on a scene, gallery or image, with Stash's picture of them. */
+data class ItemPerformer(val id: String, val name: String, val imageUrl: String?)
+
 /** A performer's entry on a stash-box: the box's GraphQL endpoint, its ID there and its profile image. */
 data class StashBoxLink(val endpoint: String, val stashId: String, val imageUrl: String? = null)
 
@@ -120,6 +123,17 @@ class StashItemEditing(private val client: StashGraphQlClient) {
     /** Creates a performer; one found on a stash-box keeps that link and its profile image. */
     private suspend fun createPerformer(ref: EditableRef): String {
         val box = ref.stashBox ?: return create("performerCreate", "PerformerCreateInput", ref.name)
+        // Added, undone and added again: the first one is already in the library with this stash-box ID.
+        val existing = """
+            query EditPerformerByStashId(${'$'}endpoint: String!, ${'$'}stashId: String!) {
+              findPerformers(performer_filter: { stash_id_endpoint: { endpoint: ${'$'}endpoint, stash_id: ${'$'}stashId, modifier: EQUALS } }, filter: { per_page: 1 }) {
+                performers { id }
+              }
+            }
+        """
+        graphQlData(client.executeRaw(existing, mapOf("endpoint" to box.endpoint, "stashId" to box.stashId)))
+            .optJSONObject("findPerformers")?.optJSONArray("performers")?.optJSONObject(0)?.optNullableString("id")
+            ?.let { return it }
         val gql = """
             mutation EditCreatePerformer(${'$'}input: PerformerCreateInput!) { performerCreate(input: ${'$'}input) { id } }
         """
@@ -130,6 +144,24 @@ class StashItemEditing(private val client: StashGraphQlClient) {
         }
         return graphQlData(client.executeRaw(gql, mapOf("input" to input)))
             .optJSONObject("performerCreate")?.optNullableString("id") ?: error("Stash did not create \"${ref.name}\"")
+    }
+
+    /** The performers on a scene, gallery or image with their picture, for the player and the image viewer. */
+    suspend fun performers(kind: EditableKind, id: String): List<ItemPerformer> {
+        val gql = """
+            query ItemPerformers(${'$'}id: ID!) {
+              find${kind.capitalized()}(id: ${'$'}id) { performers { id name image_path } }
+            }
+        """
+        val list = graphQlData(client.executeRaw(gql, mapOf("id" to id))).optJSONObject("find${kind.capitalized()}")
+            ?.optJSONArray("performers") ?: JSONArray()
+        return (0 until list.length()).mapNotNull { list.optJSONObject(it) }.mapNotNull { performer ->
+            ItemPerformer(
+                id = performer.optNullableString("id") ?: return@mapNotNull null,
+                name = performer.optNullableString("name") ?: return@mapNotNull null,
+                imageUrl = performer.optNullableString("image_path"),
+            )
+        }
     }
 
     suspend fun searchPerformers(query: String): List<EditableRef> = search("findPerformers", "performers", "disambiguation", query)

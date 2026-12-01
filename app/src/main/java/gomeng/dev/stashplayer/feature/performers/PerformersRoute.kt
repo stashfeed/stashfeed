@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.performers
 
+import gomeng.dev.stashplayer.feature.review.PerformerReviewBanner
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -138,6 +139,7 @@ internal class PerformersViewModel : ViewModel() {
 fun PerformersRoute(
     isFoldLikeLayout: Boolean,
     onOpenPerformer: (String) -> Unit,
+    onOpenReview: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val settingsRepository = remember(context) { StashSettingsRepository(context) }
@@ -289,6 +291,11 @@ fun PerformersRoute(
                 horizontalArrangement = Arrangement.spacedBy(StashSpacing.CardGap),
                 verticalArrangement = Arrangement.spacedBy(StashSpacing.SectionGap),
             ) {
+                if (viewModel.query.isBlank()) {
+                    item(key = "review", span = { GridItemSpan(maxLineSpan) }, contentType = "review") {
+                        PerformerReviewBanner(stashBaseUrl = profile?.baseUrl, onOpen = onOpenReview)
+                    }
+                }
                 if (state.hasLoadedOnce) {
                     item(key = "count", span = { GridItemSpan(maxLineSpan) }, contentType = "count") {
                         Text(

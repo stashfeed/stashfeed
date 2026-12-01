@@ -1,5 +1,9 @@
 package gomeng.dev.stashplayer.feature.performers
 
+import gomeng.dev.stashplayer.feature.edit.QuickIdentifySheet
+import gomeng.dev.stashplayer.feature.edit.IdentifyTarget
+import gomeng.dev.stashplayer.core.network.EditableKind
+import gomeng.dev.stashplayer.core.network.StashSenseAvailability
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -154,6 +158,8 @@ fun PerformerProfileRoute(
     val profile by settingsRepository.serverProfile.collectAsState(initial = null)
     val viewModel: PerformerProfileViewModel = viewModel()
     val snackbarHostState = remember { SnackbarHostState() }
+    var identifyTarget by remember { mutableStateOf<IdentifyTarget?>(null) }
+    val senseInstalled by StashSenseAvailability.installed.collectAsState()
     val scope = rememberCoroutineScope()
     val gridState = rememberLazyGridState()
     val tokens = LocalStashStyleTokens.current
@@ -218,6 +224,11 @@ fun PerformerProfileRoute(
         }
     }
 
+    identifyTarget?.let { target ->
+        profile?.let { activeProfile ->
+            QuickIdentifySheet(target = target, profile = activeProfile, onChanged = {}, onDismiss = { identifyTarget = null })
+        }
+    }
     ratingTarget?.let { target ->
         ForYouRatingDialog(
             scene = target,
@@ -400,6 +411,9 @@ fun PerformerProfileRoute(
                                         onAddO = { viewModel.addO(scene) },
                                         onRemoveO = { viewModel.removeO(scene) },
                                         inlineVideo = feedVideo,
+                                        onIdentify = if (senseInstalled == true) {
+                                            { identifyTarget = IdentifyTarget(EditableKind.Scene, scene.id) }
+                                        } else null,
                                     )
                                 }
                                 is PerformerFeedItem.Gallery -> {
@@ -426,6 +440,9 @@ fun PerformerProfileRoute(
                                         },
                                         onOpenGallery = { onOpenGallery(galleryId) },
                                         onOpenPerformer = { id -> if (id != performerId) onOpenPerformer(id) },
+                                        onIdentify = if (senseInstalled == true) {
+                                            { imageId -> identifyTarget = IdentifyTarget(EditableKind.Gallery, galleryId, imageId) }
+                                        } else null,
                                     )
                                 }
                             }

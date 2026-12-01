@@ -1,5 +1,9 @@
 package gomeng.dev.stashplayer.feature.feed
 
+import gomeng.dev.stashplayer.feature.edit.QuickIdentifySheet
+import gomeng.dev.stashplayer.feature.edit.IdentifyTarget
+import gomeng.dev.stashplayer.core.network.EditableKind
+import gomeng.dev.stashplayer.core.network.StashSenseAvailability
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -48,6 +52,7 @@ import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -169,6 +174,9 @@ fun HomeFeedRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val tokens = LocalStashStyleTokens.current
     var ratingTarget by remember { mutableStateOf<SceneCardModel?>(null) }
+    var identifyTarget by remember { mutableStateOf<IdentifyTarget?>(null) }
+    val senseInstalled by StashSenseAvailability.installed.collectAsState()
+    val onIdentify: ((IdentifyTarget) -> Unit)? = if (senseInstalled == true) { target -> identifyTarget = target } else null
 
     LaunchedEffect(profile, feedSettings, viewModel.filter) {
         val activeProfile = profile ?: return@LaunchedEffect
@@ -237,6 +245,11 @@ fun HomeFeedRoute(
             onApply = { viewModel.filter = it },
             onDismiss = { viewModel.isFilterOpen = false },
         )
+    }
+    identifyTarget?.let { target ->
+        profile?.let { activeProfile ->
+            QuickIdentifySheet(target = target, profile = activeProfile, onChanged = {}, onDismiss = { identifyTarget = null })
+        }
     }
     ratingTarget?.let { target ->
         ForYouRatingDialog(
@@ -321,7 +334,7 @@ fun HomeFeedRoute(
                         onOpenGallery = onOpenGallery,
                         onOpenPerformer = onOpenPerformer,
                         onOpenLightbox = onOpenLightbox,
-                        onRate = { ratingTarget = it },
+                        onRate = { ratingTarget = it }, onIdentify = onIdentify,
                         inlineVideo = feedVideo,
                     )
                     if (sections != null && sections.seen.isNotEmpty()) {
@@ -342,7 +355,7 @@ fun HomeFeedRoute(
                                 onOpenGallery = onOpenGallery,
                                 onOpenPerformer = onOpenPerformer,
                                 onOpenLightbox = onOpenLightbox,
-                                onRate = { ratingTarget = it },
+                                onRate = { ratingTarget = it }, onIdentify = onIdentify,
                                 inlineVideo = feedVideo,
                             )
                         }
@@ -384,6 +397,7 @@ private fun LazyGridScope.feedPostItems(
     onOpenPerformer: (String) -> Unit,
     onOpenLightbox: (FeedLightboxRequest) -> Unit,
     onRate: (SceneCardModel) -> Unit,
+    onIdentify: ((IdentifyTarget) -> Unit)?,
     inlineVideo: ScenePreviewController,
 ) {
     items(
@@ -408,6 +422,7 @@ private fun LazyGridScope.feedPostItems(
                     onAddO = { viewModel.addO(item.scene.scene.id) },
                     onRemoveO = { viewModel.removeO(item.scene.scene.id) },
                     inlineVideo = inlineVideo,
+                    onIdentify = onIdentify?.let { identify -> { identify(IdentifyTarget(EditableKind.Scene, item.scene.scene.id)) } },
                 )
                 is HomeFeedItem.GalleryPost -> GalleryPost(
                     post = item,
@@ -431,6 +446,9 @@ private fun LazyGridScope.feedPostItems(
                     },
                     onOpenGallery = { onOpenGallery(item.gallery.gallery.id) },
                     onOpenPerformer = onOpenPerformer,
+                    onIdentify = onIdentify?.let { identify ->
+                        { imageId -> identify(IdentifyTarget(EditableKind.Gallery, item.gallery.gallery.id, imageId)) }
+                    },
                 )
             }
         }
@@ -751,6 +769,8 @@ internal fun ScenePost(
     onRemoveO: () -> Unit,
     /** The feed's shared inline player; when set, the video plays in the post and only Open goes to the player. */
     inlineVideo: ScenePreviewController? = null,
+    /** Set when Stash Sense is installed: finds the performers in this video. */
+    onIdentify: (() -> Unit)? = null,
 ) {
     val scene = post.scene.scene
     val model = rememberStashThumbnailModel(scene.thumbnailUrl, serverProfile)
@@ -839,7 +859,7 @@ internal fun ScenePost(
             }
         }
     }
-    SceneActionBar(scene = scene, tokens = tokens, onRate = onRate, onAddO = onAddO, onRemoveO = onRemoveO, onOpen = openInPlayer)
+    SceneActionBar(scene = scene, tokens = tokens, onRate = onRate, onAddO = onAddO, onRemoveO = onRemoveO, onOpen = openInPlayer, onIdentify = onIdentify)
     val meta = listOfNotNull(
         scene.studio.takeIf { it.isNotBlank() && it != "Stash" },
         post.scene.date,
@@ -865,6 +885,7 @@ private fun SceneActionBar(
     onAddO: () -> Unit,
     onRemoveO: () -> Unit,
     onOpen: () -> Unit,
+    onIdentify: (() -> Unit)?,
 ) {
     val stars = ratingStepForStashRating100(scene.rating100) / STARS_PER_RATING_STEP
     Row(
@@ -892,6 +913,14 @@ private fun SceneActionBar(
             onLongClick = onRemoveO,
             icon = { Icon(Icons.Outlined.WaterDrop, contentDescription = null, modifier = Modifier.size(18.dp)) },
         )
+        onIdentify?.let { identify ->
+            ActionChip(
+                label = stashString(R.string.identify_action),
+                contentDescription = stashString(R.string.identify_title_scene),
+                onClick = identify,
+                icon = { Icon(Icons.Outlined.Face, contentDescription = null, modifier = Modifier.size(18.dp)) },
+            )
+        }
         Spacer(Modifier.weight(1f))
         ActionChip(
             label = stashString(R.string.home_feed_open),
@@ -920,6 +949,8 @@ internal fun GalleryPost(
     onOpenPhoto: (index: Int, onClosed: (Int) -> Unit) -> Unit,
     onOpenGallery: () -> Unit,
     onOpenPerformer: (String) -> Unit,
+    /** Set when Stash Sense is installed: finds the performers, starting with the photo on screen. */
+    onIdentify: ((currentImageId: String?) -> Unit)? = null,
 ) {
     val gallery = post.gallery.gallery
     LaunchedEffect(gallery.id) { onNeedImages() }
@@ -997,6 +1028,14 @@ internal fun GalleryPost(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
         )
+        onIdentify?.let { identify ->
+            ActionChip(
+                label = stashString(R.string.identify_action),
+                contentDescription = stashString(R.string.identify_title_gallery),
+                onClick = { identify(loaded.getOrNull(pagerState.currentPage)?.id) },
+                icon = { Icon(Icons.Outlined.Face, contentDescription = null, modifier = Modifier.size(18.dp)) },
+            )
+        }
         ActionChip(
             label = stashString(R.string.home_feed_open),
             contentDescription = stashString(R.string.home_feed_open_gallery),

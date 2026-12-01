@@ -96,64 +96,98 @@ internal fun IdentifySheet(
     onAdd: (IdentifiedPerformer) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sense = remember(profile) { StashSenseClient(profile) }
-    var result by remember { mutableStateOf<SenseResult?>(null) }
-    var imageSize by remember { mutableStateOf<SenseImageSize?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val added = remember { mutableStateOf(emptySet<String>()) }
-
-    LaunchedEffect(item.kind, item.id) {
-        runCatching { sense.identify(item.kind, item.id) }
-            .onSuccess { result = it }
-            .onFailure {
-                StashDebugLogBuffer.record("Identify", "Stash Sense on ${item.kind} ${item.id} failed", it)
-                error = it.message ?: "Stash Sense could not look at this."
-            }
-        if (item.kind == EditableKind.Image) imageSize = sense.imageSize(item.id)
-    }
-
     // Performers already on the item count as added, so their button shows that instead of adding twice.
     val onItem = item.performers.mapNotNull { it.id }.toSet() + item.performers.mapNotNull { it.stashBox?.stashId }
-
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp).heightIn(max = 680.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.identify_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                val current = result
-                when {
-                    current != null -> Text(
-                        summaryLine(item.kind, current),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    error == null -> TextButton(onClick = onDismiss) { Text(stringResource(R.string.identify_cancel)) }
-                }
+            IdentifyResults(
+                title = stringResource(R.string.identify_title),
+                kind = item.kind,
+                id = item.id,
+                profile = profile,
+                onItem = onItem,
+                onAdd = onAdd,
+                onCancel = onDismiss,
+            )
+        }
+    }
+}
+
+/**
+ * Runs Stash Sense on one scene, image or gallery and shows who it found: a title row with the count, then a card
+ * per person. [onAdd] decides what adding means (into a form, or saved at once); with [onUndo], an added match
+ * can be taken back.
+ */
+@Composable
+internal fun IdentifyResults(
+    title: String,
+    kind: EditableKind,
+    id: String,
+    profile: StashServerProfile,
+    onItem: Set<String>,
+    onAdd: (IdentifiedPerformer) -> Unit,
+    onCancel: () -> Unit,
+    onUndo: ((IdentifiedPerformer) -> Unit)? = null,
+) {
+    val sense = remember(profile) { StashSenseClient(profile) }
+    var result by remember(kind, id) { mutableStateOf<SenseResult?>(null) }
+    var imageSize by remember(kind, id) { mutableStateOf<SenseImageSize?>(null) }
+    var error by remember(kind, id) { mutableStateOf<String?>(null) }
+    var added by remember(kind, id) { mutableStateOf(emptyMap<String, IdentifiedPerformer>()) }
+
+    LaunchedEffect(kind, id) {
+        runCatching { sense.identify(kind, id) }
+            .onSuccess { result = it }
+            .onFailure {
+                StashDebugLogBuffer.record("Identify", "Stash Sense on $kind $id failed", it)
+                error = it.message ?: "Stash Sense could not look at this."
             }
-            val current = result
-            when {
-                error != null -> Text(error.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                current == null -> IdentifyLoading(item.kind)
-                current.people.isEmpty() -> Text(stringResource(R.string.identify_nobody), style = MaterialTheme.typography.bodyMedium)
-                else -> {
-                    if (item.kind == EditableKind.Image) FaceBoxes(item.id, profile, imageSize, current.people)
-                    current.people.forEach { person ->
-                        PersonCard(
-                            kind = item.kind,
-                            person = person,
-                            isAdded = { match -> match.stashId in added.value || match.localPerformerId?.let { it in onItem } == true || match.stashId in onItem || match.alreadyTagged },
-                            onAdd = { match, withImages ->
-                                added.value = added.value + match.stashId
-                                onAdd(match.toIdentified(person, withImages))
-                            },
-                        )
-                    }
-                    current.errors.takeIf { it.isNotEmpty() }?.let {
-                        Text(it.joinToString("\n"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
+        if (kind == EditableKind.Image) imageSize = sense.imageSize(id)
+    }
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        val current = result
+        when {
+            current != null -> Text(summaryLine(kind, current), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            error == null -> TextButton(onClick = onCancel) { Text(stringResource(R.string.identify_cancel)) }
+        }
+    }
+    val current = result
+    when {
+        error != null -> Text(error.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        current == null -> IdentifyLoading(kind)
+        current.people.isEmpty() -> Text(stringResource(R.string.identify_nobody), style = MaterialTheme.typography.bodyMedium)
+        else -> {
+            if (kind == EditableKind.Image) FaceBoxes(id, profile, imageSize, current.people)
+            current.people.forEach { person ->
+                PersonCard(
+                    kind = kind,
+                    person = person,
+                    isAdded = { match ->
+                        match.stashId in added || match.localPerformerId?.let { it in onItem } == true || match.stashId in onItem || match.alreadyTagged
+                    },
+                    onAdd = { match, withImages ->
+                        val identified = match.toIdentified(person, withImages)
+                        added = added + (match.stashId to identified)
+                        onAdd(identified)
+                    },
+                    onUndo = onUndo?.let { undo ->
+                        { match: SenseMatch ->
+                            added[match.stashId]?.let { identified ->
+                                added = added - match.stashId
+                                undo(identified)
+                            }
+                        }
+                    },
+                    canUndo = { match -> match.stashId in added },
+                )
+            }
+            current.errors.takeIf { it.isNotEmpty() }?.let {
+                Text(it.joinToString("\n"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -241,6 +275,8 @@ private fun PersonCard(
     person: SensePerson,
     isAdded: (SenseMatch) -> Boolean,
     onAdd: (SenseMatch, withImages: Boolean) -> Unit,
+    onUndo: ((SenseMatch) -> Unit)? = null,
+    canUndo: (SenseMatch) -> Boolean = { false },
 ) {
     val context = LocalContext.current
     val haptics = rememberStashHaptics()
@@ -304,9 +340,14 @@ private fun PersonCard(
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
-                    isAdded(match) -> FilledTonalButton(onClick = {}, enabled = false) {
-                        Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(R.string.identify_added), modifier = Modifier.padding(start = 6.dp))
+                    isAdded(match) -> {
+                        FilledTonalButton(onClick = {}, enabled = false) {
+                            Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(stringResource(R.string.identify_added), modifier = Modifier.padding(start = 6.dp))
+                        }
+                        if (onUndo != null && canUndo(match)) {
+                            TextButton(onClick = { haptics.tick(); onUndo(match) }) { Text(stringResource(R.string.identify_undo)) }
+                        }
                     }
                     // Adding a confident match from the library is the main action; a new or weak one asks more care.
                     confident && match.localPerformerId != null -> Button(onClick = { haptics.tick(); onAdd(match, withImages) }) {

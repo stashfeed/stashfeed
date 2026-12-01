@@ -36,4 +36,16 @@
         <item quantity="one">Also add to the %d image they\'re in</item>
         <item quantity="other">Also add to the %d images they\'re in</item>
     </plurals>
+    <string name="identify_undo">Undo</string>
+    <string name="identify_this_photo">This photo</string>
+    <string name="identify_whole_gallery">Whole gallery</string>
+    <string name="identify_title_scene">Performers in this video</string>
+    <string name="identify_title_image">Performers in this photo</string>
+    <string name="identify_title_gallery">Performers in this gallery</string>
+    <!-- Watch page layout. -->
+    <string name="watch_favorite">Favorite</string>
+    <string name="watch_later">Later</string>
+    <string name="watch_queue">Queue</string>
+    <string name="watch_more">More</string>
+    <string name="watch_more_description">More actions: Stash tag, edit, identify, details</string>
 </resources>

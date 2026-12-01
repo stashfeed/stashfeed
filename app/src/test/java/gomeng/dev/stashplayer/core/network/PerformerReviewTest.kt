@@ -1,0 +1,68 @@
+package gomeng.dev.stashplayer.core.network
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PerformerReviewTest {
+    @Test
+    fun summaryWithNewAndKnownPerformers() {
+        val s = parseReviewSummary(
+            JSONObject(
+                """{"counts":{"pending":34,"approved":5,"scanned":140},"auto_assign_pct":null,"review_min_pct":70,
+                "stash_url":"http://stash.local:9999/","groups":[
+                 {"cand_key":"p:12","name":"Mila Hart","performer_id":"12","stashbox":null,"n":9,"best":96.4,"avg":88.6,"conflicts":1,"scenes":2},
+                 {"cand_key":"sb:stashdb.org:uuid","name":"Ava Lin","performer_id":null,
+                  "stashbox":{"domain":"stashdb.org","image_url":"https://img/a.jpg"},"n":3,"best":81,"avg":80,"conflicts":0,"scenes":0}]}""",
+            ),
+        )
+        assertEquals(34, s.counts.pending)
+        assertEquals(0, s.counts.rejected)
+        assertNull(s.autoAssignPercent)
+        assertEquals(70, s.reviewMinPercent)
+        assertEquals("http://stash.local:9999", s.stashUrl)
+        assertFalse(s.groups[0].isNew)
+        assertTrue(s.groups[1].isNew)
+        assertEquals("stashdb.org", s.groups[1].stashBox?.domain)
+        assertEquals(96, s.groups[0].best)
+    }
+
+    @Test
+    fun itemsAndPictureUrls() {
+        val items = parseReviewItems(
+            JSONArray(
+                """[{"id":7,"kind":"scene","item_id":"88","name":"Mila Hart","pct":91,"margin":12,"source":"both",
+                     "conflict":1,"second":"Ava Lin","mode":"extra","path":"/x/a.mp4","box":null,"crop":"s88_0.jpg",
+                     "faces":1,"folder":{"same":4,"total":5}},
+                    {"id":8,"kind":"image","item_id":"9","name":"Mila Hart","pct":80,"source":"local","conflict":0,
+                     "second":null,"mode":"only","crop":null,"folder":null}]""",
+            ),
+        )
+        val client = PerformerReviewClient("http://h:6961/", "k")
+        assertTrue(items[0].isScene && items[0].conflict && items[0].extraPerson)
+        assertEquals(ReviewFolderHint(4, 5), items[0].folder)
+        assertEquals("http://h:6961/api/crop/s88_0.jpg", client.pictureUrl(items[0]))
+        assertEquals("http://h:6961/api/thumb/image/9", client.pictureUrl(items[1]))
+        assertNull(items[1].second)
+    }
+
+    @Test
+    fun calibrationAndDefaultUrl() {
+        val c = parseReviewCalibration(
+            JSONObject(
+                """{"buckets":[{"from":90,"to":95,"approved":19,"rejected":1,"rate":0.95},{"from":95,"to":100,"approved":0,"rejected":0,"rate":null}],
+                "sense_only":{"buckets":[]},"suggested_auto_pct":95,"auto_assign_pct":null,"target_rate":0.98,"min_decisions":20}""",
+            ),
+        )
+        assertEquals(2, c.buckets.size)
+        assertNull(c.buckets[1].rate)
+        assertEquals(95, c.suggestedAutoPercent)
+        assertNull(c.autoAssignPercent)
+        assertEquals("http://10.0.0.5:6961", defaultPerformerReviewUrl("http://10.0.0.5:9999/"))
+        assertEquals("https://stash.example:6961", defaultPerformerReviewUrl("https://stash.example/"))
+    }
+}
