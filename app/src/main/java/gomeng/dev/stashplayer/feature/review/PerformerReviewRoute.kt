@@ -1,5 +1,9 @@
 package gomeng.dev.stashplayer.feature.review
 
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.Snackbar
 import kotlinx.coroutines.delay
 import gomeng.dev.stashplayer.core.network.ReviewPerformerHit
 import androidx.compose.ui.focus.focusRequester
@@ -192,7 +196,10 @@ fun PerformerReviewRoute(
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = {
+            // Swipe sideways to dismiss; in a group it sits above the Save bar so the buttons stay usable.
+            SwipeableSnackbarHost(snackbar, Modifier.padding(bottom = if (openGroup != null) 120.dp else 0.dp))
+        },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             val active = client
@@ -302,6 +309,20 @@ fun PerformerReviewRoute(
                     }
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeableSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
+    SnackbarHost(state, modifier) { data ->
+        val dismissState = rememberSwipeToDismissBoxState()
+        LaunchedEffect(dismissState.currentValue) {
+            if (dismissState.currentValue != SwipeToDismissBoxValue.Settled) data.dismiss()
+        }
+        SwipeToDismissBox(state = dismissState, backgroundContent = {}) {
+            Snackbar(data)
         }
     }
 }
