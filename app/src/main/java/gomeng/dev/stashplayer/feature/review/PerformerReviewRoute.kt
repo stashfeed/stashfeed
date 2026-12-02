@@ -1,5 +1,12 @@
 package gomeng.dev.stashplayer.feature.review
 
+import kotlinx.coroutines.delay
+import gomeng.dev.stashplayer.core.network.ReviewPerformerHit
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ModalBottomSheet
 import gomeng.dev.stashplayer.core.network.reviewBoxName
 import gomeng.dev.stashplayer.core.network.ReviewLink
 import androidx.compose.material3.AssistChip
@@ -227,6 +234,22 @@ fun PerformerReviewRoute(
                             )
                             if (result == SnackbarResult.ActionPerformed) {
                                 runCatching { active.undo(decidedIds) }
+                                    .onSuccess { reload += 1; snackbar.showSnackbar(context.getString(R.string.review_undone)) }
+                                    .onFailure { snackbar.showSnackbar(it.message.orEmpty()) }
+                            }
+                        }
+                    },
+                    onReassigned = { message, undoIds, closeGroup ->
+                        if (closeGroup) openGroup = null
+                        reload += 1
+                        scope.launch {
+                            val result = snackbar.showSnackbar(
+                                message,
+                                actionLabel = context.getString(R.string.review_undo),
+                                duration = SnackbarDuration.Long,
+                            )
+                            if (result == SnackbarResult.ActionPerformed) {
+                                runCatching { active.undo(undoIds) }
                                     .onSuccess { reload += 1; snackbar.showSnackbar(context.getString(R.string.review_undone)) }
                                     .onFailure { snackbar.showSnackbar(it.message.orEmpty()) }
                             }
@@ -473,6 +496,7 @@ private fun ReviewGroupScreen(
     onOpenItem: (ReviewItem) -> Unit,
     onOpenLink: (ReviewLink) -> Unit,
     onDone: (message: String, decidedIds: List<Long>) -> Unit,
+    onReassigned: (message: String, undoIds: List<Long>, closeGroup: Boolean) -> Unit,
     onError: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -484,6 +508,8 @@ private fun ReviewGroupScreen(
     var wrong by remember(group.key) { mutableStateOf(emptySet<Long>()) }
     var busy by remember { mutableStateOf(false) }
     var confirmAllWrong by remember { mutableStateOf(false) }
+    var pickOther by remember { mutableStateOf(false) }
+    var reassignTo by remember { mutableStateOf<ReviewPerformerHit?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(group.key, attempt) {
@@ -513,6 +539,22 @@ private fun ReviewGroupScreen(
         }
     }
 
+    fun reassign(target: ReviewPerformerHit, all: List<ReviewItem>) {
+        val ids = wrong.toList()
+        busy = true
+        scope.launch {
+            runCatching { client.reassign(ids, target.id) }
+                .onSuccess { r ->
+                    busy = false
+                    val closeGroup = ids.size >= all.size
+                    wrong = emptySet()
+                    if (!closeGroup) attempt += 1
+                    onReassigned(context.getString(R.string.review_reassigned, r.reassigned, r.name), r.approvedIds + r.rejectedIds, closeGroup)
+                }
+                .onFailure { busy = false; onError(it.message ?: it::class.simpleName.orEmpty()) }
+        }
+    }
+
     val list = items
     if (list == null) {
         CenteredState(error = loadError, onRetry = { attempt += 1 })
@@ -538,6 +580,11 @@ private fun ReviewGroupScreen(
                     }
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.review_group_hint), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            stringResource(R.string.review_group_hint_other),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                         if (group.isNew) {
                             Text(
                                 stringResource(R.string.review_group_hint_new, reviewBoxName(group.stashBox?.domain)),
@@ -568,9 +615,8 @@ private fun ReviewGroupScreen(
         }
         HorizontalDivider()
         Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 stringResource(R.string.review_right_wrong, list.size - wrong.size, wrong.size),
@@ -578,13 +624,24 @@ private fun ReviewGroupScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            OutlinedButton(onClick = { confirmAllWrong = true }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+            if (wrong.isNotEmpty()) {
+                TextButton(onClick = { pickOther = true }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(pluralStringResource(R.plurals.review_other_person, wrong.size, wrong.size))
+                }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(onClick = { confirmAllWrong = true }, enabled = !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.review_all_wrong))
             }
             Button(
                 onClick = { send(list.filter { it.id !in wrong }.map { it.id }, wrong.toList()) },
                 enabled = !busy,
-                modifier = Modifier.heightIn(min = 48.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
                 if (busy) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
@@ -593,6 +650,25 @@ private fun ReviewGroupScreen(
                 }
             }
         }
+    }
+    if (pickOther) {
+        PerformerPickerSheet(
+            client = client,
+            excludeKey = group.key,
+            onPick = { pickOther = false; reassignTo = it },
+            onDismiss = { pickOther = false },
+        )
+    }
+    reassignTo?.let { target ->
+        AlertDialog(
+            onDismissRequest = { reassignTo = null },
+            title = { Text(target.name) },
+            text = { Text(pluralStringResource(R.plurals.review_reassign_confirm, wrong.size, wrong.size, target.name, group.name)) },
+            confirmButton = {
+                TextButton(onClick = { reassignTo = null; reassign(target, list) }) { Text(stringResource(R.string.review_assign)) }
+            },
+            dismissButton = { TextButton(onClick = { reassignTo = null }) { Text(stringResource(R.string.review_cancel)) } },
+        )
     }
     if (confirmAllWrong) {
         AlertDialog(
@@ -606,6 +682,90 @@ private fun ReviewGroupScreen(
             },
             dismissButton = { TextButton(onClick = { confirmAllWrong = false }) { Text(stringResource(R.string.review_cancel)) } },
         )
+    }
+}
+
+/** Search Stash performers by name or alias and pick who the marked faces belong to. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PerformerPickerSheet(
+    client: PerformerReviewClient,
+    excludeKey: String,
+    onPick: (ReviewPerformerHit) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var hits by remember { mutableStateOf<List<ReviewPerformerHit>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(query) {
+        val q = query.trim()
+        if (q.length < 2) { hits = null; error = null; return@LaunchedEffect }
+        delay(250)
+        runCatching { client.searchPerformers(q) }
+            .onSuccess { found -> hits = found.filter { "p:${it.id}" != excludeKey }; error = null }
+            .onFailure { error = it.message }
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.review_pick_title), style = MaterialTheme.typography.titleMedium)
+            val focus = remember { FocusRequester() }
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text(stringResource(R.string.review_pick_search)) },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            )
+            LaunchedEffect(Unit) { focus.requestFocus() }
+            val found = hits
+            when {
+                error != null -> Text(error.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                query.trim().length < 2 -> Text(
+                    stringResource(R.string.review_pick_min),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                found == null -> CircularProgressIndicator(Modifier.size(24.dp))
+                found.isEmpty() -> Text(
+                    stringResource(R.string.review_pick_none),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                else -> LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    items(found, key = { it.id }) { p ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { onPick(p) }
+                                .heightIn(min = 56.dp).padding(horizontal = 4.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+                                AsyncImage(
+                                    model = rememberReviewImage("${client.baseUrl}/api/thumb/performer/${p.id}", client),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    p.name + (p.disambiguation?.let { " ($it)" } ?: ""),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    stringResource(R.string.review_pick_counts, p.sceneCount, p.imageCount),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -714,6 +874,7 @@ private fun sourceLabel(source: String): String = when (source) {
     "local" -> stringResource(R.string.review_source_local)
     "sense" -> stringResource(R.string.review_source_sense)
     "both" -> stringResource(R.string.review_source_both)
+    "manual" -> stringResource(R.string.review_source_manual)
     else -> source
 }
 

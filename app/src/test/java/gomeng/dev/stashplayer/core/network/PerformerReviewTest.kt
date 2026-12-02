@@ -82,4 +82,21 @@ class PerformerReviewTest {
         assertEquals("ThePornDB", reviewBoxName("theporndb.net"))
         assertEquals("StashDB", reviewBoxName(null))
     }
+
+    @Test
+    fun performerSearchAndReassign() {
+        val hits = parseReviewPerformerHits(
+            JSONArray(
+                """[{"id":"5","name":"Lena Frost","disambiguation":null,"gender":"FEMALE","image_count":40,"scene_count":3},
+                    {"name":"no id"}]""",
+            ),
+        )
+        assertEquals(1, hits.size)
+        assertNull(hits[0].disambiguation)
+        assertEquals(3, hits[0].sceneCount)
+        val r = parseReviewReassign(JSONObject("""{"reassigned":2,"name":"Lena Frost","approved_ids":[11,12],"rejected_ids":[7]}"""))
+        assertEquals(listOf(11L, 12L), r.approvedIds)
+        assertEquals(listOf(7L), r.rejectedIds)
+        assertEquals(2, r.reassigned)
+    }
 }

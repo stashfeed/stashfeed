@@ -85,4 +85,21 @@
     </plurals>
     <string name="review_banner_none">Nothing open · history and calibration</string>
     <string name="review_banner_connect">Review service found · connect it</string>
+    <string name="review_group_hint_other">Faces that belong to someone else: mark them, then use "Other person…".</string>
+    <plurals name="review_other_person">
+        <item quantity="one">%d other person…</item>
+        <item quantity="other">%d other person…</item>
+    </plurals>
+    <string name="review_pick_title">Whose faces are these?</string>
+    <string name="review_pick_search">Name or alias in Stash</string>
+    <string name="review_pick_min">At least 2 letters.</string>
+    <string name="review_pick_none">Nobody found. Add new performers in Stash first.</string>
+    <string name="review_pick_counts">%1$d videos · %2$d images</string>
+    <plurals name="review_reassign_confirm">
+        <item quantity="one">Assign %1$d face to %2$s? For %3$s it then counts as wrong.</item>
+        <item quantity="other">Assign %1$d faces to %2$s? For %3$s they then count as wrong.</item>
+    </plurals>
+    <string name="review_assign">Assign</string>
+    <string name="review_reassigned">%1$d → %2$s</string>
+    <string name="review_source_manual">chosen by you</string>
 </resources>

@@ -110,6 +110,23 @@ data class ReviewCalibration(
     val minDecisions: Int,
 )
 
+/** A Stash performer found by name or alias, to give wrongly suggested faces to. */
+data class ReviewPerformerHit(
+    val id: String,
+    val name: String,
+    val disambiguation: String?,
+    val sceneCount: Int,
+    val imageCount: Int,
+)
+
+/** Faces given to another performer: undo needs both id lists. */
+data class ReviewReassignResult(
+    val reassigned: Int,
+    val name: String,
+    val approvedIds: List<Long>,
+    val rejectedIds: List<Long>,
+)
+
 data class ReviewDecideResult(val approved: Int, val rejected: Int)
 data class ReviewCreatedPerformer(val name: String, val created: Boolean)
 
@@ -177,6 +194,17 @@ class PerformerReviewClient(baseUrl: String, private val token: String) {
         val json = post("/api/create-performer", JSONObject().put("key", key))
         return ReviewCreatedPerformer(json.optString("name"), json.optBoolean("created"))
     }
+
+    /** Stash performers by name or alias (at least 2 letters; men and placeholders are left out by the service). */
+    suspend fun searchPerformers(query: String): List<ReviewPerformerHit> {
+        val url = "$baseUrl/api/performers".toHttpUrlOrNull()?.newBuilder()?.addQueryParameter("q", query.trim())?.build()
+            ?: throw ReviewHttpException("Bad address: $baseUrl")
+        return parseReviewPerformerHits(send(Request.Builder().url(url)).optJSONArray("performers"))
+    }
+
+    /** The faces belong to someone else: rejected here, assigned to [performerId] in Stash. */
+    suspend fun reassign(ids: List<Long>, performerId: String): ReviewReassignResult =
+        parseReviewReassign(post("/api/reassign", JSONObject().put("ids", JSONArray(ids)).put("performer_id", performerId)))
 
     suspend fun undo(ids: List<Long>) {
         post("/api/undo", JSONObject().put("ids", JSONArray(ids)))
@@ -259,6 +287,31 @@ internal fun parseReviewSummary(json: JSONObject): ReviewSummary {
         stashUrl = json.optString("stash_url").trimEnd('/'),
     )
 }
+
+private fun JSONArray?.longs(): List<Long> =
+    if (this == null) emptyList() else (0 until length()).map { optLong(it) }
+
+internal fun parseReviewPerformerHits(array: JSONArray?): List<ReviewPerformerHit> {
+    if (array == null) return emptyList()
+    return (0 until array.length()).mapNotNull { i ->
+        val p = array.optJSONObject(i) ?: return@mapNotNull null
+        val id = p.optStringOrNull("id") ?: return@mapNotNull null
+        ReviewPerformerHit(
+            id = id,
+            name = p.optString("name"),
+            disambiguation = p.optStringOrNull("disambiguation"),
+            sceneCount = p.optInt("scene_count"),
+            imageCount = p.optInt("image_count"),
+        )
+    }
+}
+
+internal fun parseReviewReassign(json: JSONObject): ReviewReassignResult = ReviewReassignResult(
+    reassigned = json.optInt("reassigned"),
+    name = json.optString("name"),
+    approvedIds = json.optJSONArray("approved_ids").longs(),
+    rejectedIds = json.optJSONArray("rejected_ids").longs(),
+)
 
 internal fun parseReviewGroupDetail(json: JSONObject): ReviewGroupDetail {
     val links = json.optJSONArray("links") ?: JSONArray()
