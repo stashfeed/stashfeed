@@ -65,4 +65,21 @@ class PerformerReviewTest {
         assertEquals("http://10.0.0.5:6961", defaultPerformerReviewUrl("http://10.0.0.5:9999/"))
         assertEquals("https://stash.example:6961", defaultPerformerReviewUrl("https://stash.example/"))
     }
+
+    @Test
+    fun groupLinksAndCropAvatar() {
+        val detail = parseReviewGroupDetail(
+            JSONObject(
+                """{"key":"sb:stashdb.org:u","items":[],"links":[
+                    {"label":"StashDB","url":"https://stashdb.org/performers/u"},{"label":"Babepedia"},
+                    {"label":"Babepedia","url":"https://www.babepedia.com/babe/Ava_Lin"}]}""",
+            ),
+        )
+        assertEquals(listOf("StashDB", "Babepedia"), detail.links.map { it.label })
+        assertTrue(parseReviewGroupDetail(JSONObject("""{"items":[]}""")).links.isEmpty())
+        val group = ReviewGroup("k", "Ava", null, null, 1, 80, 80, 0, 0, crop = "c1.jpg")
+        assertEquals("http://h:6961/api/crop/c1.jpg", PerformerReviewClient("http://h:6961", "").avatarUrl(group))
+        assertEquals("ThePornDB", reviewBoxName("theporndb.net"))
+        assertEquals("StashDB", reviewBoxName(null))
+    }
 }

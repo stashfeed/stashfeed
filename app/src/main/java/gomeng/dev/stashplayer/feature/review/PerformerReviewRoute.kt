@@ -1,5 +1,10 @@
 package gomeng.dev.stashplayer.feature.review
 
+import gomeng.dev.stashplayer.core.network.reviewBoxName
+import gomeng.dev.stashplayer.core.network.ReviewLink
+import androidx.compose.material3.AssistChip
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -112,6 +117,7 @@ private enum class ReviewTab { Open, History, Calibration }
 fun PerformerReviewRoute(
     onBack: () -> Unit,
     onOpenScene: (String) -> Unit,
+    onOpenPerformer: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val reviewSettings = remember(context) { PerformerReviewSettings(context) }
@@ -201,6 +207,15 @@ fun PerformerReviewRoute(
                     client = active,
                     group = openGroup!!,
                     onOpenItem = { item -> openItem(summary?.stashUrl.orEmpty(), item.kind, item.itemId) },
+                    onOpenLink = { link ->
+                        // The Stash link of a known performer opens their profile in the app.
+                        val performerId = openGroup?.performerId
+                        if (link.label == "Stash" && performerId != null) {
+                            onOpenPerformer(performerId)
+                        } else {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url))) }
+                        }
+                    },
                     onDone = { message, decidedIds ->
                         openGroup = null
                         reload += 1
@@ -418,7 +433,7 @@ private fun GroupRow(group: ReviewGroup, client: PerformerReviewClient, onClick:
             Text(range + videos, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (group.isNew || group.conflicts > 0) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (group.isNew) Pill(stringResource(R.string.review_new_from, group.stashBox?.domain ?: "StashDB"), accent = true)
+                    if (group.isNew) Pill(stringResource(R.string.review_new_from, reviewBoxName(group.stashBox?.domain)), accent = true)
                     if (group.conflicts > 0) Pill(pluralStringResource(R.plurals.review_unsure, group.conflicts, group.conflicts), warn = true)
                 }
             }
@@ -456,6 +471,7 @@ private fun ReviewGroupScreen(
     client: PerformerReviewClient,
     group: ReviewGroup,
     onOpenItem: (ReviewItem) -> Unit,
+    onOpenLink: (ReviewLink) -> Unit,
     onDone: (message: String, decidedIds: List<Long>) -> Unit,
     onError: (String) -> Unit,
 ) {
@@ -463,6 +479,7 @@ private fun ReviewGroupScreen(
     val haptics = rememberStashHaptics()
     val scope = rememberCoroutineScope()
     var items by remember(group.key) { mutableStateOf<List<ReviewItem>?>(null) }
+    var links by remember(group.key) { mutableStateOf<List<ReviewLink>>(emptyList()) }
     var loadError by remember(group.key) { mutableStateOf<String?>(null) }
     var wrong by remember(group.key) { mutableStateOf(emptySet<Long>()) }
     var busy by remember { mutableStateOf(false) }
@@ -471,21 +488,26 @@ private fun ReviewGroupScreen(
 
     LaunchedEffect(group.key, attempt) {
         loadError = null
-        runCatching { client.group(group.key) }.onSuccess { items = it }.onFailure { loadError = it.message }
+        runCatching { client.group(group.key) }
+            .onSuccess { items = it.items; links = it.links }
+            .onFailure { loadError = it.message }
     }
 
     fun send(approve: List<Long>, reject: List<Long>) {
         busy = true
         scope.launch {
             runCatching {
-                var created: String? = null
+                var performerNote: String? = null
                 if (approve.isNotEmpty() && group.isNew) {
                     val performer = client.createPerformer(group.key)
-                    if (performer.created) created = performer.name
+                    performerNote = context.getString(
+                        if (performer.created) R.string.review_created else R.string.review_already_there,
+                        performer.name,
+                    )
                 }
                 val result = client.decide(approve, reject)
                 val saved = context.getString(R.string.review_saved, result.approved, result.rejected)
-                created?.let { context.getString(R.string.review_created, it) + " · " + saved } ?: saved
+                performerNote?.let { "$it · $saved" } ?: saved
             }.onSuccess { message -> onDone(message, approve + reject) }
                 .onFailure { busy = false; onError(it.message ?: it::class.simpleName.orEmpty()) }
         }
@@ -518,12 +540,17 @@ private fun ReviewGroupScreen(
                         Text(stringResource(R.string.review_group_hint), style = MaterialTheme.typography.bodyMedium)
                         if (group.isNew) {
                             Text(
-                                stringResource(R.string.review_group_hint_new, group.stashBox?.domain ?: "StashDB"),
+                                stringResource(R.string.review_group_hint_new, reviewBoxName(group.stashBox?.domain)),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
+                }
+            }
+            if (links.isNotEmpty()) {
+                item(key = "links", span = { GridItemSpan(maxLineSpan) }) {
+                    ReviewLinksRow(links = links, onOpenLink = onOpenLink)
                 }
             }
             items(list, key = { it.id }) { item ->
@@ -579,6 +606,30 @@ private fun ReviewGroupScreen(
             },
             dismissButton = { TextButton(onClick = { confirmAllWrong = false }) { Text(stringResource(R.string.review_cancel)) } },
         )
+    }
+}
+
+/** "Check:" and the profile pages of the suggested person; tapping one opens it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReviewLinksRow(links: List<ReviewLink>, onOpenLink: (ReviewLink) -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.review_check),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        links.forEach { link ->
+            AssistChip(
+                onClick = { onOpenLink(link) },
+                label = { Text(link.label) },
+                trailingIcon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp)) },
+            )
+        }
     }
 }
 

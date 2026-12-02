@@ -36,11 +36,13 @@
     <string name="review_cancel">Cancel</string>
     <string name="review_saved">%1$d approved, %2$d rejected</string>
     <string name="review_created">%1$s created</string>
+    <string name="review_already_there">%1$s was already there</string>
+    <string name="review_check">Check:</string>
     <string name="review_undo">Undo</string>
     <string name="review_undone">Back in Open</string>
     <string name="review_source_local">local</string>
-    <string name="review_source_sense">StashDB</string>
-    <string name="review_source_both">local + StashDB</string>
+    <string name="review_source_sense">Stash Sense</string>
+    <string name="review_source_both">local + Stash Sense</string>
     <string name="review_video">Video</string>
     <string name="review_image">Image</string>
     <string name="review_extra_person">another person</string>
@@ -54,7 +56,7 @@
     <string name="review_status_auto">automatic</string>
     <string name="review_history_empty">No decisions yet.</string>
     <string name="review_calibration_intro">How often you approved suggestions at each confidence level. Automatic assignment only pays off from the level where you practically never reject (goal %1$d %%, at least %2$d decisions).</string>
-    <string name="review_calibration_local">Local index (alone or with StashDB)</string>
+    <string name="review_calibration_local">Local index (alone or with Stash Sense)</string>
     <string name="review_calibration_sense">StashDB/ThePornDB only (never automatic)</string>
     <string name="review_col_confidence">Confidence</string>
     <string name="review_col_approved">approved</string>

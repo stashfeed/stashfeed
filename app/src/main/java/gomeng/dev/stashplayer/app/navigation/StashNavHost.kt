@@ -902,6 +902,7 @@ fun StashNavHost(
                         PerformerReviewRoute(
                             onBack = { if (!navController.popBackStack()) navigateTopLevel(TopLevelDestination.Performers) },
                             onOpenScene = { sceneId -> openPlaybackQueueScene(sceneId = sceneId, scenes = emptyList()) },
+                            onOpenPerformer = { id -> navController.navigate(performerProfileRouteForPerformer(id)) },
                         )
                     }
                     composable(QueueRoutePath) {

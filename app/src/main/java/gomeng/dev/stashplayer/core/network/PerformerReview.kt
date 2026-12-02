@@ -38,9 +38,27 @@ data class ReviewGroup(
     val average: Int,
     val conflicts: Int,
     val scenes: Int,
+    /** A face crop of one suggestion; the picture when the person has no Stash or StashDB image. */
+    val crop: String? = null,
 ) {
     /** Not in Stash yet: approving creates the performer from StashDB/ThePornDB first. */
     val isNew: Boolean get() = performerId == null
+}
+
+/** A profile page to check the suggestion against: Stash, StashDB, ThePornDB, Babepedia, … */
+data class ReviewLink(val label: String, val url: String)
+
+/** The suggestions of one performer and the pages to check them against. */
+data class ReviewGroupDetail(val items: List<ReviewItem>, val links: List<ReviewLink>)
+
+/** Friendly name of a stash-box domain. */
+fun reviewBoxName(domain: String?): String = when (domain) {
+    null, "" -> "StashDB"
+    "stashdb.org" -> "StashDB"
+    "theporndb.net" -> "ThePornDB"
+    "pmvstash.org" -> "PMVStash"
+    "fansdb.cc" -> "FansDB"
+    else -> domain
 }
 
 data class ReviewFolderHint(val same: Int, val total: Int)
@@ -134,7 +152,9 @@ class PerformerReviewClient(baseUrl: String, private val token: String) {
     fun pictureUrl(item: ReviewItem): String = pictureUrl(item.crop, item.kind, item.itemId)
     fun pictureUrl(decision: ReviewDecision): String = pictureUrl(decision.crop, decision.kind, decision.itemId)
     fun avatarUrl(group: ReviewGroup): String? =
-        group.performerId?.let { "$baseUrl/api/thumb/performer/$it" } ?: group.stashBox?.imageUrl
+        group.performerId?.let { "$baseUrl/api/thumb/performer/$it" }
+            ?: group.stashBox?.imageUrl
+            ?: group.crop?.let { "$baseUrl/api/crop/$it" }
     val imageHeaders: Map<String, String> = if (token.isBlank()) emptyMap() else mapOf(TOKEN_HEADER to token)
 
     private fun pictureUrl(crop: String?, kind: String, itemId: String): String =
@@ -142,10 +162,10 @@ class PerformerReviewClient(baseUrl: String, private val token: String) {
 
     suspend fun summary(): ReviewSummary = parseReviewSummary(get("/api/summary"))
 
-    suspend fun group(key: String): List<ReviewItem> {
+    suspend fun group(key: String): ReviewGroupDetail {
         val url = "$baseUrl/api/group".toHttpUrlOrNull()?.newBuilder()?.addQueryParameter("key", key)?.build()
             ?: throw ReviewHttpException("Bad address: $baseUrl")
-        return parseReviewItems(send(Request.Builder().url(url)).optJSONArray("items"))
+        return parseReviewGroupDetail(send(Request.Builder().url(url)))
     }
 
     suspend fun decide(approve: List<Long>, reject: List<Long>): ReviewDecideResult {
@@ -231,11 +251,24 @@ internal fun parseReviewSummary(json: JSONObject): ReviewSummary {
                 average = g.optInt("avg"),
                 conflicts = g.optInt("conflicts"),
                 scenes = g.optInt("scenes"),
+                crop = g.optStringOrNull("crop"),
             )
         },
         autoAssignPercent = json.optIntOrNull("auto_assign_pct"),
         reviewMinPercent = json.optIntOrNull("review_min_pct") ?: 0,
         stashUrl = json.optString("stash_url").trimEnd('/'),
+    )
+}
+
+internal fun parseReviewGroupDetail(json: JSONObject): ReviewGroupDetail {
+    val links = json.optJSONArray("links") ?: JSONArray()
+    return ReviewGroupDetail(
+        items = parseReviewItems(json.optJSONArray("items")),
+        links = (0 until links.length()).mapNotNull { i ->
+            val l = links.optJSONObject(i) ?: return@mapNotNull null
+            val url = l.optStringOrNull("url") ?: return@mapNotNull null
+            ReviewLink(label = l.optStringOrNull("label") ?: url, url = url)
+        },
     )
 }
 
