@@ -1,5 +1,7 @@
 package gomeng.dev.stashplayer.feature.feed
 
+import gomeng.dev.stashplayer.core.ui.designsystem.StashColors
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -215,7 +217,7 @@ internal fun HomeStoryViewer(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable { onOpenPerformer(story.performer.id) },
+                        .stashClickable { onOpenPerformer(story.performer.id) },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -258,7 +260,7 @@ internal fun HomeStoryViewer(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
-                    .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(StashRadius.S))
+                    .background(StashColors.Scrim, RoundedCornerShape(StashRadius.S))
                     .padding(horizontal = 8.dp, vertical = 4.dp),
             )
             Button(onClick = { onOpenScene(current.scene, story.scenes.map { it.scene }) }) {

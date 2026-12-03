@@ -81,9 +81,14 @@ data class ReviewItem(
 
 data class ReviewCounts(val pending: Int, val approved: Int, val rejected: Int, val auto: Int, val scanned: Int)
 
+/** Open suggestions the queue hides right now: below the minimum %, or new people with too few hits. */
+data class ReviewWaiting(val belowMin: Int, val newPeople: Int, val newPeopleItems: Int)
+
 data class ReviewSummary(
     val counts: ReviewCounts,
     val groups: List<ReviewGroup>,
+    val waiting: ReviewWaiting = ReviewWaiting(0, 0, 0),
+    val newPersonMinItems: Int = 1,
     val autoAssignPercent: Int?,
     val reviewMinPercent: Int,
     val stashUrl: String,
@@ -126,6 +131,32 @@ data class ReviewReassignResult(
     val approvedIds: List<Long>,
     val rejectedIds: List<Long>,
 )
+
+/** A performer who is often suggested wrongly ("magnet"): some of her stored faces look like many others. */
+data class ReviewMagnet(
+    val performerId: String,
+    val name: String,
+    val rejected: Int,
+    val approved: Int,
+    val faces: Int,
+    val suspects: Int,
+) {
+    val wrongPercent: Int get() = Math.round(100f * rejected / maxOf(1, rejected + approved))
+}
+
+/** One stored face of a magnet, with how often it was closest to a rejected (bad) or approved (good) suggestion. */
+data class ReviewIndexFace(
+    val faceId: Long,
+    val source: String,
+    val kind: String,
+    val itemId: String,
+    val bad: Int,
+    val good: Int,
+    val suspect: Boolean,
+    val like: String?,
+)
+
+data class ReviewMagnetDetail(val faces: List<ReviewIndexFace>, val rejectedCrops: List<String>)
 
 data class ReviewDecideResult(val approved: Int, val rejected: Int)
 data class ReviewCreatedPerformer(val name: String, val created: Boolean)
@@ -206,6 +237,28 @@ class PerformerReviewClient(baseUrl: String, private val token: String) {
     suspend fun reassign(ids: List<Long>, performerId: String): ReviewReassignResult =
         parseReviewReassign(post("/api/reassign", JSONObject().put("ids", JSONArray(ids)).put("performer_id", performerId)))
 
+    suspend fun magnets(): List<ReviewMagnet> = parseReviewMagnets(get("/api/magnets").optJSONArray("performers"))
+
+    suspend fun magnet(performerId: String): ReviewMagnetDetail =
+        parseReviewMagnetDetail(get("/api/magnets/" + java.net.URLEncoder.encode(performerId, "UTF-8")))
+
+    /** Takes stored faces out of the local index; [restoreFaces] puts them back. */
+    suspend fun removeFaces(faceIds: List<Long>): Int =
+        post("/api/index/remove", JSONObject().put("face_ids", JSONArray(faceIds))).optInt("removed")
+
+    suspend fun restoreFaces(faceIds: List<Long>): Int =
+        post("/api/index/restore", JSONObject().put("face_ids", JSONArray(faceIds))).optInt("restored")
+
+    /** Picture of a stored face: a Stash item, or a file from the enroll folder. */
+    fun facePictureUrl(face: ReviewIndexFace): String =
+        if (face.kind == "folder") {
+            "$baseUrl/api/enroll/" + face.itemId.split("/").joinToString("/") { java.net.URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
+        } else {
+            "$baseUrl/api/thumb/${face.kind}/${face.itemId}"
+        }
+
+    fun cropUrl(name: String): String = "$baseUrl/api/crop/$name"
+
     suspend fun undo(ids: List<Long>) {
         post("/api/undo", JSONObject().put("ids", JSONArray(ids)))
     }
@@ -282,6 +335,10 @@ internal fun parseReviewSummary(json: JSONObject): ReviewSummary {
                 crop = g.optStringOrNull("crop"),
             )
         },
+        waiting = json.optJSONObject("waiting").let { w ->
+            ReviewWaiting(w?.optInt("below_min") ?: 0, w?.optInt("new_people") ?: 0, w?.optInt("new_people_items") ?: 0)
+        },
+        newPersonMinItems = json.optInt("new_person_min_items", 1),
         autoAssignPercent = json.optIntOrNull("auto_assign_pct"),
         reviewMinPercent = json.optIntOrNull("review_min_pct") ?: 0,
         stashUrl = json.optString("stash_url").trimEnd('/'),
@@ -312,6 +369,42 @@ internal fun parseReviewReassign(json: JSONObject): ReviewReassignResult = Revie
     approvedIds = json.optJSONArray("approved_ids").longs(),
     rejectedIds = json.optJSONArray("rejected_ids").longs(),
 )
+
+internal fun parseReviewMagnets(array: JSONArray?): List<ReviewMagnet> {
+    if (array == null) return emptyList()
+    return (0 until array.length()).mapNotNull { i ->
+        val m = array.optJSONObject(i) ?: return@mapNotNull null
+        ReviewMagnet(
+            performerId = m.optStringOrNull("performer_id") ?: return@mapNotNull null,
+            name = m.optString("name"),
+            rejected = m.optInt("rejected"),
+            approved = m.optInt("approved"),
+            faces = m.optInt("faces"),
+            suspects = m.optInt("suspects"),
+        )
+    }
+}
+
+internal fun parseReviewMagnetDetail(json: JSONObject): ReviewMagnetDetail {
+    val faces = json.optJSONArray("faces") ?: JSONArray()
+    val crops = json.optJSONArray("rejected_crops") ?: JSONArray()
+    return ReviewMagnetDetail(
+        faces = (0 until faces.length()).mapNotNull { i ->
+            val f = faces.optJSONObject(i) ?: return@mapNotNull null
+            ReviewIndexFace(
+                faceId = f.optLong("face_id"),
+                source = f.optString("source"),
+                kind = f.optString("kind"),
+                itemId = f.optString("item_id"),
+                bad = f.optInt("bad"),
+                good = f.optInt("good"),
+                suspect = f.optBoolean("suspect"),
+                like = f.optStringOrNull("like"),
+            )
+        },
+        rejectedCrops = (0 until crops.length()).mapNotNull { crops.optString(it).takeIf(String::isNotBlank) },
+    )
+}
 
 internal fun parseReviewGroupDetail(json: JSONObject): ReviewGroupDetail {
     val links = json.optJSONArray("links") ?: JSONArray()

@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.settings
 
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -707,7 +708,7 @@ private fun PluginRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (hasTasks) Modifier.clickable(onClick = onToggleExpanded) else Modifier),
+                .then(if (hasTasks) Modifier.stashClickable(onClick = onToggleExpanded) else Modifier),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

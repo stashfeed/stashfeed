@@ -1,5 +1,7 @@
 package gomeng.dev.stashplayer.feature.feed
 
+import gomeng.dev.stashplayer.core.ui.designsystem.StashHaptic
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
 import gomeng.dev.stashplayer.feature.edit.QuickIdentifySheet
 import gomeng.dev.stashplayer.feature.edit.IdentifyTarget
 import gomeng.dev.stashplayer.core.network.EditableKind
@@ -574,7 +576,7 @@ private fun StoriesRow(
                 modifier = Modifier
                     .width(70.dp)
                     .clip(RoundedCornerShape(StashRadius.M))
-                    .clickable { onOpenStory(index) },
+                    .stashClickable { onOpenStory(index) },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -639,7 +641,7 @@ private fun PostHeader(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .clickable { onOpenPerformer(lead.id) },
+                    .stashClickable { onOpenPerformer(lead.id) },
             )
         }
         Column(modifier = Modifier.weight(1f)) {
@@ -651,7 +653,7 @@ private fun PostHeader(
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
-                        modifier = Modifier.clickable { onOpenPerformer(performer.id) },
+                        modifier = Modifier.stashClickable { onOpenPerformer(performer.id) },
                     )
                 }
                 if (performers.size > 3) Text("+${performers.size - 3}", style = MaterialTheme.typography.titleSmall)
@@ -705,7 +707,7 @@ private fun MediaFrame(
 private fun OverlayBadge(text: String, modifier: Modifier = Modifier, icon: @Composable (() -> Unit)? = null) {
     Row(
         modifier = modifier
-            .background(Color.Black.copy(alpha = 0.62f), RoundedCornerShape(50))
+            .background(StashColors.Scrim, RoundedCornerShape(50))
             .padding(horizontal = 9.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -724,8 +726,6 @@ private fun ActionChip(
     icon: @Composable () -> Unit,
     onLongClick: (() -> Unit)? = null,
 ) {
-    val haptics = LocalHapticFeedback.current
-    val stashHaptics = rememberStashHaptics()
     val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
@@ -733,20 +733,12 @@ private fun ActionChip(
             .stashPressScale(interaction)
             .clip(RoundedCornerShape(50))
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .combinedClickable(
+            .stashClickable(
                 interactionSource = interaction,
-                indication = androidx.compose.foundation.LocalIndication.current,
+                haptic = StashHaptic.Tick,
                 onClickLabel = contentDescription,
-                onClick = {
-                    stashHaptics.tick()
-                    onClick()
-                },
-                onLongClick = onLongClick?.let { longClick ->
-                    {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        longClick()
-                    }
-                },
+                onLongClick = onLongClick,
+                onClick = onClick,
             )
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -802,7 +794,7 @@ internal fun ScenePost(
             modifier = Modifier
                 .fillMaxSize()
                 .onPlaced { mediaAnchor[0] = it }
-                .clickable {
+                .stashClickable {
                     if (inlineVideo != null) {
                         // Tapping the video pauses or resumes it (or starts this one); sound is the speaker button,
                         // the full player is Open.
@@ -826,7 +818,7 @@ internal fun ScenePost(
                     modifier = Modifier
                         .align(Alignment.Center)
                         .size(56.dp)
-                        .background(Color.Black.copy(alpha = 0.45f), CircleShape),
+                        .background(StashColors.Scrim, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Icons.Outlined.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
@@ -839,8 +831,8 @@ internal fun ScenePost(
                         .align(Alignment.BottomStart)
                         .padding(10.dp)
                         .size(34.dp)
-                        .background(Color.Black.copy(alpha = 0.55f), CircleShape)
-                        .clickable {
+                        .background(StashColors.Scrim, CircleShape)
+                        .stashClickable {
                             haptics.tick()
                             StashFeedSound.enabled = !soundOn
                         },
@@ -995,13 +987,13 @@ internal fun GalleryPost(
             when {
                 loaded.isEmpty() -> {
                     val cover = rememberStashThumbnailModel(gallery.bestThumbnailUrl, serverProfile)
-                    Box(Modifier.fillMaxSize().clickable(onClick = onOpenGallery)) {
+                    Box(Modifier.fillMaxSize().stashClickable(onClick = onOpenGallery)) {
                         if (cover != null) AsyncImage(model = cover, contentDescription = gallery.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     }
                 }
                 image != null -> {
                     val model = rememberStashThumbnailModel(image.thumbnailUrl ?: image.previewUrl ?: image.imageUrl, serverProfile)
-                    Box(Modifier.fillMaxSize().clickable { onOpenPhoto(page, showClosedPhoto) }) {
+                    Box(Modifier.fillMaxSize().stashClickable { onOpenPhoto(page, showClosedPhoto) }) {
                         AsyncImage(model = model, contentDescription = image.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     }
                 }
@@ -1077,9 +1069,9 @@ private fun PostSkeleton(tokens: StashStyleTokens) {
         Row(Modifier.padding(horizontal = tokens.textInset), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(36.dp).background(block, CircleShape))
             Spacer(Modifier.width(10.dp))
-            Box(Modifier.width(140.dp).height(12.dp).background(block, RoundedCornerShape(6.dp)))
+            Box(Modifier.width(140.dp).height(12.dp).background(block, RoundedCornerShape(StashRadius.S)))
         }
-        Box(Modifier.padding(horizontal = tokens.textInset, vertical = 12.dp).width(240.dp).height(14.dp).background(block, RoundedCornerShape(7.dp)))
+        Box(Modifier.padding(horizontal = tokens.textInset, vertical = 12.dp).width(240.dp).height(14.dp).background(block, RoundedCornerShape(StashRadius.S)))
         Box(Modifier.fillMaxWidth().aspectRatio(4f / 5f).clip(RoundedCornerShape(tokens.feedMediaRadius)).background(block))
     }
 }

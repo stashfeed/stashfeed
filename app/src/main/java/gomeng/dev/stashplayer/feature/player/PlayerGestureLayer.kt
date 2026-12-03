@@ -138,11 +138,20 @@ fun PlayerGestureLayer(
                                 awaitFirstDown(requireUnconsumed = false)
                             }
                             if (secondDown == null) {
-                                handlePlayerTap(
-                                    locked = latestLocked,
-                                    onToggleOverlay = latestOnToggleOverlay,
-                                    onHudText = latestOnHudText,
-                                )
+                                // Fullscreen works like For You: the middle plays and pauses, the rest shows or hides the controls.
+                                if (
+                                    !latestLocked &&
+                                    latestPresentationMode == PlayerPresentationMode.Fullscreen &&
+                                    isPlayerCenterTap(firstGesture.position.x, firstGesture.position.y, size.width.toFloat(), size.height.toFloat())
+                                ) {
+                                    latestOnPlayPause()
+                                } else {
+                                    handlePlayerTap(
+                                        locked = latestLocked,
+                                        onToggleOverlay = latestOnToggleOverlay,
+                                        onHudText = latestOnHudText,
+                                    )
+                                }
                             } else if (!shouldPlayerGestureLayerHandlePointerStart(
                                     x = secondDown.position.x,
                                     y = secondDown.position.y,
@@ -466,6 +475,12 @@ private suspend fun AwaitPointerEventScope.awaitTapOrHandleDrag(
         }
         finishFastPlaybackHoldIfNeeded()
     }
+}
+
+/** The middle of the picture (40 % of its width, 30 % of its height), same zone as For You. */
+internal fun isPlayerCenterTap(x: Float, y: Float, width: Float, height: Float): Boolean {
+    if (width <= 0f || height <= 0f) return false
+    return x / width in 0.30f..0.70f && y / height in 0.35f..0.65f
 }
 
 private fun handlePlayerTap(

@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.edit
 
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -132,7 +133,7 @@ internal fun EntityPickerSheet(
 @Composable
 private fun PickerRow(title: String, detail: String?, icon: (@Composable () -> Unit)?, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().stashClickable(onClick = onClick).padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

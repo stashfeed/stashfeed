@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.edit
 
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -216,7 +217,7 @@ private fun ChooseScraper(
 
 @Composable
 private fun ResultRow(result: ScrapedItem, onClick: () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().stashClickable(onClick = onClick).padding(vertical = 10.dp)) {
         Text(result.title ?: "–", style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(
             listOfNotNull(result.date, result.studio?.name, result.performers.takeIf { it.isNotEmpty() }?.joinToString { it.name }).joinToString(" · "),

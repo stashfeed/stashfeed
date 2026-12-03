@@ -1,5 +1,7 @@
 package gomeng.dev.stashplayer.core.ui.components
 
+import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
+import gomeng.dev.stashplayer.core.ui.designsystem.stashPressable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -84,13 +86,6 @@ fun SceneCard(
     thumbnailOverlay: (@Composable BoxScope.() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
-    val hapticFeedback = LocalHapticFeedback.current
-    val sceneCardLongClick = onLongClick?.let { longClick ->
-        {
-            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-            longClick()
-        }
-    }
 
     // Where the thumbnail sits, so the player can grow out of it when the card opens.
     val flights = LocalStashThumbnailFlights.current
@@ -99,12 +94,12 @@ fun SceneCard(
     StashMediaCard(
         modifier = modifier
             .fillMaxWidth()
-            .combinedClickable(
+            .stashPressable(
+                onLongClick = onLongClick,
                 onClick = {
                     flights?.record(scene.id, thumbnailAnchor[0], thumbnailModel)
                     onClick()
                 },
-                onLongClick = sceneCardLongClick,
             ),
         selected = isSelected,
     ) {
@@ -229,7 +224,7 @@ fun SceneCard(
                         .align(Alignment.BottomEnd)
                         .padding(8.dp)
                         .size(34.dp),
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(StashRadius.Pill),
                     color = playerChrome.containerRole
                         .toStashSurfaceThemeColor()
                         .copy(alpha = playerChrome.containerAlpha),

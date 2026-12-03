@@ -155,7 +155,7 @@ fun StashSectionCard(
     content: @Composable () -> Unit,
 ) {
     val clickableModifier = if (onClick != null) {
-        Modifier.clickable(onClick = onClick)
+        Modifier.stashClickable(onClick = onClick)
     } else {
         Modifier
     }
@@ -312,7 +312,7 @@ fun StashHeroMediaCard(
                     border = BorderStroke(1.dp, Color.White.copy(alpha = StashAlpha.BorderStrong)),
                     modifier = Modifier
                         .widthIn(min = 128.dp)
-                        .clickable(onClick = onPrimaryAction)
+                        .stashClickable(onClick = onPrimaryAction)
                         .semantics { contentDescription = primaryActionLabel },
                 ) {
                     Text(

@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.player
 
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -103,7 +104,7 @@ internal fun MiniPlayerBar(
                         scope.launch { dragOffset.snapTo((dragOffset.value + dragAmount).coerceAtLeast(-160f)) }
                     }
                 }
-                .clickable(onClick = onExpand),
+                .stashClickable(onClick = onExpand),
         ) {
             Box {
                 Row(verticalAlignment = Alignment.CenterVertically) {

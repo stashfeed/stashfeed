@@ -41,7 +41,11 @@ object StashTouch {
 
 /** Three radii and a pill: small parts, cards, sheets. Matches MaterialTheme.shapes. */
 object StashRadius {
+    /** Tiny badges on a thumbnail (time, %). */
+    val XS = 4.dp
     val S = 8.dp
+    /** Grid tiles and small cards. */
+    val Tile = 12.dp
     val M = 16.dp
     val L = 28.dp
     val Pill = 999.dp
@@ -107,7 +111,9 @@ object StashColors {
     val PrimaryBlue = Color(0xFF6AA9FF)
     val AccentCyan = Color(0xFF34D399)
     val AccentAmber = Color(0xFFFF9F43)
+    /** Over video and photos, three steps only: behind icons, behind text and pills, behind dense text. */
     val ScrimStrong = Color.Black.copy(alpha = 0.72f)
+    val Scrim = Color.Black.copy(alpha = 0.55f)
     val ScrimSubtle = Color.Black.copy(alpha = 0.34f)
     val BufferTrack = Color.White.copy(alpha = 0.28f)
     val PlayerChromeBorder = Color.White.copy(alpha = StashAlpha.PlayerChromeBorder)

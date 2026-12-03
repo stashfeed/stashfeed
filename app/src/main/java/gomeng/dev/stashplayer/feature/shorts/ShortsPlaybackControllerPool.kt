@@ -78,7 +78,7 @@ internal class ShortsPlaybackControllerPool(
             }
             controller.player.addListener(listener)
             listeners[scene.id] = listener
-            controller.player.volume = if (active) 1f else 0f
+            controller.player.volume = if (active && !ForYouSound.muted.value) 1f else 0f
             controller.prepare(
                 uri = stream.uri,
                 title = stream.title,
@@ -119,7 +119,7 @@ internal class ShortsPlaybackControllerPool(
         controller: StashPlayerController,
         active: Boolean,
     ) {
-        controller.player.volume = if (active) 1f else 0f
+        controller.player.volume = if (active && !ForYouSound.muted.value) 1f else 0f
         if (active) {
             controller.player.playWhenReady = true
             controller.player.play()

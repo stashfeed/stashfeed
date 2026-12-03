@@ -1,5 +1,9 @@
 package gomeng.dev.stashplayer.feature.gallery
 
+import gomeng.dev.stashplayer.core.ui.designsystem.StashColors
+import androidx.compose.ui.semantics.Role
+import gomeng.dev.stashplayer.core.ui.designsystem.stashPressable
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
 import gomeng.dev.stashplayer.feature.edit.QuickIdentifySheet
 import gomeng.dev.stashplayer.feature.edit.IdentifyTarget
 import gomeng.dev.stashplayer.core.network.EditableKind
@@ -2042,7 +2046,7 @@ fun GalleryPhotoViewerOverlay(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = galleryPhotoPageChangeHudBottomPaddingDp().dp)
-                    .background(Color.Black.copy(alpha = 0.62f))
+                    .background(StashColors.Scrim)
                     .padding(horizontal = 18.dp, vertical = 10.dp),
                 style = MaterialTheme.typography.titleMedium,
                 color = Color.White,
@@ -2181,7 +2185,7 @@ fun GalleryPhotoViewerOverlay(
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .padding(12.dp)
-                    .background(Color.Black.copy(alpha = 0.58f), RoundedCornerShape(percent = 50))
+                    .background(StashColors.Scrim, RoundedCornerShape(percent = 50))
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -2594,9 +2598,9 @@ internal fun GalleryPhotoTile(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(StashRadius.XS))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(onClick = onClick),
+            .stashClickable(onClick = onClick),
     ) {
         val model = rememberStashThumbnailModel(image.thumbnailUrl ?: image.previewUrl ?: image.imageUrl, serverProfile)
         if (model != null) {
@@ -2623,7 +2627,7 @@ internal fun GalleryPhotoLargeCard(
         1f
     }
     Column(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().stashClickable(onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(
@@ -2840,7 +2844,7 @@ private fun GalleryDetailReadOnlyPanels(
                         text = scene.title,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .combinedClickable(onClick = { onOpenScene(scene.id) })
+                            .stashClickable(role = Role.Button) { onOpenScene(scene.id) }
                             .padding(vertical = 6.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
@@ -2865,7 +2869,7 @@ private fun GalleryDetailReadOnlyPanels(
                         text = stringResource(R.string.gallery_detail_chapter_row, chapter.title, chapter.imageIndex + 1),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .combinedClickable(enabled = targetIndex != null, onClick = { targetIndex?.let(onOpenChapter) })
+                            .stashClickable(enabled = targetIndex != null) { targetIndex?.let(onOpenChapter) }
                             .padding(vertical = 6.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (targetIndex != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2987,7 +2991,7 @@ private fun GalleryPhotoCard(
     StashMediaCard(
         modifier = modifier
             .fillMaxWidth()
-            .combinedClickable(onClick = onClick),
+            .stashPressable(onClick = onClick),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(
@@ -3155,10 +3159,7 @@ private fun GalleryCard(
     StashMediaCard(
         modifier = modifier
             .fillMaxWidth()
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick,
-            ),
+            .stashPressable(onLongClick = onLongClick, onClick = onClick),
     ) {
         when (displayMode) {
             StashGalleryDisplayMode.List -> Row(
@@ -3201,7 +3202,7 @@ private fun GalleryCard(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .fillMaxWidth()
-                        .background(Color.Black.copy(alpha = 0.54f))
+                        .background(StashColors.Scrim)
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {

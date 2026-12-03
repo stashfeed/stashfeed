@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.player
 
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -196,6 +197,7 @@ fun PlayerBottomControls(
             ),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        PlayerMarkersStrip(state = LocalPlayerMarkers.current, onDark = true, compact = true, modifier = Modifier.padding(bottom = 2.dp))
         ReusablePlayerSeekRow(
             displayedPositionMs = displayedPositionMs,
             durationMs = durationMs,
@@ -472,7 +474,7 @@ private fun PlayerExpandedStashActionChip(
                 },
                 shape = shape,
             )
-            .clickable(enabled = item.enabled, onClick = onClick)
+            .stashClickable(enabled = item.enabled, onClick = onClick)
             .semantics { contentDescription = item.contentDescription }
             .padding(horizontal = 13.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),

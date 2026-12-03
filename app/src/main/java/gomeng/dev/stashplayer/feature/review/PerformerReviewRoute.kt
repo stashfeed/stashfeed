@@ -1,5 +1,15 @@
 package gomeng.dev.stashplayer.feature.review
 
+import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
+import gomeng.dev.stashplayer.core.ui.designsystem.StashColors
+import gomeng.dev.stashplayer.core.ui.designsystem.stashPressable
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
+import androidx.compose.foundation.lazy.LazyRow
+import gomeng.dev.stashplayer.core.network.ReviewIndexFace
+import gomeng.dev.stashplayer.core.network.ReviewMagnetDetail
+import gomeng.dev.stashplayer.core.network.ReviewMagnet
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.SwipeToDismissBox
@@ -117,7 +127,7 @@ import gomeng.dev.stashplayer.core.network.defaultPerformerReviewUrl
 import gomeng.dev.stashplayer.core.ui.designsystem.rememberStashHaptics
 import kotlinx.coroutines.launch
 
-private enum class ReviewTab { Open, History, Calibration }
+private enum class ReviewTab { Open, History, Calibration, Index }
 
 /**
  * The performer review in the app: the same queue as the web page of the review service
@@ -147,10 +157,12 @@ fun PerformerReviewRoute(
 
     var tab by rememberSaveable { mutableStateOf(ReviewTab.Open) }
     var reload by remember { mutableIntStateOf(0) }
+    var magnetReload by remember { mutableIntStateOf(0) }
     var summary by remember { mutableStateOf<ReviewSummary?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var needsKey by remember { mutableStateOf(false) }
     var openGroup by remember { mutableStateOf<ReviewGroup?>(null) }
+    var openMagnet by remember { mutableStateOf<ReviewMagnet?>(null) }
 
     LaunchedEffect(client, reload) {
         val active = client ?: return@LaunchedEffect
@@ -163,6 +175,7 @@ fun PerformerReviewRoute(
     }
 
     BackHandler(enabled = openGroup != null) { openGroup = null }
+    BackHandler(enabled = openMagnet != null && openGroup == null) { openMagnet = null }
 
     fun openItem(stashUrl: String, kind: String, itemId: String) {
         if (kind == "scene") {
@@ -177,18 +190,18 @@ fun PerformerReviewRoute(
             TopAppBar(
                 title = {
                     Text(
-                        openGroup?.name ?: stringResource(R.string.review_title),
+                        openGroup?.name ?: openMagnet?.name ?: stringResource(R.string.review_title),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = { if (openGroup != null) openGroup = null else onBack() }) {
+                    IconButton(onClick = { if (openGroup != null) openGroup = null else if (openMagnet != null) openMagnet = null else onBack() }) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.review_back))
                     }
                 },
                 actions = {
-                    if (client != null && !needsKey && openGroup == null) {
+                    if (client != null && !needsKey && openGroup == null && openMagnet == null) {
                         IconButton(onClick = { reload += 1 }) {
                             Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.review_retry))
                         }
@@ -198,7 +211,7 @@ fun PerformerReviewRoute(
         },
         snackbarHost = {
             // Swipe sideways to dismiss; in a group it sits above the Save bar so the buttons stay usable.
-            SwipeableSnackbarHost(snackbar, Modifier.padding(bottom = if (openGroup != null) 120.dp else 0.dp))
+            SwipeableSnackbarHost(snackbar, Modifier.padding(bottom = if (openGroup != null) 120.dp else if (openMagnet != null) 80.dp else 0.dp))
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
@@ -216,6 +229,29 @@ fun PerformerReviewRoute(
                             reload += 1
                         }
                     },
+                )
+                openMagnet != null && openGroup == null -> ReviewMagnetScreen(
+                    client = active,
+                    magnet = openMagnet!!,
+                    onOpenFace = { face ->
+                        when (face.kind) {
+                            "performer" -> onOpenPerformer(face.itemId)
+                            "folder" -> Unit
+                            else -> openItem(summary?.stashUrl.orEmpty(), face.kind, face.itemId)
+                        }
+                    },
+                    onRemoved = { message, faceIds ->
+                        scope.launch {
+                            val result = snackbar.showSnackbar(message, actionLabel = context.getString(R.string.review_undo), duration = SnackbarDuration.Long)
+                            if (result == SnackbarResult.ActionPerformed) {
+                                runCatching { active.restoreFaces(faceIds) }
+                                    .onSuccess { magnetReload += 1; snackbar.showSnackbar(context.getString(R.string.review_index_restored)) }
+                                    .onFailure { snackbar.showSnackbar(it.message.orEmpty()) }
+                            }
+                        }
+                    },
+                    reloadKey = magnetReload,
+                    onError = { message -> scope.launch { snackbar.showSnackbar(message) } },
                 )
                 openGroup != null -> ReviewGroupScreen(
                     client = active,
@@ -265,7 +301,7 @@ fun PerformerReviewRoute(
                     onError = { message -> scope.launch { snackbar.showSnackbar(message) } },
                 )
                 else -> Column(Modifier.fillMaxSize()) {
-                    PrimaryTabRow(selectedTabIndex = tab.ordinal) {
+                    PrimaryScrollableTabRow(selectedTabIndex = tab.ordinal, edgePadding = 8.dp) {
                         ReviewTab.entries.forEach { entry ->
                             Tab(
                                 selected = tab == entry,
@@ -277,6 +313,7 @@ fun PerformerReviewRoute(
                                                 (summary?.counts?.pending?.takeIf { it > 0 }?.let { " ($it)" } ?: "")
                                             ReviewTab.History -> stringResource(R.string.review_tab_history)
                                             ReviewTab.Calibration -> stringResource(R.string.review_tab_calibration)
+                                            ReviewTab.Index -> stringResource(R.string.review_tab_index)
                                         },
                                     )
                                 },
@@ -306,6 +343,7 @@ fun PerformerReviewRoute(
                             onSaved = { scope.launch { snackbar.showSnackbar(context.getString(R.string.review_config_saved)) } },
                             onError = { message -> scope.launch { snackbar.showSnackbar(message) } },
                         )
+                        ReviewTab.Index -> ReviewIndexTab(client = active, reloadKey = magnetReload, onOpen = { openMagnet = it })
                     }
                 }
             }
@@ -421,6 +459,18 @@ private fun ReviewQueue(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 4.dp),
             )
+            val w = summary.waiting
+            if (w.belowMin > 0 || w.newPeople > 0) {
+                val parts = buildList {
+                    if (w.belowMin > 0) add(stringResource(R.string.review_hidden_below, w.belowMin, summary.reviewMinPercent))
+                    if (w.newPeople > 0) add(pluralStringResource(R.plurals.review_hidden_new, w.newPeople, w.newPeople, summary.newPersonMinItems))
+                }
+                Text(
+                    stringResource(R.string.review_hidden, parts.joinToString(" · ")),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         if (summary.groups.isEmpty()) {
             item(key = "empty") {
@@ -440,7 +490,7 @@ private fun ReviewQueue(
 private fun Stat(value: Int, label: String, modifier: Modifier) {
     Column(
         modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(StashRadius.Tile))
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -454,10 +504,10 @@ private fun Stat(value: Int, label: String, modifier: Modifier) {
 private fun GroupRow(group: ReviewGroup, client: PerformerReviewClient, onClick: () -> Unit) {
     Row(
         modifier = Modifier
+            .stashPressable(role = Role.Button, onClick = onClick)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(StashRadius.M))
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .clickable(role = Role.Button, onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -496,7 +546,7 @@ private fun Pill(text: String, accent: Boolean = false, warn: Boolean = false, o
     val (bg, fg) = when {
         warn -> Color(0x33E0A83A) to Color(0xFFE0A83A)
         accent -> MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) to MaterialTheme.colorScheme.primary
-        onImage -> Color.Black.copy(alpha = 0.6f) to Color.White
+        onImage -> StashColors.Scrim to Color.White
         else -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
     }
     Text(
@@ -756,7 +806,7 @@ private fun PerformerPickerSheet(
                 else -> LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     items(found, key = { it.id }) { p ->
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { onPick(p) }
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(StashRadius.Tile)).stashClickable(role = Role.Button) { onPick(p) }
                                 .heightIn(min = 56.dp).padding(horizontal = 4.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -822,7 +872,7 @@ private fun SuggestionTile(
     onToggle: () -> Unit,
     onOpen: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(StashRadius.Tile)
     val description = if (wrong) {
         stringResource(R.string.review_marked_wrong, item.name, item.percent)
     } else {
@@ -835,8 +885,8 @@ private fun SuggestionTile(
                 .aspectRatio(1f)
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .then(if (wrong) Modifier.border(3.dp, MaterialTheme.colorScheme.error, shape) else Modifier)
-                .clickable(role = Role.Checkbox, onClick = onToggle)
+                .then(if (wrong) Modifier.border(3.dp, MaterialTheme.colorScheme.error, shape) else Modifier
+                .stashPressable(role = Role.Checkbox, onClick = onToggle))
                 .semantics { contentDescription = description },
         ) {
             AsyncImage(
@@ -861,7 +911,7 @@ private fun SuggestionTile(
                         Icons.Outlined.Movie,
                         contentDescription = stringResource(R.string.review_video),
                         tint = Color.White,
-                        modifier = Modifier.size(18.dp).background(Color.Black.copy(alpha = 0.6f), CircleShape).padding(2.dp),
+                        modifier = Modifier.size(18.dp).background(StashColors.Scrim, CircleShape).padding(2.dp),
                     )
                 }
             }
@@ -870,7 +920,7 @@ private fun SuggestionTile(
                     Icons.AutoMirrored.Outlined.OpenInNew,
                     contentDescription = stringResource(R.string.review_open_item),
                     tint = Color.White,
-                    modifier = Modifier.size(28.dp).background(Color.Black.copy(alpha = 0.55f), CircleShape).padding(5.dp),
+                    modifier = Modifier.size(28.dp).background(StashColors.Scrim, CircleShape).padding(5.dp),
                 )
             }
         }
@@ -928,11 +978,11 @@ private fun ReviewHistory(
     LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
         items(list, key = { it.id }) { d ->
             Row(
-                Modifier.fillMaxWidth().clickable { onOpenItem(d) }.padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().stashClickable { onOpenItem(d) }.padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Box(Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+                Box(Modifier.size(56.dp).clip(RoundedCornerShape(StashRadius.Tile)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
                     AsyncImage(
                         model = rememberReviewImage(client.pictureUrl(d), client),
                         contentDescription = null,
@@ -1011,7 +1061,7 @@ private fun ReviewCalibrationTab(
         BucketTable(d.buckets)
         Text(stringResource(R.string.review_calibration_sense), style = MaterialTheme.typography.titleSmall)
         BucketTable(d.senseOnly)
-        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Surface(shape = RoundedCornerShape(StashRadius.M), color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     d.autoAssignPercent?.let { stringResource(R.string.review_now_auto, it) } ?: stringResource(R.string.review_now_learning),
@@ -1041,7 +1091,7 @@ private fun ReviewCalibrationTab(
 @Composable
 private fun BucketTable(buckets: List<ReviewBucket>) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(StashRadius.Tile)).background(MaterialTheme.colorScheme.surfaceContainer).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         TableRow(
@@ -1110,10 +1160,10 @@ fun PerformerReviewBanner(stashBaseUrl: String?, onOpen: () -> Unit, modifier: M
     val count = pending ?: return
     Row(
         modifier = modifier
+            .stashPressable(role = Role.Button, onClick = onOpen)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(StashRadius.M))
             .background(if (count > 0) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceContainer)
-            .clickable(role = Role.Button, onClick = onOpen)
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1141,4 +1191,263 @@ fun PerformerReviewBanner(stashBaseUrl: String?, onOpen: () -> Unit, modifier: M
             )
         }
     }
+}
+
+/** Performers who are often suggested wrongly, worst first. */
+@Composable
+private fun ReviewIndexTab(client: PerformerReviewClient, reloadKey: Int, onOpen: (ReviewMagnet) -> Unit) {
+    var magnets by remember { mutableStateOf<List<ReviewMagnet>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var attempt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(reloadKey, attempt) {
+        error = null
+        runCatching { client.magnets() }.onSuccess { magnets = it }.onFailure { error = it.message }
+    }
+    val list = magnets
+    if (list == null) {
+        CenteredState(error = error, onRetry = { attempt += 1 })
+        return
+    }
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item(key = "intro") {
+            Text(
+                stringResource(R.string.review_index_intro),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
+        }
+        if (list.isEmpty()) {
+            item(key = "empty") {
+                Text(stringResource(R.string.review_index_empty), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        items(list, key = { it.performerId }) { m ->
+            Row(
+                modifier = Modifier
+                    .stashPressable(role = Role.Button) { onOpen(m) }
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(StashRadius.M))
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+                    AsyncImage(
+                        model = rememberReviewImage("${client.baseUrl}/api/thumb/performer/${m.performerId}", client),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(m.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        stringResource(R.string.review_index_counts, m.rejected, m.approved, m.faces),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (m.suspects > 0) Pill(pluralStringResource(R.plurals.review_index_suspects, m.suspects, m.suspects), warn = true)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("${m.wrongPercent} %", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.review_index_wrong), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+/** One magnet: the faces wrongly suggested as her, then her stored faces (suspects preselected) to take out of the index. */
+@Composable
+private fun ReviewMagnetScreen(
+    client: PerformerReviewClient,
+    magnet: ReviewMagnet,
+    reloadKey: Int,
+    onOpenFace: (ReviewIndexFace) -> Unit,
+    onRemoved: (message: String, faceIds: List<Long>) -> Unit,
+    onError: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val haptics = rememberStashHaptics()
+    val scope = rememberCoroutineScope()
+    var detail by remember(magnet.performerId) { mutableStateOf<ReviewMagnetDetail?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var attempt by remember { mutableIntStateOf(0) }
+    var selected by remember(magnet.performerId) { mutableStateOf(emptySet<Long>()) }
+    var busy by remember { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf(false) }
+    LaunchedEffect(magnet.performerId, attempt, reloadKey) {
+        error = null
+        runCatching { client.magnet(magnet.performerId) }
+            .onSuccess { d -> detail = d; selected = d.faces.filter { it.suspect }.map { it.faceId }.toSet() }
+            .onFailure { error = it.message }
+    }
+    val d = detail
+    if (d == null) {
+        CenteredState(error = error, onRetry = { attempt += 1 })
+        return
+    }
+    Column(Modifier.fillMaxSize()) {
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 104.dp),
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (d.rejectedCrops.isNotEmpty()) {
+                item(key = "wrong", span = { GridItemSpan(maxLineSpan) }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(R.string.review_index_wrongly_as, magnet.name), style = MaterialTheme.typography.bodyMedium)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(d.rejectedCrops) { crop ->
+                                AsyncImage(
+                                    model = rememberReviewImage(client.cropUrl(crop), client),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.size(56.dp).clip(RoundedCornerShape(StashRadius.S)),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            item(key = "hint", span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    stringResource(R.string.review_index_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            items(d.faces, key = { it.faceId }) { face ->
+                IndexFaceTile(
+                    face = face,
+                    client = client,
+                    selected = face.faceId in selected,
+                    onToggle = {
+                        haptics.tick()
+                        selected = if (face.faceId in selected) selected - face.faceId else selected + face.faceId
+                    },
+                    onOpen = { onOpenFace(face) },
+                )
+            }
+        }
+        HorizontalDivider()
+        Row(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                stringResource(R.string.review_index_selected, selected.size, d.faces.size),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            Button(
+                onClick = { confirm = true },
+                enabled = selected.isNotEmpty() && !busy,
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.review_index_remove)) }
+        }
+    }
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text(stringResource(R.string.review_index_remove)) },
+            text = { Text(pluralStringResource(R.plurals.review_index_remove_confirm, selected.size, selected.size, magnet.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirm = false
+                    val ids = selected.toList()
+                    busy = true
+                    scope.launch {
+                        runCatching { client.removeFaces(ids) }
+                            .onSuccess { n ->
+                                busy = false
+                                attempt += 1
+                                onRemoved(context.getString(R.string.review_index_removed, n), ids)
+                            }
+                            .onFailure { busy = false; onError(it.message.orEmpty()) }
+                    }
+                }) { Text(stringResource(R.string.review_index_remove), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.review_cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun IndexFaceTile(
+    face: ReviewIndexFace,
+    client: PerformerReviewClient,
+    selected: Boolean,
+    onToggle: () -> Unit,
+    onOpen: () -> Unit,
+) {
+    val shape = RoundedCornerShape(StashRadius.Tile)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .then(
+                    when {
+                        selected -> Modifier.border(3.dp, MaterialTheme.colorScheme.error, shape)
+                        face.suspect -> Modifier.border(2.dp, Color(0xFFE0A83A), shape)
+                        else -> Modifier
+            .stashPressable(role = Role.Checkbox, onClick = onToggle)
+                    },
+                )
+                ,
+        ) {
+            AsyncImage(
+                model = rememberReviewImage(client.facePictureUrl(face), client),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (selected) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.error.copy(alpha = 0.35f)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.Close, contentDescription = null, tint = Color.White, modifier = Modifier.size(36.dp))
+                }
+            }
+            Row(Modifier.align(Alignment.BottomStart).padding(6.dp)) {
+                Pill("${face.bad} / ${face.good}", onImage = true)
+            }
+            if (face.kind != "folder") {
+                IconButton(onClick = onOpen, modifier = Modifier.align(Alignment.TopEnd)) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.OpenInNew,
+                        contentDescription = stringResource(R.string.review_open_item),
+                        tint = Color.White,
+                        modifier = Modifier.size(28.dp).background(StashColors.Scrim, CircleShape).padding(5.dp),
+                    )
+                }
+            }
+        }
+        Text(
+            stringResource(R.string.review_index_votes, face.bad, face.good) + " · " + indexSourceLabel(face.source),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        face.like?.let { Pill(stringResource(R.string.review_index_like, it), warn = true) }
+    }
+}
+
+@Composable
+private fun indexSourceLabel(source: String): String = when (source) {
+    "review" -> stringResource(R.string.review_index_src_review)
+    "image" -> stringResource(R.string.review_image)
+    "scene" -> stringResource(R.string.review_video)
+    "profile" -> stringResource(R.string.review_index_src_profile)
+    "folder" -> stringResource(R.string.review_index_src_folder)
+    else -> source
 }

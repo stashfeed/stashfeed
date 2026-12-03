@@ -1,5 +1,28 @@
 package gomeng.dev.stashplayer.feature.shorts
 
+import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
+import gomeng.dev.stashplayer.core.ui.designsystem.StashColors
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Replay10
+import androidx.compose.material.icons.outlined.Forward10
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -168,6 +191,10 @@ fun ShortsRoute(
     var deleteTargetSceneId by remember { mutableStateOf<String?>(null) }
     var deleteErrorMessage by remember { mutableStateOf<String?>(null) }
     val client = remember(activeProfile) { activeProfile?.let(::StashGraphQlClient) }
+    val immersive by ForYouImmersive.active.collectAsState()
+    val muted by ForYouSound.muted.collectAsState()
+    DisposableEffect(Unit) { onDispose { ForYouImmersive.set(false) } }
+    if (immersive) ForYouImmersiveSystemBars()
     // Chained mode: the first page is a normal random page, every later batch comes from the chain.
     val chainedFeed = forYouState.chainedFeedFor(listOf(activeProfile, videoFilter, config.mode)) {
         val activeClient = client
@@ -508,6 +535,10 @@ fun ShortsRoute(
                     val stream = if (isActive) pool?.streamFor(item.scene.id) else null
                     val error = if (isActive) pool?.errorFor(item.scene.id) else null
                     ShortsPage(
+                        muted = muted,
+                        nextItem = feedState.items.getOrNull(page + 1),
+                        immersive = immersive,
+                        onToggleImmersive = ForYouImmersive::toggle,
                         item = item,
                         serverProfile = activeProfile,
                         activeController = activeController,
@@ -649,7 +680,7 @@ fun ShortsRoute(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .padding(16.dp)
-                            .background(Color.Black.copy(alpha = 0.62f), MaterialTheme.shapes.small)
+                            .background(StashColors.Scrim, MaterialTheme.shapes.small)
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }
@@ -695,12 +726,21 @@ fun ShortsRoute(
             }
         }
     }
-        ForYouHeader(
-            config = config,
-            onSelectMode = { mode -> forYouState.config = config.copy(mode = mode) },
-            onOpenFilter = { forYouState.isFilterOpen = true },
+        AnimatedVisibility(
+            visible = !immersive,
+            enter = fadeIn(tween(180)),
+            exit = fadeOut(tween(150)),
             modifier = Modifier.align(Alignment.TopCenter),
-        )
+        ) {
+            ForYouHeader(
+                config = config,
+                onSelectMode = { mode -> forYouState.config = config.copy(mode = mode) },
+                onOpenFilter = { forYouState.isFilterOpen = true },
+                onHide = { ForYouImmersive.set(true) },
+                muted = muted,
+                onToggleMute = ForYouSound::toggle,
+            )
+        }
         actionErrorMessage?.let { message ->
             LaunchedEffect(message) {
                 delay(3_000L)
@@ -713,7 +753,7 @@ fun ShortsRoute(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 120.dp)
-                    .background(Color.Black.copy(alpha = 0.72f), MaterialTheme.shapes.small)
+                    .background(StashColors.ScrimStrong, MaterialTheme.shapes.small)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
@@ -722,6 +762,10 @@ fun ShortsRoute(
 
 @Composable
 private fun ShortsPage(
+    muted: Boolean,
+    nextItem: gomeng.dev.stashplayer.core.model.ShortsFeedItem?,
+    immersive: Boolean,
+    onToggleImmersive: () -> Unit,
     item: gomeng.dev.stashplayer.core.model.ShortsFeedItem,
     serverProfile: gomeng.dev.stashplayer.core.network.StashServerProfile,
     activeController: gomeng.dev.stashplayer.core.player.StashPlayerController?,
@@ -745,6 +789,7 @@ private fun ShortsPage(
     var positionMs by remember(activeController) { mutableLongStateOf(0L) }
     var durationMs by remember(activeController) { mutableLongStateOf(0L) }
     var isPlaying by remember(activeController) { mutableStateOf(false) }
+    var userPaused by remember(activeController) { mutableStateOf(false) }
     var sliderFraction by remember(activeController) { mutableStateOf(0f) }
     var isSeeking by remember(activeController) { mutableStateOf(false) }
     var speedHudVisible by remember(activeController) { mutableStateOf(false) }
@@ -756,6 +801,32 @@ private fun ShortsPage(
     val latestPositionMs by rememberUpdatedState(positionMs)
     val latestDurationMs by rememberUpdatedState(durationMs)
     val latestHeldSpeedRestore by rememberUpdatedState(heldSpeedRestore)
+    var moreOpen by remember { mutableStateOf(false) }
+    var heartSerial by remember { mutableIntStateOf(0) }
+    var jumpSerial by remember { mutableIntStateOf(0) }
+    var jumpForward by remember { mutableStateOf(true) }
+    var jumpVisible by remember { mutableStateOf(false) }
+    var swipeX by remember(item.scene.id) { mutableFloatStateOf(0f) }
+    val swipePerformer = item.scene.performerChips.firstOrNull()
+    LaunchedEffect(activeController, muted) {
+        activeController?.player?.volume = if (muted) 0f else 1f
+    }
+    LaunchedEffect(jumpSerial) {
+        if (jumpSerial > 0) {
+            jumpVisible = true
+            delay(600L)
+            jumpVisible = false
+        }
+    }
+    var heartVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(heartSerial) {
+        if (heartSerial > 0) {
+            heartVisible = true
+            delay(650L)
+            heartVisible = false
+        }
+    }
+    val chromeVisible = !immersive
     val thumbnailModel = rememberStashThumbnailModel(item.scene.thumbnailUrl, serverProfile)
     val centerPlaybackFeedback = resolveShortsCenterPlaybackFeedback(
         active = isActive,
@@ -774,6 +845,7 @@ private fun ShortsPage(
             player.pause()
         }
         isPlaying = targetPlaying
+        userPaused = !targetPlaying
         playbackFeedbackPlaying = targetPlaying
         playbackFeedbackRequested = true
         playbackFeedbackSerial += 1
@@ -784,6 +856,8 @@ private fun ShortsPage(
             positionMs = activeController.player.currentPosition.coerceAtLeast(0L)
             durationMs = activeController.player.duration.takeIf { it > 0L } ?: 0L
             isPlaying = activeController.player.isPlaying
+            // Paused on purpose (not just buffering): keep the play icon visible.
+            userPaused = !activeController.player.playWhenReady
             if (!isSeeking) {
                 sliderFraction = if (durationMs > 0L) {
                     (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
@@ -838,26 +912,67 @@ private fun ShortsPage(
             )
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.18f)),
-        )
+        // Soft scrims only where text sits, so the video itself stays bright.
+        AnimatedVisibility(visible = chromeVisible, enter = fadeIn(tween(180)), exit = fadeOut(tween(150)), modifier = Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier.align(Alignment.TopCenter).fillMaxWidth().height(140.dp)
+                        .background(Brush.verticalGradient(listOf(StashColors.Scrim, Color.Transparent))),
+                )
+                Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(300.dp)
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, StashColors.ScrimStrong))),
+                )
+            }
+        }
 
         if (activeController != null && errorMessage == null) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .pointerInput(swipePerformer?.id, isActive) {
+                        val performer = swipePerformer ?: return@pointerInput
+                        detectHorizontalDragGestures(
+                            onDragEnd = {
+                                if (isForYouPerformerSwipe(swipeX, size.width.toFloat())) {
+                                    activeController.player.pause()
+                                    onOpenPerformer(performer.id)
+                                }
+                                swipeX = 0f
+                            },
+                            onDragCancel = { swipeX = 0f },
+                            onHorizontalDrag = { change, amount ->
+                                change.consume()
+                                swipeX = (swipeX + amount).coerceAtMost(0f)
+                            },
+                        )
+                    }
                     .pointerInput(activeController, isActive) {
                         detectTapGestures(
-                            onTap = {
-                                if (shouldToggleShortsPlaybackOnTap(isActive, ShortsGestureTarget.Surface)) {
+                            onTap = { offset ->
+                                if (!isForYouCenterTap(offset.x, offset.y, size.width.toFloat(), size.height.toFloat())) {
+                                    onToggleImmersive()
+                                } else if (shouldToggleShortsPlaybackOnTap(isActive, ShortsGestureTarget.Surface)) {
                                     togglePlaybackWithFeedback()
                                 }
                             },
-                            onDoubleTap = {
+                            onDoubleTap = { offset ->
                                 if (shouldToggleShortsLikeOnDoubleTap(isActive, ShortsGestureTarget.Surface)) {
-                                    onLike()
+                                    when (forYouDoubleTapAction(offset.x, size.width.toFloat())) {
+                                        ForYouDoubleTap.Back, ForYouDoubleTap.Forward -> {
+                                            val forward = forYouDoubleTapAction(offset.x, size.width.toFloat()) == ForYouDoubleTap.Forward
+                                            val player = activeController.player
+                                            val target = (player.currentPosition + if (forward) 10_000L else -10_000L)
+                                                .coerceIn(0L, player.duration.takeIf { it > 0L } ?: Long.MAX_VALUE)
+                                            onSeekTo(target)
+                                            jumpForward = forward
+                                            jumpSerial += 1
+                                        }
+                                        ForYouDoubleTap.Like -> {
+                                            if (item.explicitFeedback != ShortsExplicitFeedback.Liked) heartSerial += 1
+                                            onLike()
+                                        }
+                                    }
                                 }
                             },
                             onLongPress = {
@@ -927,7 +1042,7 @@ private fun ShortsPage(
 
         if (activeController != null && errorMessage == null) {
             AnimatedVisibility(
-                visible = centerPlaybackFeedback != null,
+                visible = centerPlaybackFeedback != null || userPaused,
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier.align(Alignment.Center),
@@ -935,38 +1050,127 @@ private fun ShortsPage(
                 IconButton(
                     onClick = { togglePlaybackWithFeedback() },
                     modifier = Modifier
-                        .size(88.dp)
-                        .background(Color.Black.copy(alpha = 0.36f), CircleShape),
+                        .size(72.dp)
+                        .background(StashColors.ScrimSubtle, CircleShape),
                 ) {
                     Icon(
-                        imageVector = if (playbackFeedbackPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                        imageVector = if (centerPlaybackFeedback != null && playbackFeedbackPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
                         contentDescription = if (playbackFeedbackPlaying) {
                             stashString(R.string.shorts_pause_content_description)
                         } else {
                             stashString(R.string.shorts_play_content_description)
                         },
                         tint = Color.White,
-                        modifier = Modifier.size(56.dp),
+                        modifier = Modifier.size(42.dp),
                     )
                 }
             }
 
-            ShortsActionRail(
-                liked = item.explicitFeedback == ShortsExplicitFeedback.Liked,
-                notInterested = item.explicitFeedback == ShortsExplicitFeedback.NotInterested,
-                oCounter = item.scene.oCounter ?: 0,
-                rating100 = item.scene.rating100,
-                onLike = onLike,
-                onNotInterested = onNotInterested,
-                onDelete = onDelete,
-                onIncrementO = onIncrementO,
-                onDecrementO = onDecrementO,
-                onRate = onRate,
-                onOpenFull = onOpenFull,
-                modifier = Modifier
+            AnimatedVisibility(
+                visible = chromeVisible,
+                enter = fadeIn(tween(180)) + slideInHorizontally(tween(180)) { it / 3 },
+                exit = fadeOut(tween(150)) + slideOutHorizontally(tween(150)) { it / 3 },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 120.dp),
+            ) {
+                ForYouActionRail(
+                    liked = item.explicitFeedback == ShortsExplicitFeedback.Liked,
+                    oCounter = item.scene.oCounter ?: 0,
+                    rating100 = item.scene.rating100,
+                    onLike = onLike,
+                    onIncrementO = onIncrementO,
+                    onDecrementO = onDecrementO,
+                    onRate = onRate,
+                    onOpenFull = onOpenFull,
+                    onMore = { moreOpen = true },
+                )
+            }
+            if (moreOpen) {
+                ForYouMoreSheet(
+                    notInterested = item.explicitFeedback == ShortsExplicitFeedback.NotInterested,
+                    onNotInterested = onNotInterested,
+                    onDelete = onDelete,
+                    onDismiss = { moreOpen = false },
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = jumpVisible,
+            enter = fadeIn(tween(100)),
+            exit = fadeOut(tween(250)),
+            modifier = Modifier.align(if (jumpForward) Alignment.CenterEnd else Alignment.CenterStart).padding(horizontal = 40.dp),
+        ) {
+            Row(
+                Modifier.background(StashColors.Scrim, CircleShape).padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(if (jumpForward) Icons.Outlined.Forward10 else Icons.Outlined.Replay10, contentDescription = null, tint = Color.White)
+                Text(stashString(if (jumpForward) R.string.for_you_jump_forward else R.string.for_you_jump_back), color = Color.White, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+
+        // Swipe left: the performer's name slides in from the right edge; far enough opens the profile.
+        if (swipePerformer != null && swipeX < 0f) {
+            val progress = (-swipeX / 300f).coerceIn(0f, 1f)
+            Row(
+                Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(end = 12.dp),
-            )
+                    .offset(x = ((1f - progress) * 120f).dp)
+                    .graphicsLayer { alpha = progress }
+                    .padding(end = 16.dp)
+                    .background(StashColors.Scrim, CircleShape)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(Icons.Outlined.Person, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Text(swipePerformer.label, color = Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+            }
+        }
+
+        // The next video, in the last seconds.
+        val nextScene = nextItem?.scene
+        AnimatedVisibility(
+            visible = isActive && nextScene != null && shouldShowForYouNextPreview(positionMs, durationMs, true),
+            enter = fadeIn(tween(200)) + slideInHorizontally(tween(200)) { it / 2 },
+            exit = fadeOut(tween(150)),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = if (immersive) 124.dp else 72.dp),
+        ) {
+            if (nextScene != null) {
+                val nextThumb = rememberStashThumbnailModel(nextScene.thumbnailUrl, serverProfile)
+                Row(
+                    Modifier
+                        .width(220.dp)
+                        .clip(RoundedCornerShape(StashRadius.Tile))
+                        .background(StashColors.Scrim)
+                        .stashClickable(onClick = onSkip)
+                        .padding(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    AsyncImage(
+                        model = nextThumb,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(width = 72.dp, height = 44.dp).clip(RoundedCornerShape(StashRadius.Tile)),
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(stashString(R.string.for_you_next), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.7f))
+                        Text(nextScene.title, style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = heartVisible,
+            enter = fadeIn(tween(120)) + scaleIn(tween(180), initialScale = 0.6f),
+            exit = fadeOut(tween(250)) + scaleOut(tween(250), targetScale = 1.2f),
+            modifier = Modifier.align(Alignment.Center),
+        ) {
+            Icon(Icons.Filled.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(110.dp))
         }
 
         if (speedHudVisible) {
@@ -977,125 +1181,52 @@ private fun ShortsPage(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = 48.dp)
-                    .background(Color.Black.copy(alpha = 0.52f), MaterialTheme.shapes.small)
+                    .background(StashColors.Scrim, MaterialTheme.shapes.small)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
 
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = streamTitle ?: item.scene.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.White,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = item.scene.subtitle.ifBlank { item.scene.durationText },
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.78f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            ForYouPerformerLinks(performers = item.scene.performerChips, onOpenPerformer = onOpenPerformer)
-            ReusablePlayerSeekRow(
-                displayedPositionMs = resolveShortsSeekTarget(sliderFraction, durationMs),
+        // Info fades with the controls; the seek bar stays (higher and with a bigger touch strip when immersive).
+        Column(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()) {
+            AnimatedVisibility(visible = chromeVisible, enter = fadeIn(tween(180)), exit = fadeOut(tween(150))) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 76.dp, top = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = streamTitle ?: item.scene.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = item.scene.subtitle.ifBlank { item.scene.durationText },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.78f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    ForYouPerformerLinks(performers = item.scene.performerChips, onOpenPerformer = onOpenPerformer)
+                }
+            }
+            ForYouScrubBar(
+                fraction = sliderFraction,
                 durationMs = durationMs,
-                sliderFraction = sliderFraction,
-                sliderEnabled = activeController != null && durationMs > 0L,
-                visualPolicy = defaultPlayerFullscreenSeekBarVisualPolicy(),
-                onSliderFractionChange = { value ->
+                enabled = activeController != null && durationMs > 0L,
+                touchHeight = if (immersive) 96.dp else 44.dp,
+                onScrub = { value ->
                     isSeeking = true
                     sliderFraction = value
                 },
-                onSliderChangeFinished = {
+                onScrubEnd = { value ->
+                    sliderFraction = value
                     isSeeking = false
-                    onSeekTo(resolveShortsSeekTarget(sliderFraction, durationMs))
+                    onSeekTo(resolveShortsSeekTarget(value, durationMs))
                 },
+                modifier = Modifier.padding(bottom = if (immersive) 20.dp else 2.dp),
             )
-        }
-    }
-}
-
-@Composable
-private fun ShortsActionRail(
-    liked: Boolean,
-    notInterested: Boolean,
-    oCounter: Int,
-    rating100: Int?,
-    onLike: () -> Unit,
-    onNotInterested: () -> Unit,
-    onDelete: () -> Unit,
-    onIncrementO: () -> Unit,
-    onDecrementO: () -> Unit,
-    onRate: () -> Unit,
-    onOpenFull: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    // Material You puts each action on a tonal circle; Social Dark keeps bare icons over the video.
-    val railButton = if (LocalStashStyleTokens.current.isSocial) {
-        Modifier
-    } else {
-        Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f), CircleShape)
-    }
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        ForYouOCounterButton(count = oCounter, onIncrement = onIncrementO, onDecrement = onDecrementO)
-        ForYouRatingButton(rating100 = rating100, onClick = onRate)
-        IconButton(onClick = onOpenFull, modifier = railButton) {
-            Icon(
-                imageVector = Icons.Outlined.OpenInFull,
-                contentDescription = stashString(R.string.for_you_open_full),
-                tint = Color.White,
-            )
-        }
-        shortsActionRailButtons().forEach { button ->
-            when (button) {
-                ShortsActionRailButton.Like -> {
-                    IconButton(onClick = onLike, modifier = railButton) {
-                        Icon(
-                            imageVector = Icons.Outlined.Favorite,
-                            contentDescription = if (liked) {
-                                stashString(R.string.shorts_liked_content_description)
-                            } else {
-                                stashString(R.string.shorts_like_content_description)
-                            },
-                            tint = if (liked) Color(0xFFFF4D6D) else Color.White,
-                        )
-                    }
-                }
-                ShortsActionRailButton.NotInterested -> {
-                    IconButton(onClick = onNotInterested, modifier = railButton) {
-                        Icon(
-                            imageVector = Icons.Outlined.ThumbDown,
-                            contentDescription = if (notInterested) {
-                                stashString(R.string.shorts_not_interested_selected_content_description)
-                            } else {
-                                stashString(R.string.shorts_not_interested_content_description)
-                            },
-                            tint = if (notInterested) Color(0xFFFFC857) else Color.White,
-                        )
-                    }
-                }
-                ShortsActionRailButton.Delete -> {
-                    IconButton(onClick = onDelete, modifier = railButton) {
-                        Icon(
-                            imageVector = Icons.Outlined.Delete,
-                            contentDescription = stashString(R.string.shorts_delete_content_description),
-                            tint = Color.White,
-                        )
-                    }
-                }
-            }
         }
     }
 }

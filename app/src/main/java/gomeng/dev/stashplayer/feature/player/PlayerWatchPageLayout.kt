@@ -1,5 +1,7 @@
 package gomeng.dev.stashplayer.feature.player
 
+import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -151,8 +153,8 @@ private fun PerformerAvatar(
         modifier = Modifier
             .width(64.dp)
             .stashPressScale(interaction)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
+            .clip(RoundedCornerShape(StashRadius.Tile))
+            .stashClickable(interactionSource = interaction, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label }
             .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -230,7 +232,7 @@ private fun WatchPageActionButton(
 ) {
     val haptics = rememberStashHaptics()
     val interaction = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(StashRadius.M)
     val alpha = if (enabled) 1f else StashAlpha.DisabledContent
     val tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
     Column(
@@ -239,7 +241,7 @@ private fun WatchPageActionButton(
             .stashPressScale(interaction)
             .clip(shape)
             .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainer)
-            .clickable(interactionSource = interaction, indication = LocalIndication.current, enabled = enabled, role = Role.Button) {
+            .stashClickable(interactionSource = interaction, enabled = enabled, role = Role.Button) {
                 haptics.tick()
                 onClick()
             }
@@ -284,7 +286,7 @@ internal fun WatchPageMoreSheet(
                     },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     modifier = Modifier
-                        .clickable(enabled = item.enabled, role = Role.Button) {
+                        .stashClickable(enabled = item.enabled, role = Role.Button) {
                             onDismiss()
                             onAction(item.action)
                         }
@@ -318,7 +320,7 @@ internal fun WatchPageTagLine(labels: List<String>) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(percent = 50))
-                    .clickable(role = Role.Button) { expanded = true }
+                    .stashClickable(role = Role.Button) { expanded = true }
                     .semantics { contentDescription = "+$hidden" },
             ) {
                 StashTagChip(tag = StashTagChipModel(label = "+$hidden"))

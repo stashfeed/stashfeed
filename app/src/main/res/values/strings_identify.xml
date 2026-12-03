@@ -48,4 +48,8 @@
     <string name="watch_queue">Queue</string>
     <string name="watch_more">More</string>
     <string name="watch_more_description">More actions: Stash tag, edit, identify, details</string>
+    <plurals name="watch_markers">
+        <item quantity="one">%d marker</item>
+        <item quantity="other">%d markers</item>
+    </plurals>
 </resources>

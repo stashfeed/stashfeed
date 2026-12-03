@@ -1,5 +1,13 @@
 package gomeng.dev.stashplayer.feature.shorts
 
+import gomeng.dev.stashplayer.core.ui.designsystem.StashColors
+import gomeng.dev.stashplayer.core.ui.designsystem.StashHaptic
+import gomeng.dev.stashplayer.core.ui.designsystem.stashPressable
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -58,7 +66,7 @@ import gomeng.dev.stashplayer.core.ui.components.StashStarRatingSlider
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadii
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 
-private val OverlayScrim = Color.Black.copy(alpha = 0.45f)
+private val OverlayScrim = StashColors.Scrim
 
 /** Title, Random / Chained switch and the filter button, floating over the video. */
 @Composable
@@ -67,7 +75,11 @@ internal fun ForYouHeader(
     onSelectMode: (ForYouMode) -> Unit,
     onOpenFilter: () -> Unit,
     modifier: Modifier = Modifier,
+    onHide: (() -> Unit)? = null,
+    muted: Boolean = false,
+    onToggleMute: (() -> Unit)? = null,
 ) {
+    // The tab bar already says "For You": only the mode switch on the left, three quiet icons on the right.
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -76,12 +88,6 @@ internal fun ForYouHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = stashString(R.string.for_you_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = Color.White,
-        )
         Row(
             modifier = Modifier
                 .weight(1f)
@@ -97,12 +103,57 @@ internal fun ForYouHeader(
             }
         }
         val count = config.activeFilterCount
-        OverlayPill(
-            label = if (count > 0) stashString(R.string.for_you_filter_with_count, count) else stashString(R.string.for_you_filter),
-            selected = count > 0,
+        OverlayIconButton(
+            icon = Icons.Outlined.Tune,
+            description = if (count > 0) stashString(R.string.for_you_filter_with_count, count) else stashString(R.string.for_you_filter),
+            badge = count.takeIf { it > 0 },
             onClick = onOpenFilter,
-            leadingIcon = { Icon(Icons.Outlined.Tune, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp)) },
         )
+        onToggleMute?.let { toggle ->
+            OverlayIconButton(
+                icon = if (muted) Icons.AutoMirrored.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp,
+                description = stashString(if (muted) R.string.for_you_sound_on else R.string.for_you_sound_off),
+                haptic = StashHaptic.Tick,
+                onClick = toggle,
+            )
+        }
+        onHide?.let { hide ->
+            OverlayIconButton(icon = Icons.Outlined.VisibilityOff, description = stashString(R.string.for_you_hide_controls), onClick = hide)
+        }
+    }
+}
+
+/** A 40 dp round icon on the video's scrim, with an optional count badge. */
+@Composable
+private fun OverlayIconButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String,
+    onClick: () -> Unit,
+    badge: Int? = null,
+    haptic: StashHaptic = StashHaptic.None,
+) {
+    Box {
+        Box(
+            modifier = Modifier
+                .stashPressable(haptic = haptic, onClick = onClick)
+                .size(40.dp)
+                .background(OverlayScrim, CircleShape)
+                .semantics { contentDescription = description },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+        }
+        badge?.let {
+            Text(
+                it.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape)
+                    .padding(horizontal = 5.dp),
+            )
+        }
     }
 }
 
@@ -115,11 +166,12 @@ private fun OverlayPill(
 ) {
     Row(
         modifier = Modifier
+            .stashPressable(haptic = StashHaptic.Tick, onClick = onClick)
             .background(
                 if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.85f) else OverlayScrim,
                 RoundedCornerShape(StashRadii.Pill),
             )
-            .clickable(onClick = onClick)
+            
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -179,7 +231,7 @@ internal fun ForYouFilterSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { shortsOnly = !shortsOnly },
+                    .stashClickable { shortsOnly = !shortsOnly },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -236,18 +288,11 @@ internal fun ForYouOCounterButton(
     onIncrement: () -> Unit,
     onDecrement: () -> Unit,
 ) {
-    val haptics = LocalHapticFeedback.current
     val description = stashString(R.string.for_you_o_counter, count)
     Column(
         modifier = Modifier
             .size(width = 48.dp, height = 56.dp)
-            .combinedClickable(
-                onClick = onIncrement,
-                onLongClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onDecrement()
-                },
-            )
+            .stashPressable(haptic = StashHaptic.Tick, onLongClick = onDecrement, onClick = onIncrement)
             .semantics { contentDescription = description },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -266,7 +311,7 @@ internal fun ForYouRatingButton(
     Column(
         modifier = Modifier
             .size(width = 48.dp, height = 56.dp)
-            .clickable(onClick = onClick)
+            .stashClickable(onClick = onClick)
             .semantics { contentDescription = stashString(R.string.for_you_rate) },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -301,8 +346,8 @@ internal fun ForYouPerformerLinks(
         performers.forEach { performer ->
             Row(
                 modifier = Modifier
+            .stashClickable { onOpenPerformer(performer.id) }
                     .background(OverlayScrim, CircleShape)
-                    .clickable { onOpenPerformer(performer.id) }
                     .padding(horizontal = 10.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),

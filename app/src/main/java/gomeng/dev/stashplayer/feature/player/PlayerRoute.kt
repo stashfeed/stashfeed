@@ -1,5 +1,7 @@
 package gomeng.dev.stashplayer.feature.player
 
+import gomeng.dev.stashplayer.core.ui.designsystem.StashColors
+import androidx.compose.runtime.CompositionLocalProvider
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -2051,6 +2053,8 @@ private fun RealPlayerRoute(
         return
     }
 
+    val sceneMarkers = rememberSceneMarkers(sceneId, profile)
+    CompositionLocalProvider(LocalPlayerMarkers provides PlayerMarkersState(sceneMarkers, profile, positionMs, seekTo)) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -2357,6 +2361,7 @@ private fun RealPlayerRoute(
             },
         )
     }
+    }
 }
 
 private suspend fun waitForStashTagResourceGeneration(
@@ -2566,7 +2571,7 @@ private fun ResumePlaybackPrompt(
         modifier = modifier
             .padding(24.dp)
             .widthIn(max = 360.dp)
-            .background(Color.Black.copy(alpha = 0.78f), MaterialTheme.shapes.medium)
+            .background(StashColors.ScrimStrong, MaterialTheme.shapes.medium)
             .padding(horizontal = 18.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(12.dp),

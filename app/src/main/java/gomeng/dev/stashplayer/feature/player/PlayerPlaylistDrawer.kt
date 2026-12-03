@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.player
 
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
@@ -135,7 +136,7 @@ fun PlayerPlaylistDrawer(
             .background(
                 overlayTreatment.containerRole.toStashSurfaceThemeColor().copy(alpha = overlayTreatment.containerAlpha),
             )
-            .clickable(
+            .stashClickable(
                 onClick = {
                     if (swipeRevealState.revealedSceneId != null) {
                         swipeRevealState = closePlayerPlaylistDeleteAction(swipeRevealState)
@@ -152,7 +153,7 @@ fun PlayerPlaylistDrawer(
                 .widthIn(min = 280.dp, max = 360.dp)
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .clickable(onClick = {}),
+                .stashClickable(onClick = {}),
             contentPadding = PaddingValues(StashSpacing.CardPadding),
             fillMaxWidth = false,
         ) {

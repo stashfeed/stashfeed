@@ -246,7 +246,7 @@ fun StashListMediaRow(
     val policy = stashRowPolicy()
     val colors = stashListMediaRowColors(model.tone)
     val clickModifier = if (onClick != null && model.isInteractive) {
-        Modifier.clickable(role = Role.Button, onClick = onClick)
+        Modifier.stashClickable(role = Role.Button, onClick = onClick)
     } else {
         Modifier
     }

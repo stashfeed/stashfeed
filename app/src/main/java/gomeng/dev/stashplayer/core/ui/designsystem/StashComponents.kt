@@ -1,5 +1,8 @@
 package gomeng.dev.stashplayer.core.ui.designsystem
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -114,6 +117,56 @@ class StashHaptics internal constructor(private val view: android.view.View) {
 fun rememberStashHaptics(): StashHaptics {
     val view = LocalView.current
     return remember(view) { StashHaptics(view) }
+}
+
+/** Which haptic a tap gives: none for navigation, a tick for toggles and selection, confirm for a finished action. */
+enum class StashHaptic { None, Tick, Confirm }
+
+/**
+ * The one tap modifier: ripple, [StashHaptic] on tap and the long-press haptic on long press. Press scale is
+ * separate ([stashPressScale] at the start of the chain, same [interactionSource]) and used on cards, tiles,
+ * chips and round buttons; full-width list rows only ripple.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+fun Modifier.stashClickable(
+    enabled: Boolean = true,
+    role: Role? = Role.Button,
+    haptic: StashHaptic = StashHaptic.None,
+    interactionSource: MutableInteractionSource? = null,
+    onLongClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
+    onClick: () -> Unit,
+): Modifier = composed {
+    val haptics = rememberStashHaptics()
+    val source = interactionSource ?: remember { MutableInteractionSource() }
+    combinedClickable(
+        interactionSource = source,
+        indication = LocalIndication.current,
+        enabled = enabled,
+        role = role,
+        onClickLabel = onClickLabel,
+        onLongClick = onLongClick?.let { long -> { haptics.longPress(); long() } },
+        onClick = {
+            when (haptic) {
+                StashHaptic.None -> Unit
+                StashHaptic.Tick -> haptics.tick()
+                StashHaptic.Confirm -> haptics.confirm()
+            }
+            onClick()
+        },
+    )
+}
+
+/** [stashPressScale] + [stashClickable] for a self-contained element (scale wraps everything after it in the chain). */
+fun Modifier.stashPressable(
+    enabled: Boolean = true,
+    role: Role? = Role.Button,
+    haptic: StashHaptic = StashHaptic.None,
+    onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit,
+): Modifier = composed {
+    val source = remember { MutableInteractionSource() }
+    stashPressScale(source).stashClickable(enabled = enabled, role = role, haptic = haptic, interactionSource = source, onLongClick = onLongClick, onClick = onClick)
 }
 
 /* ---------------------------------------------------------------------------------------------------------------

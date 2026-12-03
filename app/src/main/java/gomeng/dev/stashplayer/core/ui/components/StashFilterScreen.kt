@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.core.ui.components
 
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -275,7 +276,7 @@ fun StashFilterSwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
+            .stashClickable { onCheckedChange(!checked) }
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -312,7 +313,7 @@ fun StashFilterSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { onExpandedKeyChange(if (expanded) null else key) }
+                .stashClickable { onExpandedKeyChange(if (expanded) null else key) }
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -499,7 +500,7 @@ fun StashFilterActionRow(label: String, onClick: () -> Unit, enabled: Boolean = 
         color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
+            .stashClickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 10.dp),
     )
 }

@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.feed
 
+import gomeng.dev.stashplayer.core.ui.designsystem.StashColors
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -178,7 +179,7 @@ fun FeedLightbox(
                 .fillMaxWidth()
                 .graphicsLayer { alpha = 1f - (dragFraction * 4f).coerceAtMost(1f) }
                 .safeDrawingPadding()
-                .background(Color.Black.copy(alpha = 0.35f))
+                .background(StashColors.ScrimSubtle)
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

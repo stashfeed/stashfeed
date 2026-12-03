@@ -356,7 +356,7 @@ fun StashActionPill(
         modifier = modifier
             .heightIn(min = policy.actionPillMinHeightDp.dp)
             .stashButtonSemantics(model.label, model.accessibilityLabel, model.selected, model.enabled)
-            .clickable(
+            .stashClickable(
                 enabled = model.isInteractive,
                 role = Role.Button,
                 onClick = onClick,

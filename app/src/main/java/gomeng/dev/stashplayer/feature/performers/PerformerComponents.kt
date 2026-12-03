@@ -1,5 +1,7 @@
 package gomeng.dev.stashplayer.feature.performers
 
+import gomeng.dev.stashplayer.core.ui.designsystem.stashPressable
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -78,8 +80,8 @@ fun PerformerTile(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(StashRadii.Thumbnail))
-            .clickable(onClick = onClick),
+            .stashPressable(onClick = onClick)
+            .clip(RoundedCornerShape(StashRadii.Thumbnail)),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box {

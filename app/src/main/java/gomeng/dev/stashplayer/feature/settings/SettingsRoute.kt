@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.settings
 
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -2101,7 +2102,7 @@ private fun SettingsRadioRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .stashClickable(onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -2129,7 +2130,7 @@ private fun SettingsAccentColorRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .stashClickable(onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

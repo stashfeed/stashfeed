@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.player
 
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -131,13 +132,6 @@ fun PlayerTopControls(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            PlayerGlassIconButton(onClick = onOpenStreamOptions) {
-                Icon(
-                    Icons.Outlined.Tune,
-                    contentDescription = playerStreamOptionsContentDescription(),
-                    tint = Color.White,
-                )
-            }
             if (showFullscreenToggle) {
                 PlayerGlassIconButton(onClick = onToggleFullscreenPlayer) {
                     Icon(
@@ -159,6 +153,36 @@ fun PlayerTopControls(
                     expanded = overflowExpanded,
                     onDismissRequest = { overflowExpanded = false },
                 ) {
+                    // Rarely changed while watching: quality, speed and auto-rotate live here instead of on the video.
+                    DropdownMenuItem(
+                        text = { Text(playerStreamOptionsContentDescription()) },
+                        leadingIcon = { Icon(Icons.Outlined.Tune, contentDescription = null) },
+                        onClick = {
+                            overflowExpanded = false
+                            onOpenStreamOptions()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(playerPlaybackSpeedOptionsContentDescription(playbackSpeed)) },
+                        leadingIcon = { Icon(Icons.Outlined.Speed, contentDescription = null) },
+                        trailingIcon = { Text(playerPlaybackSpeedLabel(playbackSpeed), style = MaterialTheme.typography.labelLarge) },
+                        onClick = {
+                            overflowExpanded = false
+                            onOpenSpeedOptions()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(playerPlaybackOrientationContentDescription(playbackOrientationMode)) },
+                        leadingIcon = { Icon(Icons.Outlined.ScreenRotation, contentDescription = null) },
+                        trailingIcon = {
+                            Switch(checked = playbackOrientationMode != PlaybackOrientationMode.Off, onCheckedChange = null)
+                        },
+                        onClick = {
+                            overflowExpanded = false
+                            onTogglePlaybackOrientationMode()
+                        },
+                    )
+                    HorizontalDivider()
                     DropdownMenuItem(
                         text = { Text(stashString(R.string.auto_kr_0004)) },
                         enabled = playlistItemCount > 0,
@@ -209,26 +233,6 @@ fun PlayerTopControls(
                         },
                     )
                 }
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(StashPlayerYoutubeVisualTokens.TopChromeControlSpacingDp.dp),
-        ) {
-            PlayerTopPillButton(
-                label = playerPlaybackSpeedLabel(playbackSpeed),
-                contentDescription = playerPlaybackSpeedOptionsContentDescription(playbackSpeed),
-                onClick = onOpenSpeedOptions,
-            ) {
-                Icon(Icons.Outlined.Speed, contentDescription = null, modifier = Modifier.size(StashPlayerYoutubeVisualTokens.TopChromeIconSizeDp.dp))
-            }
-            PlayerGlassIconButton(onClick = onTogglePlaybackOrientationMode) {
-                Icon(
-                    Icons.Outlined.ScreenRotation,
-                    contentDescription = playerPlaybackOrientationContentDescription(playbackOrientationMode),
-                    tint = if (playbackOrientationMode != PlaybackOrientationMode.Off) StashColors.Primary else Color.White,
-                )
             }
         }
     }

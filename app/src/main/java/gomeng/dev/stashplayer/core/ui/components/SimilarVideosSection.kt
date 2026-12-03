@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.core.ui.components
 
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -304,7 +305,7 @@ fun SimilarSceneCard(
     val cardPolicy = similarVideosCompactRecommendationCardVisualPolicy()
     val thumbnailModel = rememberStashThumbnailModel(item.imageUrl, serverProfile)
     StashMediaCard(
-        modifier = modifier.clickable(
+        modifier = modifier.stashClickable(
             onClickLabel = primaryClickAction.contentDescription,
             onClick = { onPlayScene(primaryClickAction.sceneId) },
         ),

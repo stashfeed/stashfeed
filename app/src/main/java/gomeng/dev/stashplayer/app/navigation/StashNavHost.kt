@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.app.navigation
 
+import gomeng.dev.stashplayer.feature.shorts.ForYouImmersive
 import gomeng.dev.stashplayer.feature.review.PerformerReviewRoute
 import androidx.navigation.navArgument
 import androidx.navigation.NavType
@@ -309,6 +310,7 @@ fun StashNavHost(
         if (currentRoute == TopLevelDestination.ForYou.route && activePlayerSceneId != null && playerMinimized) playerPauseSignal += 1
     }
     val navigationChromePolicy = stashNavigationChromeVisualPolicy()
+    val forYouImmersive by ForYouImmersive.active.collectAsState()
     val activeUiScale = if (isPlayerRoute(chromeRoute)) StashUiScale.Default else uiScale
     val activity = remember(context) { context.findActivity() }
     AppOrientationEffect(
@@ -551,7 +553,7 @@ fun StashNavHost(
             Scaffold(
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 bottomBar = {
-                    if (shouldShowBottomNavigation(chromeRoute, isFoldLikeLayout)) {
+                    if (shouldShowBottomNavigation(chromeRoute, isFoldLikeLayout) && !(forYouImmersive && chromeRoute == TopLevelDestination.ForYou.route)) {
                         val styleTokens = LocalStashStyleTokens.current
                         val navigationDividerColor = if (styleTokens.isSocial) {
                             MaterialTheme.colorScheme.outlineVariant

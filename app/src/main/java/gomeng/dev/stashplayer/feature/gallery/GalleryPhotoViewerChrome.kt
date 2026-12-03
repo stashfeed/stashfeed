@@ -1,5 +1,9 @@
 package gomeng.dev.stashplayer.feature.gallery
 
+import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
+import gomeng.dev.stashplayer.core.ui.designsystem.StashColors
+import gomeng.dev.stashplayer.core.ui.designsystem.StashHaptic
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -54,7 +58,7 @@ import gomeng.dev.stashplayer.core.network.StashItemEditing
 import gomeng.dev.stashplayer.core.network.StashServerProfile
 import gomeng.dev.stashplayer.core.ui.components.rememberStashThumbnailModel
 
-private val ChromeScrim = Color.Black.copy(alpha = 0.58f)
+private val ChromeScrim = StashColors.Scrim
 
 /** Back, title and position, and one ⋮ menu for everything else. */
 @Composable
@@ -130,7 +134,7 @@ internal fun PhotoViewerBottomBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(StashRadius.M))
             .background(ChromeScrim)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -146,7 +150,7 @@ internal fun PhotoViewerBottomBar(
                             .heightIn(min = 40.dp)
                             .clip(RoundedCornerShape(percent = 50))
                             .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), RoundedCornerShape(percent = 50))
-                            .combinedClickable(role = Role.Button, onClick = onIdentify)
+                            .stashClickable(onClick = onIdentify)
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -165,7 +169,7 @@ internal fun PhotoViewerBottomBar(
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(percent = 50))
                     .background(Color.White.copy(alpha = 0.12f))
-                    .combinedClickable(enabled = oEnabled, role = Role.Button, onClick = onAddO, onLongClick = onOMenu)
+                    .stashClickable(enabled = oEnabled, haptic = StashHaptic.Tick, onLongClick = onOMenu, onClick = onAddO)
                     .semantics { contentDescription = oLabel }
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,

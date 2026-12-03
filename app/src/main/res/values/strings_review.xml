@@ -102,4 +102,45 @@
     <string name="review_assign">Assign</string>
     <string name="review_reassigned">%1$d → %2$s</string>
     <string name="review_source_manual">chosen by you</string>
+    <!-- For You (immersive overlay). -->
+    <string name="for_you_hide_controls">Hide controls</string>
+    <string name="for_you_action_like">Like</string>
+    <string name="for_you_action_rate">Rate</string>
+    <string name="for_you_action_full">Full</string>
+    <string name="for_you_action_more">More</string>
+    <string name="for_you_sound_on">Sound on</string>
+    <string name="for_you_sound_off">Mute</string>
+    <string name="for_you_jump_forward">+10 s</string>
+    <string name="for_you_jump_back">−10 s</string>
+    <string name="for_you_next">Next</string>
+    <string name="review_tab_index">Index</string>
+    <string name="review_hidden">Hidden: %1$s</string>
+    <string name="review_hidden_below">%1$d below %2$d %%</string>
+    <plurals name="review_hidden_new">
+        <item quantity="one">%1$d new person with too few hits (shows from %2$d)</item>
+        <item quantity="other">%1$d new people with too few hits (show from %2$d)</item>
+    </plurals>
+    <string name="review_index_intro">Performers who are often suggested wrongly. Usually a few of their stored faces look like many other people (mask, filter, cosplay, a mislabeled picture).</string>
+    <string name="review_index_empty">Nothing stands out (from 5 rejections).</string>
+    <string name="review_index_counts">%1$d wrong · %2$d right · %3$d faces in the index</string>
+    <plurals name="review_index_suspects">
+        <item quantity="one">%d suspect</item>
+        <item quantity="other">%d suspects</item>
+    </plurals>
+    <string name="review_index_wrong">wrong</string>
+    <string name="review_index_wrongly_as">These faces were wrongly suggested as %1$s:</string>
+    <string name="review_index_hint">Her stored faces. \"wrong / right\" counts how often a face was closest to a rejected or an approved suggestion. Suspects (amber) are preselected (red); tap to change. Removing can be undone.</string>
+    <string name="review_index_selected">%1$d of %2$d selected</string>
+    <string name="review_index_remove">Remove from index</string>
+    <plurals name="review_index_remove_confirm">
+        <item quantity="one">Take %1$d face of %2$s out of the local index?</item>
+        <item quantity="other">Take %1$d faces of %2$s out of the local index?</item>
+    </plurals>
+    <string name="review_index_removed">%1$d removed</string>
+    <string name="review_index_restored">Restored</string>
+    <string name="review_index_votes">%1$d wrong · %2$d right</string>
+    <string name="review_index_like">looks like %1$s</string>
+    <string name="review_index_src_review">Review</string>
+    <string name="review_index_src_profile">Profile</string>
+    <string name="review_index_src_folder">Folder</string>
 </resources>

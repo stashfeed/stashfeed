@@ -99,4 +99,35 @@ class PerformerReviewTest {
         assertEquals(listOf(7L), r.rejectedIds)
         assertEquals(2, r.reassigned)
     }
+
+    @Test
+    fun waitingAndIndexMagnets() {
+        val s = parseReviewSummary(
+            JSONObject("""{"counts":{},"groups":[],"waiting":{"below_min":4,"new_people":34,"new_people_items":34},"new_person_min_items":2,"review_min_pct":70}"""),
+        )
+        assertEquals(ReviewWaiting(4, 34, 34), s.waiting)
+        assertEquals(2, s.newPersonMinItems)
+        assertEquals(ReviewWaiting(0, 0, 0), parseReviewSummary(JSONObject("""{"counts":{},"groups":[]}""")).waiting)
+
+        val magnets = parseReviewMagnets(
+            JSONArray("""[{"performer_id":"7","name":"Mia","rejected":15,"approved":5,"faces":40,"suspects":3},{"name":"no id"}]"""),
+        )
+        assertEquals(1, magnets.size)
+        assertEquals(75, magnets[0].wrongPercent)
+
+        val detail = parseReviewMagnetDetail(
+            JSONObject(
+                """{"performer_id":"7","faces":[
+                    {"face_id":11,"source":"folder","ref":"Mia/a b.jpg","kind":"folder","item_id":"Mia/a b.jpg","bad":5,"good":0,"suspect":true,"like":"Ava"},
+                    {"face_id":12,"source":"image","ref":"9","kind":"image","item_id":"9","bad":0,"good":4,"suspect":false,"like":null}],
+                   "rejected_crops":["c1.jpg",""]}""",
+            ),
+        )
+        assertEquals(listOf("c1.jpg"), detail.rejectedCrops)
+        assertTrue(detail.faces[0].suspect)
+        assertNull(detail.faces[1].like)
+        val client = PerformerReviewClient("http://h:6961", "")
+        assertEquals("http://h:6961/api/enroll/Mia/a%20b.jpg", client.facePictureUrl(detail.faces[0]))
+        assertEquals("http://h:6961/api/thumb/image/9", client.facePictureUrl(detail.faces[1]))
+    }
 }

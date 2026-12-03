@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.core.ui.components
 
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
@@ -393,7 +394,7 @@ private fun HeaderChip(chip: StashHeaderChip) {
             .height(32.dp)
             .border(1.dp, colors.outlineVariant, RoundedCornerShape(StashRadius.M))
             .background(colors.secondaryContainer.copy(alpha = 0.55f), RoundedCornerShape(StashRadius.M))
-            .clickable(onClick = chip.onClick)
+            .stashClickable(onClick = chip.onClick)
             .padding(start = 12.dp, end = if (chip.onClear != null) 2.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

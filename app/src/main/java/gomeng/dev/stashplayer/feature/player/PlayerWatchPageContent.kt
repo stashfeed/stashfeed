@@ -1,5 +1,7 @@
 package gomeng.dev.stashplayer.feature.player
 
+import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
+import androidx.compose.ui.res.pluralStringResource
 import gomeng.dev.stashplayer.feature.edit.QuickIdentifySheet
 import gomeng.dev.stashplayer.feature.edit.IdentifyTarget
 import gomeng.dev.stashplayer.core.network.EditableKind
@@ -240,7 +242,19 @@ fun PlayerWatchPageContent(
                     }
                     // Folded into the meta line under the title.
                     SceneWatchPageSection.MetadataBadges -> Unit
-                    SceneWatchPageSection.Tags -> WatchPageTagLine(labels = state.tagLabels)
+                    SceneWatchPageSection.Tags -> {
+                        WatchPageTagLine(labels = state.tagLabels)
+                        val markers = LocalPlayerMarkers.current
+                        if (markers.markers.isNotEmpty()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    pluralStringResource(R.plurals.watch_markers, markers.markers.size, markers.markers.size),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                PlayerMarkersStrip(state = markers, onDark = false)
+                            }
+                        }
+                    }
                     SceneWatchPageSection.SimilarScenes -> {
                         SimilarVideosSection(
                             currentSceneId = sceneId,
@@ -441,7 +455,7 @@ private fun PlayerWatchPageActionChip(
             .clip(shape)
             .background(containerColor)
             .border(width = 1.dp, color = borderColor, shape = shape)
-            .clickable(interactionSource = interaction, indication = LocalIndication.current, enabled = item.enabled) {
+            .stashClickable(interactionSource = interaction, enabled = item.enabled) {
                 haptics.tick()
                 onClick()
             }
