@@ -221,4 +221,8 @@
     <string name="delete_gallery_only_hint">The gallery goes; its photos stay in your library.</string>
     <string name="delete_gallery_with_contents">Completely, with its photos</string>
     <string name="delete_gallery_with_contents_hint">The gallery and every photo only in it are deleted, files included. Can\'t be undone.</string>
+    <plurals name="review_progress">
+        <item quantity="one">%1$d done · %2$d performer left</item>
+        <item quantity="other">%1$d done · %2$d performers left</item>
+    </plurals>
 </resources>

@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.review
 
+import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.graphicsLayer
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
 import gomeng.dev.stashplayer.core.ui.designsystem.StashColors
@@ -163,6 +164,12 @@ fun PerformerReviewRoute(
     var error by remember { mutableStateOf<String?>(null) }
     var needsKey by remember { mutableStateOf(false) }
     var openGroup by remember { mutableStateOf<ReviewGroup?>(null) }
+    // Performers finished in this session: drives the progress bar while working through the queue.
+    var doneInSession by remember { mutableIntStateOf(0) }
+    val advanceToNext: () -> Unit = {
+        doneInSession += 1
+        openGroup = nextReviewGroup(summary?.groups.orEmpty(), openGroup?.key)
+    }
     var openMagnet by remember { mutableStateOf<ReviewMagnet?>(null) }
 
     LaunchedEffect(client, reload) {
@@ -254,7 +261,10 @@ fun PerformerReviewRoute(
                     reloadKey = magnetReload,
                     onError = { message -> scope.launch { snackbar.showSnackbar(message) } },
                 )
-                openGroup != null -> ReviewGroupScreen(
+                openGroup != null -> Column(Modifier.fillMaxSize()) {
+                    val left = summary?.groups?.count { it.key != openGroup?.key }?.plus(1) ?: 1
+                    ReviewProgress(done = doneInSession, left = left)
+                    key(openGroup!!.key) { ReviewGroupScreen(
                     client = active,
                     group = openGroup!!,
                     onOpenItem = { item -> openItem(summary?.stashUrl.orEmpty(), item.kind, item.itemId) },
@@ -268,7 +278,8 @@ fun PerformerReviewRoute(
                         }
                     },
                     onDone = { message, decidedIds ->
-                        openGroup = null
+                        // Straight on to the next performer; the list only comes back when the queue is empty.
+                        advanceToNext()
                         reload += 1
                         scope.launch {
                             val result = snackbar.showSnackbar(
@@ -284,7 +295,7 @@ fun PerformerReviewRoute(
                         }
                     },
                     onReassigned = { message, undoIds, closeGroup ->
-                        if (closeGroup) openGroup = null
+                        if (closeGroup) advanceToNext()
                         reload += 1
                         scope.launch {
                             val result = snackbar.showSnackbar(
@@ -300,7 +311,8 @@ fun PerformerReviewRoute(
                         }
                     },
                     onError = { message -> scope.launch { snackbar.showSnackbar(message) } },
-                )
+                ) }
+                }
                 else -> Column(Modifier.fillMaxSize()) {
                     PrimaryScrollableTabRow(selectedTabIndex = tab.ordinal, edgePadding = 8.dp) {
                         ReviewTab.entries.forEach { entry ->
@@ -581,11 +593,12 @@ private fun ReviewGroupScreen(
     var links by remember(group.key) { mutableStateOf<List<ReviewLink>>(emptyList()) }
     var loadError by remember(group.key) { mutableStateOf<String?>(null) }
     var wrong by remember(group.key) { mutableStateOf(emptySet<Long>()) }
-    var busy by remember { mutableStateOf(false) }
-    var confirmAllWrong by remember { mutableStateOf(false) }
-    var pickOther by remember { mutableStateOf(false) }
-    var reassignTo by remember { mutableStateOf<ReviewPerformerHit?>(null) }
-    var attempt by remember { mutableIntStateOf(0) }
+    // Everything per performer: moving on to the next one must start clean (not "saving…" from the last one).
+    var busy by remember(group.key) { mutableStateOf(false) }
+    var confirmAllWrong by remember(group.key) { mutableStateOf(false) }
+    var pickOther by remember(group.key) { mutableStateOf(false) }
+    var reassignTo by remember(group.key) { mutableStateOf<ReviewPerformerHit?>(null) }
+    var attempt by remember(group.key) { mutableIntStateOf(0) }
 
     LaunchedEffect(group.key, attempt) {
         loadError = null
@@ -1541,4 +1554,28 @@ private fun indexSourceLabel(source: String): String = when (source) {
     "profile" -> stringResource(R.string.review_index_src_profile)
     "folder" -> stringResource(R.string.review_index_src_folder)
     else -> source
+}
+
+/** The performer after [currentKey] in the queue (or the first other one), null when nothing is left. */
+internal fun nextReviewGroup(groups: List<ReviewGroup>, currentKey: String?): ReviewGroup? {
+    val index = groups.indexOfFirst { it.key == currentKey }
+    return groups.drop(index + 1).firstOrNull { it.key != currentKey }
+        ?: groups.firstOrNull { it.key != currentKey }
+}
+
+/** Thin bar while working through the queue: how many performers are done in this session and how many are left. */
+@Composable
+private fun ReviewProgress(done: Int, left: Int) {
+    val total = (done + left).coerceAtLeast(1)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        androidx.compose.material3.LinearProgressIndicator(
+            progress = { done.toFloat() / total },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            pluralStringResource(R.plurals.review_progress, left, done, left),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
