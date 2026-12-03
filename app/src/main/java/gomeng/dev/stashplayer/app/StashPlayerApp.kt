@@ -1,5 +1,11 @@
 package gomeng.dev.stashplayer.app
 
+import coil3.request.crossfade
+import coil3.gif.GifDecoder
+import coil3.gif.AnimatedImageDecoder
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
 import android.app.Activity
 import android.app.Application
 import android.annotation.TargetApi
@@ -29,10 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import coil.ImageLoader
-import coil.ImageLoaderFactory
-import coil.decode.GifDecoder
-import coil.decode.ImageDecoderDecoder
+import coil3.ImageLoader
 import gomeng.dev.stashplayer.app.navigation.StashNavHost
 import gomeng.dev.stashplayer.app.navigation.isFoldLikeLayoutBySmallestWidthDp
 import gomeng.dev.stashplayer.core.debug.StashDebugLogBuffer
@@ -46,7 +49,7 @@ import gomeng.dev.stashplayer.core.ui.theme.StashUiStyle
 import gomeng.dev.stashplayer.core.ui.theme.resolveStashDarkTheme
 import gomeng.dev.stashplayer.feature.security.BiometricAppLockGate
 
-class StashPlayerApp : Application(), ImageLoaderFactory {
+class StashPlayerApp : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         updateStashStringContext(this)
@@ -58,18 +61,19 @@ class StashPlayerApp : Application(), ImageLoaderFactory {
         }
     }
 
-    override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
+    override fun newImageLoader(context: PlatformContext): ImageLoader = ImageLoader.Builder(context)
         .components {
+            // All images share the app's one HTTP client (connection reuse). Coil 3 ignores Stash's
+            // no-cache headers by default, so thumbnails stay in the disk cache and feeds scroll smoothly.
+            add(OkHttpNetworkFetcherFactory(callFactory = { gomeng.dev.stashplayer.core.network.StashHttp.shared }))
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                add(ImageDecoderDecoder.Factory())
+                add(AnimatedImageDecoder.Factory())
             } else {
                 add(GifDecoder.Factory())
             }
         }
         // Short fade instead of images popping in while scrolling.
         .crossfade(150)
-        // Stash marks thumbnails no-cache; reusing the disk cache keeps feeds smooth and saves data.
-        .respectCacheHeaders(false)
         .build()
 }
 

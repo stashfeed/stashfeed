@@ -133,7 +133,7 @@ class GraphQlStashStreamResolver(
 
 class StashGraphQlClient(
     private val profile: StashServerProfile,
-    private val okHttpClient: OkHttpClient = OkHttpClient(),
+    private val okHttpClient: OkHttpClient = StashHttp.shared,
 ) : StashPluginOperationsClient {
     suspend fun testConnection(): String {
         val json = execute(VERSION_QUERY)
@@ -363,6 +363,24 @@ class StashGraphQlClient(
             }
             StashMainTabSection(spec = spec, scenes = scenes)
         }.filter { it.shouldRender }
+    }
+
+    /** Scene cards matching a raw GraphQL [sceneFilter] (e.g. the scenes of one group), newest change first. */
+    suspend fun findSceneCardsByFilter(sceneFilter: Map<String, Any?>, perPage: Int = -1): List<SceneCardModel> {
+        val variables = mapOf(
+            "perPage" to perPage,
+            "page" to 1,
+            "q" to null,
+            "sort" to "updated_at",
+            "direction" to "DESC",
+            "sceneFilter" to sceneFilter,
+        )
+        return parseFindScenesPageResponse(execute(FIND_SCENES_QUERY, variables)).scenes.map { scene ->
+            scene.copy(
+                thumbnailUrl = scene.thumbnailUrl?.let(profile::authenticatedUrl),
+                previewUrl = scene.previewUrl?.let(profile::authenticatedUrl),
+            )
+        }
     }
 
     suspend fun findSimilarSceneRecommendations(sceneId: String, limit: Int = 10): List<SimilarSceneRecommendation> {

@@ -225,4 +225,9 @@
         <item quantity="one">%1$d done · %2$d performer left</item>
         <item quantity="other">%1$d done · %2$d performers left</item>
     </plurals>
+    <string name="library_favorites_empty">Tap the heart on a video to add it. Favorites are kept in Stash, on every device.</string>
+    <string name="library_history_empty">Videos you watch show up here.</string>
+    <string name="library_see_all">All (%1$d)</string>
+    <string name="settings_language_german_label">Deutsch</string>
+    <string name="settings_language_german_description">Use German for app text.</string>
 </resources>

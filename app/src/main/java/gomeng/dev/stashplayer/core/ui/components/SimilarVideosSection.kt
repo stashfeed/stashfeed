@@ -58,7 +58,7 @@ import gomeng.dev.stashplayer.core.ui.designsystem.StashMetadataBadge
 import gomeng.dev.stashplayer.core.ui.designsystem.StashMetadataBadgeModel
 import gomeng.dev.stashplayer.core.ui.designsystem.StashTagChip
 import gomeng.dev.stashplayer.core.ui.designsystem.StashTagChipModel
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.network.StashServerProfile
 import gomeng.dev.stashplayer.core.ui.i18n.stashString

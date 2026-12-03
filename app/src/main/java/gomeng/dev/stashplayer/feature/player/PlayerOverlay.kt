@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
-import coil.ImageLoader
+import coil3.ImageLoader
 import okhttp3.OkHttpClient
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -233,7 +233,13 @@ fun PlayerOverlay(
     val spriteImageLoader = remember(context) {
         ImageLoader.Builder(context)
             // A redirect must never carry Stash headers/query credentials to another origin.
-            .okHttpClient { OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).build() }
+            .components {
+                add(
+                    coil3.network.okhttp.OkHttpNetworkFetcherFactory(
+                        callFactory = { gomeng.dev.stashplayer.core.network.StashHttp.shared.newBuilder().followRedirects(false).followSslRedirects(false).build() },
+                    ),
+                )
+            }
             .build()
     }
     DisposableEffect(spriteImageLoader) {

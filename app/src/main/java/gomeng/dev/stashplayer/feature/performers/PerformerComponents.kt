@@ -27,7 +27,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.ui.components.stashSharedElement
 import gomeng.dev.stashplayer.core.model.PerformerCardModel

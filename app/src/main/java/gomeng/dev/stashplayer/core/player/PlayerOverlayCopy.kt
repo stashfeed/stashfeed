@@ -464,11 +464,6 @@ fun buildPlayerOverlayQuickActionStates(
         contentDescription = if (isFavorite) stashString(R.string.auto_kr_0229) else stashString(R.string.auto_kr_0230),
         active = isFavorite,
     ),
-    PlayerOverlayQuickActionState(
-        action = PlayerOverlayQuickAction.WatchLater,
-        contentDescription = if (isInWatchLater) stashString(R.string.auto_kr_0231) else stashString(R.string.auto_kr_0232),
-        active = isInWatchLater,
-    ),
 )
 
 fun buildPlayerExpandedStashActionRowItems(
@@ -504,16 +499,6 @@ fun buildPlayerExpandedStashActionRowItems(
             label = if (isFavorite) stashString(R.string.auto_kr_0237) else stashString(R.string.auto_kr_0238),
             contentDescription = if (isFavorite) stashString(R.string.auto_kr_0229) else stashString(R.string.auto_kr_0230),
             visualState = if (isFavorite) {
-                PlayerExpandedStashActionVisualState.Active
-            } else {
-                PlayerExpandedStashActionVisualState.Inactive
-            },
-        ),
-        PlayerExpandedStashActionRowItem(
-            action = PlayerExpandedStashAction.WatchLater,
-            label = if (isInWatchLater) stashString(R.string.auto_kr_0239) else stashString(R.string.auto_kr_0016),
-            contentDescription = if (isInWatchLater) stashString(R.string.auto_kr_0231) else stashString(R.string.auto_kr_0232),
-            visualState = if (isInWatchLater) {
                 PlayerExpandedStashActionVisualState.Active
             } else {
                 PlayerExpandedStashActionVisualState.Inactive

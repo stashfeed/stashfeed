@@ -13,7 +13,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 class AppUpdateInstaller(
-    private val client: OkHttpClient = OkHttpClient(),
+    private val client: OkHttpClient = StashHttp.shared,
 ) {
     suspend fun downloadApk(
         context: Context,

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_title">Downloads</string>
+    <string name="downloads_library_subtitle">Videos, Bilder und Reddit-Galerien auf deinen Server laden</string>
+    <string name="downloads_share_label">Nach Stash laden</string>
+    <string name="downloads_plugin_missing">Installiere und aktiviere das Plugin „Stash Downloader“ auf deinem Stash-Server, um Videos über Links zu laden. Du findest es auf github.com/Codename-11/Stash-Downloader.</string>
+    <string name="downloads_new_title">Neuer Download</string>
+    <string name="downloads_url_label">Links</string>
+    <string name="downloads_url_hint">Ein Link oder mehrere (einer pro Zeile), um alle zu laden.</string>
+    <string name="downloads_paste">Link einfügen</string>
+    <string name="downloads_title_label">Titel</string>
+    <string name="downloads_title_hint">Optional. Wird für den Dateinamen und den Szenentitel verwendet.</string>
+    <string name="downloads_quality_best">Beste</string>
+    <string name="downloads_check">Link prüfen</string>
+    <string name="downloads_checking">Wird geprüft…</string>
+    <string name="downloads_check_failed">Der Server konnte diesen Link nicht lesen.</string>
+    <string name="downloads_start">Laden</string>
+    <string name="downloads_performers">Performer: %1$s</string>
+    <string name="downloads_tags">Tags: %1$s</string>
+    <string name="downloads_empty">Gestartete Downloads erscheinen hier. Sie laufen auf deinem Server, du kannst diesen Screen also verlassen.</string>
+    <string name="downloads_clear_finished">Fertige entfernen</string>
+    <string name="downloads_cancel">Abbrechen</string>
+    <string name="downloads_open">Öffnen</string>
+    <string name="downloads_just_now">Gerade eben</string>
+    <string name="downloads_eta">noch %1$s</string>
+    <string name="downloads_phase_starting">Startet auf dem Server…</string>
+    <string name="downloads_phase_queued">Wartet auf die Downloads davor…</string>
+    <string name="downloads_phase_downloading">Lädt…</string>
+    <string name="downloads_phase_importing">Wird zur Bibliothek hinzugefügt…</string>
+    <string name="downloads_phase_done">In deiner Bibliothek.</string>
+    <string name="downloads_phase_done_no_scene">Geladen. Erscheint nach dem nächsten Scan in deiner Bibliothek.</string>
+    <string name="downloads_phase_failed">Download fehlgeschlagen.</string>
+    <string name="downloads_phase_cancelled">Abgebrochen.</string>
+    <string name="downloads_phase_interrupted">Stashfeed wurde geschlossen, während das lief. Der Server hat es vielleicht trotzdem fertig geladen; sieh in deiner Bibliothek nach.</string>
+    <string name="downloads_retry">Erneut versuchen</string>
+    <string name="downloads_download_anyway">Trotzdem laden</string>
+    <string name="downloads_already_in_library">Schon in deiner Bibliothek.</string>
+    <string name="downloads_kind_image">Bild</string>
+    <string name="downloads_kind_gallery">Galerie</string>
+    <string name="downloads_image_progress">Bild %1$d von %2$d</string>
+    <string name="downloads_channel_progress">Laufende Downloads</string>
+    <string name="downloads_channel_done">Fertige Downloads</string>
+    <string name="downloads_notification_done">Zu deiner Bibliothek hinzugefügt</string>
+    <string name="downloads_notification_duplicate">Schon in deiner Bibliothek</string>
+    <string name="downloads_notification_failed">Download fehlgeschlagen</string>
+    <string name="downloads_phase_interrupted_short">Unterbrochen</string>
+    <string name="downloads_via_reddit_agent">Reddit-Post: Der Reddit Stash Agent lädt ihn mit seinem Reddit-Login und fügt ihn deiner Bibliothek hinzu.</string>
+    <plurals name="downloads_link_count">
+        <item quantity="one">%d Link</item>
+        <item quantity="other">%d Links, nacheinander geladen.</item>
+    </plurals>
+    <plurals name="downloads_start_count">
+        <item quantity="one">%d laden</item>
+        <item quantity="other">%d laden</item>
+    </plurals>
+    <plurals name="downloads_image_count">
+        <item quantity="one">%d Bild</item>
+        <item quantity="other">%d Bilder</item>
+    </plurals>
+    <plurals name="downloads_notification_running">
+        <item quantity="one">Lädt nach Stash</item>
+        <item quantity="other">Lädt %d Einträge nach Stash</item>
+    </plurals>
+</resources>

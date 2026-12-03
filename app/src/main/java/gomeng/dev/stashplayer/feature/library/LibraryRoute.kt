@@ -1,5 +1,10 @@
 package gomeng.dev.stashplayer.feature.library
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.width
+import gomeng.dev.stashplayer.core.ui.designsystem.stashPressable
+import gomeng.dev.stashplayer.core.model.SceneCardModel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -68,13 +73,13 @@ fun LibraryRoute(
     onBack: () -> Unit = {},
     onOpenSettingsSection: (String) -> Unit = { onOpenSettings() },
     onOpenDownloads: () -> Unit = {},
+    onOpenScene: (sceneId: String, scenes: List<SceneCardModel>) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val repository = remember(context) { StashLocalLibraryRepository(context) }
     val settingsRepository = remember(context) { StashSettingsRepository(context) }
     val profile by settingsRepository.serverProfile.collectAsState(initial = null)
     val queueScenes by repository.queueScenes.collectAsState(initial = emptyList())
-    val watchLaterScenes by repository.watchLaterScenes.collectAsState(initial = emptyList())
     val favoriteScenes by repository.favoriteScenes.collectAsState(initial = emptyList())
     val historyScenes by repository.playbackHistoryScenes.collectAsState(initial = emptyList())
     val horizontalPadding = if (isFoldLikeLayout) StashSpacing.ScreenHorizontalExpanded else StashSpacing.ScreenHorizontalCompact
@@ -121,18 +126,31 @@ fun LibraryRoute(
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(StashSpace.S + 2.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(StashSpace.S + 2.dp)) {
-                    LibraryTile(Icons.Outlined.FavoriteBorder, stashString(R.string.library_favorites_title), stashString(R.string.library_item_count, favoriteScenes.size), onOpenQueue, Modifier.weight(1f))
-                    LibraryTile(Icons.Outlined.WatchLater, stashString(R.string.library_watch_later_title), stashString(R.string.library_item_count, watchLaterScenes.size), onOpenQueue, Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(StashSpace.S + 2.dp)) {
-                    LibraryTile(Icons.AutoMirrored.Outlined.PlaylistPlay, stashString(R.string.library_queue_title), stashString(R.string.library_item_count, queueScenes.size), onOpenQueue, Modifier.weight(1f))
-                    LibraryTile(Icons.Outlined.History, stashString(R.string.library_history_title), stashString(R.string.library_item_count, historyScenes.size), onOpenQueue, Modifier.weight(1f))
-                }
-            }
+            // Favorites (a Stash group, on every device) and what you watched last, right here; "All" opens the lists.
+            LibraryShelf(
+                title = stashString(R.string.library_favorites_title),
+                scenes = favoriteScenes,
+                serverProfile = profile,
+                emptyText = stashString(R.string.library_favorites_empty),
+                onOpenAll = onOpenQueue,
+                onOpenScene = { scene -> onOpenScene(scene.id, favoriteScenes) },
+            )
+            LibraryShelf(
+                title = stashString(R.string.library_history_title),
+                scenes = historyScenes,
+                serverProfile = profile,
+                emptyText = stashString(R.string.library_history_empty),
+                onOpenAll = onOpenQueue,
+                onOpenScene = { scene -> onOpenScene(scene.id, historyScenes) },
+            )
 
             StashListGroup {
+                StashListRow(
+                    title = stashString(R.string.library_queue_title),
+                    supporting = stashString(R.string.library_item_count, queueScenes.size),
+                    icon = Icons.AutoMirrored.Outlined.PlaylistPlay,
+                    onClick = onOpenQueue,
+                )
                 StashListRow(
                     title = stashString(R.string.library_dashboard_title),
                     supporting = stashString(R.string.library_dashboard_subtitle),
@@ -188,6 +206,57 @@ private fun LibraryTile(
             Column {
                 Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** A titled row of video thumbnails with "All"; tapping one plays it with the rest of the row as queue. */
+@Composable
+private fun LibraryShelf(
+    title: String,
+    scenes: List<SceneCardModel>,
+    serverProfile: gomeng.dev.stashplayer.core.network.StashServerProfile?,
+    emptyText: String,
+    onOpenAll: () -> Unit,
+    onOpenScene: (SceneCardModel) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(StashSpace.S)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            if (scenes.isNotEmpty()) {
+                androidx.compose.material3.TextButton(onClick = onOpenAll) {
+                    Text(stashString(R.string.library_see_all, scenes.size))
+                }
+            }
+        }
+        if (scenes.isEmpty()) {
+            Text(emptyText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(StashSpace.S)) {
+                items(scenes.take(20).size) { index ->
+                    val scene = scenes[index]
+                    Column(
+                        modifier = Modifier.width(156.dp).stashPressable { onOpenScene(scene) },
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(16f / 9f)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(StashRadius.Tile))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        ) {
+                            coil3.compose.AsyncImage(
+                                model = gomeng.dev.stashplayer.core.ui.components.rememberStashThumbnailModel(scene.thumbnailUrl, serverProfile),
+                                contentDescription = null,
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                        Text(scene.title, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
         }
     }

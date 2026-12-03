@@ -1,5 +1,9 @@
 package gomeng.dev.stashplayer.feature.player
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import coil3.request.allowHardware
+import gomeng.dev.stashplayer.core.ui.components.stashHeaders
 import android.graphics.drawable.BitmapDrawable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
@@ -16,11 +20,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import coil.ImageLoader
-import coil.compose.AsyncImagePainter
-import coil.compose.rememberAsyncImagePainter
-import coil.request.ImageRequest
-import coil.size.Size
+import coil3.ImageLoader
+import coil3.compose.AsyncImagePainter
+import coil3.compose.rememberAsyncImagePainter
+import coil3.request.ImageRequest
+import coil3.size.Size
 import gomeng.dev.stashplayer.core.network.StashServerProfile
 import gomeng.dev.stashplayer.core.network.StashSpriteFrame
 import gomeng.dev.stashplayer.core.network.fitsSpriteSheet
@@ -45,11 +49,12 @@ internal fun PlayerSpriteThumbnail(
             .allowHardware(false)
             .memoryCacheKey(cacheKey)
             .diskCacheKey(cacheKey)
-            .apply { headers.forEach { (name, value) -> setHeader(name, value) } }
+            .stashHeaders(headers)
             .build()
     }
     val painter = rememberAsyncImagePainter(request, imageLoader)
-    val bitmap = ((painter.state as? AsyncImagePainter.State.Success)?.result?.drawable as? BitmapDrawable)?.bitmap
+    val painterState by painter.state.collectAsState()
+    val bitmap = ((painterState as? AsyncImagePainter.State.Success)?.result?.image as? coil3.BitmapImage)?.bitmap
     if (bitmap != null && frame.fitsSpriteSheet(bitmap.width, bitmap.height)) {
         val image = remember(bitmap) { bitmap.asImageBitmap() }
         // 16:9 frame with the app's small radius and a thin light edge, so it reads on dark and bright video.

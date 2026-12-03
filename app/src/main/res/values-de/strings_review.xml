@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">Performer-Review</string>
+    <string name="review_back">Zurück</string>
+    <string name="review_tab_open">Offen</string>
+    <string name="review_tab_history">Verlauf</string>
+    <string name="review_tab_calibration">Kalibrierung</string>
+    <string name="review_stat_open">offen</string>
+    <string name="review_stat_approved">bestätigt</string>
+    <string name="review_stat_rejected">abgelehnt</string>
+    <string name="review_stat_auto">automatisch</string>
+    <string name="review_stat_scanned">geprüft</string>
+    <string name="review_phase_learning">Lernphase: alles ab %1$d %% kommt hierher, nichts wird automatisch zugeordnet.</string>
+    <string name="review_phase_auto">Automatisch ab %1$d %% (Tag „KI-zugeordnet“); %2$d–%1$d %% kommt hierher.</string>
+    <string name="review_nothing_open">Nichts offen. Der nächste Scan läuft heute Nacht.</string>
+    <string name="review_group_range">bis %1$d %% · Ø %2$d %%</string>
+    <string name="review_new_from">Neu · %1$s</string>
+    <string name="review_group_hint">Tippe die falschen an. Alles andere wird bestätigt.</string>
+    <string name="review_group_hint_new">Noch nicht in Stash: Beim Speichern wird der Performer zuerst aus %1$s angelegt.</string>
+    <string name="review_right_wrong">%1$d richtig · %2$d falsch</string>
+    <string name="review_all_wrong">Alle falsch</string>
+    <string name="review_save">Speichern</string>
+    <string name="review_create_save">Anlegen + speichern</string>
+    <string name="review_all_wrong_confirm_title">Alle ablehnen?</string>
+    <string name="review_all_wrong_confirm">Alle %1$d Vorschläge für %2$s ablehnen?</string>
+    <string name="review_reject">Ablehnen</string>
+    <string name="review_cancel">Abbrechen</string>
+    <string name="review_saved">%1$d bestätigt, %2$d abgelehnt</string>
+    <string name="review_created">%1$s angelegt</string>
+    <string name="review_already_there">%1$s war schon da</string>
+    <string name="review_check">Prüfen:</string>
+    <string name="review_undo">Rückgängig</string>
+    <string name="review_undone">Zurück in „Offen“</string>
+    <string name="review_source_local">lokal</string>
+    <string name="review_source_sense">Stash Sense</string>
+    <string name="review_source_both">lokal + Stash Sense</string>
+    <string name="review_video">Video</string>
+    <string name="review_image">Bild</string>
+    <string name="review_extra_person">weitere Person</string>
+    <string name="review_also">auch: %1$s</string>
+    <string name="review_folder">Ordner %1$d/%2$d</string>
+    <string name="review_open_item">In Stash öffnen</string>
+    <string name="review_marked_wrong">%1$s, %2$d %%, als falsch markiert</string>
+    <string name="review_marked_right">%1$s, %2$d %%</string>
+    <string name="review_status_approved">bestätigt</string>
+    <string name="review_status_rejected">abgelehnt</string>
+    <string name="review_status_auto">automatisch</string>
+    <string name="review_history_empty">Noch keine Entscheidungen.</string>
+    <string name="review_calibration_intro">Wie oft du Vorschläge je Sicherheitsstufe bestätigt hast. Automatisch zuordnen lohnt sich erst ab der Stufe, ab der du praktisch nie ablehnst (Ziel %1$d %%, mindestens %2$d Entscheidungen).</string>
+    <string name="review_calibration_local">Lokaler Index (allein oder mit Stash Sense)</string>
+    <string name="review_calibration_sense">Nur StashDB/ThePornDB (nie automatisch)</string>
+    <string name="review_col_confidence">Sicherheit</string>
+    <string name="review_col_approved">bestätigt</string>
+    <string name="review_col_rejected">abgelehnt</string>
+    <string name="review_col_rate">Quote</string>
+    <string name="review_no_decisions">Noch keine Entscheidungen.</string>
+    <string name="review_now_learning">Jetzt: Lernphase (nichts wird automatisch zugeordnet)</string>
+    <string name="review_now_auto">Jetzt: automatisch ab %1$d %%</string>
+    <string name="review_suggested">Empfehlung aus deinen Entscheidungen: ab %1$d %%</string>
+    <string name="review_too_few">Noch zu wenige Entscheidungen für eine Empfehlung.</string>
+    <string name="review_auto_from">Automatisch ab %1$d %%</string>
+    <string name="review_back_to_learning">Zurück zur Lernphase</string>
+    <string name="review_config_saved">Gespeichert; gilt ab dem nächsten Scan</string>
+    <string name="review_setup_title">Performer-Review verbinden</string>
+    <string name="review_setup_message">Der Review-Dienst läuft neben Stash (stash-sense local faces). Gib seine Adresse und den Zugangsschlüssel ein (REVIEW_TOKEN in der .env des Dienstes).</string>
+    <string name="review_setup_url">Adresse</string>
+    <string name="review_setup_key">Zugangsschlüssel</string>
+    <string name="review_setup_connect">Verbinden</string>
+    <string name="review_setup_wrong_key">Dieser Schlüssel wurde nicht akzeptiert.</string>
+    <string name="review_setup_unreachable">Review-Dienst nicht erreichbar: %1$s</string>
+    <string name="review_retry">Erneut versuchen</string>
+    <string name="review_banner_open">Vorschläge prüfen</string>
+    <string name="review_banner_none">Nichts offen · Verlauf und Kalibrierung</string>
+    <string name="review_banner_connect">Review-Dienst gefunden · jetzt verbinden</string>
+    <string name="review_group_hint_other">Gesichter, die jemand anderem gehören: markieren, dann „Andere Person…“.</string>
+    <string name="review_pick_title">Wem gehören die Gesichter?</string>
+    <string name="review_pick_search">Name oder Alias in Stash</string>
+    <string name="review_pick_min">Mindestens 2 Buchstaben.</string>
+    <string name="review_pick_none">Niemand gefunden. Neue Performer bitte erst in Stash anlegen.</string>
+    <string name="review_pick_counts">%1$d Videos · %2$d Bilder</string>
+    <string name="review_assign">Zuordnen</string>
+    <string name="review_reassigned">%1$d → %2$s</string>
+    <string name="review_source_manual">von dir gewählt</string>
+    <string name="for_you_hide_controls">Bedienelemente ausblenden</string>
+    <string name="for_you_action_like">Gefällt mir</string>
+    <string name="for_you_action_rate">Bewerten</string>
+    <string name="for_you_action_full">Vollbild</string>
+    <string name="for_you_action_more">Mehr</string>
+    <string name="for_you_sound_on">Ton an</string>
+    <string name="for_you_sound_off">Stumm</string>
+    <string name="for_you_jump_forward">+10 s</string>
+    <string name="for_you_jump_back">−10 s</string>
+    <string name="for_you_next">Als Nächstes</string>
+    <string name="review_tab_index">Index</string>
+    <string name="review_hidden">Ausgeblendet: %1$s</string>
+    <string name="review_hidden_below">%1$d unter %2$d %%</string>
+    <string name="review_index_intro">Der Index enthält die Vergleichsfotos, mit denen der Scan Gesichter erkennt. Hier siehst du, wer oft falsch erkannt wird und welche Fotos einer Person nicht zu ihren übrigen passen.</string>
+    <string name="review_index_empty">Keine Auffälligkeiten.</string>
+    <string name="review_index_counts">%1$d falsch erkannt · %2$d richtig · %3$d Vergleichsfotos</string>
+    <string name="review_index_wrong">falsch</string>
+    <string name="review_index_wrongly_as">Diese Gesichter wurden fälschlich als %1$s vorgeschlagen:</string>
+    <string name="review_index_hint">Gelb = passt nicht zu ihren übrigen Fotos; oft ist es nicht sie: dann „Nicht sie“ (entfernt sie in Stash auch von diesem Bild/Video). „falsch / richtig“ = wie oft ein Foto einem abgelehnten bzw. bestätigten Vorschlag am nächsten lag. Ist es klar sie, behalten; nur bei kaum erkennbaren Gesichtern (Maske, Filter, unscharf) „Nur aus Index“ (Stash bleibt unverändert). Beides lässt sich unten wiederherstellen.</string>
+    <string name="review_index_selected">%1$d von %2$d ausgewählt</string>
+    <string name="review_index_remove">Aus Index entfernen</string>
+    <string name="review_index_removed">%1$d entfernt</string>
+    <string name="review_index_restored">Wiederhergestellt</string>
+    <string name="review_index_votes">%1$d falsch · %2$d richtig</string>
+    <string name="review_index_like">ähnelt %1$s</string>
+    <string name="review_index_src_review">Review</string>
+    <string name="review_index_src_profile">Profilbild</string>
+    <string name="review_index_src_folder">Ordner</string>
+    <string name="home_feed_back_to_top">Nach oben</string>
+    <string name="gallery_selection_clear">Auswahl aufheben</string>
+    <string name="gallery_selection_rate">Ausgewählte Fotos bewerten</string>
+    <string name="gallery_selection_add_performer">Den ausgewählten Fotos einen Performer hinzufügen</string>
+    <string name="gallery_selection_apply">Übernehmen</string>
+    <string name="performers_recently_watched">Zuletzt angesehen</string>
+    <string name="review_check_closely">genau prüfen</string>
+    <string name="review_index_removed_count">%1$d entfernt</string>
+    <string name="review_index_removed_title">Entfernt (%1$d)</string>
+    <string name="review_index_restore">Wiederherstellen</string>
+    <string name="review_index_restore_all">Alle wiederherstellen</string>
+    <string name="review_index_restored_count">%1$d wiederhergestellt</string>
+    <string name="review_index_not_her">Nicht sie</string>
+    <string name="review_index_only_index">Nur aus Index</string>
+    <string name="review_index_not_her_short">nicht sie</string>
+    <string name="review_index_only_index_short">nur Index</string>
+    <string name="review_index_removed_not_her">%1$d entfernt, %2$d in Stash gelöst</string>
+    <string name="review_index_tap_to_select">Fotos antippen zum Auswählen</string>
+    <string name="review_index_deviates">weicht ab</string>
+    <string name="review_index_attracts">zieht Fremde an</string>
+    <string name="for_you_identify_hint">Stash Sense sieht sich dieses Video an; Treffer werden sofort gespeichert und lassen sich rückgängig machen.</string>
+    <string name="feed_fullscreen_close">Zurück zum Feed</string>
+    <string name="feed_fullscreen_video">Video</string>
+    <string name="feed_fullscreen_gallery">Galerie</string>
+    <string name="delete_cannot_undo">Das lässt sich nicht rückgängig machen.</string>
+    <string name="delete_file_too">Auch die Datei löschen</string>
+    <string name="delete_file_too_on">Entfernt es aus Stash und von der Festplatte des Servers.</string>
+    <string name="delete_file_too_off">Entfernt es nur aus Stash; die Datei bleibt auf dem Server.</string>
+    <string name="delete_confirm">Löschen</string>
+    <string name="delete_action">Löschen</string>
+    <string name="delete_scene_done">Video gelöscht</string>
+    <string name="delete_gallery_title">Galerie löschen</string>
+    <string name="delete_gallery_only">Nur die Galerie</string>
+    <string name="delete_gallery_only_hint">Die Galerie wird gelöscht; ihre Fotos bleiben in deiner Bibliothek.</string>
+    <string name="delete_gallery_with_contents">Komplett, mit ihren Fotos</string>
+    <string name="delete_gallery_with_contents_hint">Die Galerie und jedes Foto, das nur in ihr ist, werden gelöscht, samt Dateien. Lässt sich nicht rückgängig machen.</string>
+    <string name="library_favorites_empty">Tippe bei einem Video auf das Herz, um es hinzuzufügen. Favoriten liegen in Stash, auf jedem Gerät.</string>
+    <string name="library_history_empty">Videos, die du ansiehst, erscheinen hier.</string>
+    <string name="library_see_all">Alle (%1$d)</string>
+    <string name="settings_language_german_label">Deutsch</string>
+    <string name="settings_language_german_description">App-Texte auf Deutsch.</string>
+    <plurals name="review_group_videos">
+        <item quantity="one">%d Video</item>
+        <item quantity="other">%d Videos</item>
+    </plurals>
+    <plurals name="review_unsure">
+        <item quantity="one">%d unsicher</item>
+        <item quantity="other">%d unsicher</item>
+    </plurals>
+    <plurals name="review_banner_count">
+        <item quantity="one">%d Gesichtsvorschlag wartet</item>
+        <item quantity="other">%d Gesichtsvorschläge warten</item>
+    </plurals>
+    <plurals name="review_other_person">
+        <item quantity="one">%d andere Person…</item>
+        <item quantity="other">%d andere Person…</item>
+    </plurals>
+    <plurals name="review_reassign_confirm">
+        <item quantity="one">%1$d Gesicht %2$s zuordnen? Bei %3$s gilt es dann als falsch.</item>
+        <item quantity="other">%1$d Gesichter %2$s zuordnen? Bei %3$s gelten sie dann als falsch.</item>
+    </plurals>
+    <plurals name="review_hidden_new">
+        <item quantity="one">%1$d neue Person mit zu wenigen Treffern (erscheint ab %2$d)</item>
+        <item quantity="other">%1$d neue Personen mit zu wenigen Treffern (erscheinen ab %2$d)</item>
+    </plurals>
+    <plurals name="review_index_suspects">
+        <item quantity="one">%d zieht Fremde an</item>
+        <item quantity="other">%d ziehen Fremde an</item>
+    </plurals>
+    <plurals name="review_index_remove_confirm">
+        <item quantity="one">%1$d Gesicht von %2$s aus dem lokalen Index nehmen?</item>
+        <item quantity="other">%1$d Gesichter von %2$s aus dem lokalen Index nehmen?</item>
+    </plurals>
+    <plurals name="gallery_selection_count">
+        <item quantity="one">%d ausgewählt</item>
+        <item quantity="other">%d ausgewählt</item>
+    </plurals>
+    <plurals name="gallery_selection_rate_title">
+        <item quantity="one">%d Foto bewerten</item>
+        <item quantity="other">%d Fotos bewerten</item>
+    </plurals>
+    <plurals name="gallery_selection_saved">
+        <item quantity="one">%d Foto aktualisiert</item>
+        <item quantity="other">%d Fotos aktualisiert</item>
+    </plurals>
+    <plurals name="review_index_deviating">
+        <item quantity="one">%d weicht ab</item>
+        <item quantity="other">%d weichen ab</item>
+    </plurals>
+    <plurals name="review_index_restore_all_confirm">
+        <item quantity="one">%1$d entferntes Foto von %2$s wiederherstellen?</item>
+        <item quantity="other">Alle %1$d entfernten Fotos von %2$s wiederherstellen?</item>
+    </plurals>
+    <plurals name="review_index_not_her_confirm">
+        <item quantity="one">%1$d Foto ist nicht %2$s? Es fliegt aus dem Index und %2$s wird in Stash von diesem Bild/Video entfernt.</item>
+        <item quantity="other">%1$d Fotos sind nicht %2$s? Sie fliegen aus dem Index und %2$s wird in Stash von diesen Bildern/Videos entfernt.</item>
+    </plurals>
+    <plurals name="review_index_only_index_confirm">
+        <item quantity="one">%1$d Foto nur aus dem Index nehmen? In Stash ändert sich nichts.</item>
+        <item quantity="other">%1$d Fotos nur aus dem Index nehmen? In Stash ändert sich nichts.</item>
+    </plurals>
+    <plurals name="delete_images_title">
+        <item quantity="one">%d Foto löschen?</item>
+        <item quantity="other">%d Fotos löschen?</item>
+    </plurals>
+    <plurals name="delete_scenes_title">
+        <item quantity="one">%d Video löschen?</item>
+        <item quantity="other">%d Videos löschen?</item>
+    </plurals>
+    <plurals name="delete_images_done">
+        <item quantity="one">%d Foto gelöscht</item>
+        <item quantity="other">%d Fotos gelöscht</item>
+    </plurals>
+    <plurals name="review_progress">
+        <item quantity="one">%1$d erledigt · %2$d Performer übrig</item>
+        <item quantity="other">%1$d erledigt · %2$d Performer übrig</item>
+    </plurals>
+</resources>

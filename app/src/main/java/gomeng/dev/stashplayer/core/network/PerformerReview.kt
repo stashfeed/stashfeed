@@ -320,7 +320,7 @@ class PerformerReviewClient(baseUrl: String, private val token: String) {
         private val JSON = "application/json".toMediaType()
 
         // Approving many suggestions writes to Stash one by one; give it time.
-        private val http = OkHttpClient.Builder()
+        private val http = StashHttp.shared.newBuilder()
             .connectTimeout(5, TimeUnit.SECONDS)
             .readTimeout(120, TimeUnit.SECONDS)
             .build()

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_category_tasks_title">Server-Aufgaben</string>
+    <string name="settings_category_tasks_description">Jobs, Scannen und Generieren, Plugins und der Reddit Stash Agent.</string>
+    <string name="settings_tasks_stop_job">Stoppen</string>
+    <string name="settings_tasks_stop_job_failed">Der Job konnte nicht gestoppt werden.</string>
+    <string name="settings_tasks_start">Starten</string>
+    <string name="settings_tasks_run">Ausführen</string>
+    <string name="settings_tasks_started">%1$s gestartet. Verfolge es unter Job-Warteschlange.</string>
+    <string name="settings_tasks_start_failed">Die Aufgabe konnte nicht gestartet werden.</string>
+    <string name="settings_tasks_library_title">Bibliotheks-Aufgaben</string>
+    <string name="settings_tasks_library_description">Jede Aufgabe läuft auf deinem Stash-Server und erscheint in der Job-Warteschlange.</string>
+    <string name="settings_tasks_generate">Generieren</string>
+    <string name="settings_tasks_generate_description">Erstellt die Dateien, die Stash für deine Szenen und Bilder anzeigt. Fehlende werden erzeugt; vorhandene bleiben, außer du überschreibst sie.</string>
+    <string name="settings_tasks_generate_covers">Video-Cover</string>
+    <string name="settings_tasks_generate_previews">Video-Vorschauen</string>
+    <string name="settings_tasks_generate_image_previews">Animierte Bildvorschauen</string>
+    <string name="settings_tasks_generate_sprites">Vorschau-Sprites zum Spulen</string>
+    <string name="settings_tasks_generate_phashes">Wahrnehmungs-Hashes (Videos)</string>
+    <string name="settings_tasks_generate_markers">Marker-Vorschauen</string>
+    <string name="settings_tasks_generate_thumbnails">Bild-Miniaturen</string>
+    <string name="settings_tasks_generate_clip_previews">Bild-Clip-Vorschauen</string>
+    <string name="settings_tasks_generate_overwrite">Vorhandene Dateien überschreiben</string>
+    <string name="settings_tasks_auto_tag">Auto-Tag</string>
+    <string name="settings_tasks_auto_tag_confirm">Alle Performer, Studios und Tags mit den Dateinamen deiner ganzen Bibliothek abgleichen?</string>
+    <string name="settings_tasks_clean">Aufräumen</string>
+    <string name="settings_tasks_clean_confirm">Szenen, Bilder und Galerien aus der Stash-Datenbank entfernen, deren Dateien nicht mehr existieren? Die Dateien selbst werden nicht angefasst.</string>
+    <string name="settings_tasks_plugins_title">Plugins</string>
+    <string name="settings_tasks_plugins_reload">Neu laden</string>
+    <string name="settings_tasks_plugins_reloaded">Plugins neu geladen.</string>
+    <string name="settings_tasks_plugins_empty">Auf diesem Server sind keine Plugins installiert.</string>
+    <string name="settings_tasks_plugins_failed">Die Plugins konnten nicht geladen werden.</string>
+    <string name="settings_reddit_agent_title">Reddit Stash Agent</string>
+    <string name="settings_reddit_agent_unreachable">Der Reddit Stash Agent ist nicht erreichbar.</string>
+    <string name="settings_reddit_agent_running">Synchronisiert…</string>
+    <string name="settings_reddit_agent_running_step">Synchronisiert · Schritt %1$d von %2$d: %3$s</string>
+    <string name="settings_reddit_agent_never_synced">Noch nicht synchronisiert.</string>
+    <string name="settings_reddit_agent_last_success">Letzter Abgleich %1$s</string>
+    <string name="settings_reddit_agent_last_cancelled">Letzter Abgleich wurde abgebrochen (%1$s)</string>
+    <string name="settings_reddit_agent_last_failed">Letzter Abgleich fehlgeschlagen (%1$s)</string>
+    <string name="settings_reddit_agent_start">Abgleich starten</string>
+    <string name="settings_reddit_agent_cancel">Abgleich abbrechen</string>
+    <string name="settings_reddit_agent_auto_sync">Automatischer Abgleich</string>
+    <string name="settings_reddit_agent_auto_sync_off">Aus</string>
+    <string name="settings_reddit_agent_next_run">Nächster Abgleich %1$s</string>
+    <string name="settings_reddit_agent_interval">Alle %1$d h</string>
+    <string name="settings_reddit_agent_cookies_missing">Keine Reddit-Cookies beim Agent. Exportiere sie aus deinem Browser, um abzugleichen.</string>
+    <string name="settings_reddit_agent_cookies_expired">Deine Reddit-Cookies sind abgelaufen. Exportiere neue aus deinem Browser.</string>
+    <string name="settings_reddit_agent_duration">dauerte %1$s</string>
+    <string name="settings_tasks_downloads_idle">Gerade wird nichts geladen.</string>
+    <string name="settings_tasks_downloads_open">Downloads öffnen</string>
+    <string name="settings_tasks_choose">Auswählen</string>
+    <string name="settings_tasks_generate_short">Vorschauen, Sprites, Cover und Hashes</string>
+    <string name="settings_tasks_auto_tag_short">Namen in Dateipfaden zuordnen</string>
+    <string name="settings_tasks_clean_short">Einträge fehlender Dateien entfernen</string>
+    <string name="settings_tasks_selective_scan_short">Nur ausgewählte Ordner scannen</string>
+    <plurals name="settings_tasks_plugin_task_count">
+        <item quantity="one">%d Aufgabe</item>
+        <item quantity="other">%d Aufgaben</item>
+    </plurals>
+    <plurals name="settings_reddit_agent_cookies_expiring">
+        <item quantity="one">Deine Reddit-Cookies laufen morgen ab.</item>
+        <item quantity="other">Deine Reddit-Cookies laufen in %d Tagen ab.</item>
+    </plurals>
+    <plurals name="settings_reddit_agent_posts_new">
+        <item quantity="one">%d neuer Post</item>
+        <item quantity="other">%d neue Posts</item>
+    </plurals>
+    <plurals name="settings_reddit_agent_files_new">
+        <item quantity="one">%d neue Datei</item>
+        <item quantity="other">%d neue Dateien</item>
+    </plurals>
+    <plurals name="settings_reddit_agent_galleries_created">
+        <item quantity="one">%d neue Galerie</item>
+        <item quantity="other">%d neue Galerien</item>
+    </plurals>
+    <plurals name="settings_reddit_agent_downloads_failed">
+        <item quantity="one">%d Download fehlgeschlagen</item>
+        <item quantity="other">%d Downloads fehlgeschlagen</item>
+    </plurals>
+    <plurals name="settings_reddit_agent_feeds_failed">
+        <item quantity="one">%d Feed fehlgeschlagen</item>
+        <item quantity="other">%d Feeds fehlgeschlagen</item>
+    </plurals>
+    <plurals name="settings_reddit_agent_link_errors">
+        <item quantity="one">%d Link-Fehler</item>
+        <item quantity="other">%d Link-Fehler</item>
+    </plurals>
+    <plurals name="settings_tasks_downloads_active">
+        <item quantity="one">%d Download läuft.</item>
+        <item quantity="other">%d Downloads laufen.</item>
+    </plurals>
+</resources>

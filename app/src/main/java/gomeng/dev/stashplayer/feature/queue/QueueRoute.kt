@@ -309,49 +309,6 @@ fun QueueRoute(
         item {
             StashSectionHeader(
                 state = StashSectionHeaderModel(
-                    title = stashString(R.string.auto_kr_0016),
-                    itemCount = watchLaterScenes.size,
-                ),
-            )
-        }
-        if (watchLaterScenes.isNotEmpty()) {
-            item {
-                WatchLaterBulkActionRow(
-                    onAddAllToQueue = ::addAllWatchLaterToQueue,
-                    addAllEnabled = buildWatchLaterQueueAddCandidates(watchLaterScenes, queueScenes).isNotEmpty(),
-                )
-            }
-        }
-        if (watchLaterScenes.isEmpty()) {
-            item {
-                StashEmptyState(
-                    state = StashEmptyStateModel(
-                        title = stashString(R.string.auto_kr_0511),
-                        message = stashString(R.string.auto_kr_0512),
-                        primaryActionLabel = stringResource(R.string.queue_explore_entry_label),
-                    ),
-                    onPrimaryAction = onOpenExplore,
-                )
-            }
-        } else {
-            items(watchLaterScenes, key = { "later-${it.id}" }) { scene ->
-                val queueAction = buildWatchLaterItemQueueActionState(scene.id, queueScenes)
-                QueueSceneRow(
-                    scene = scene,
-                    onOpenScene = { sceneId -> onOpenScene(sceneId, watchLaterScenes, false) },
-                    serverProfile = serverProfile,
-                    actionLabel = queueAction.label,
-                    actionEnabled = queueAction.enabled,
-                    onAction = { addWatchLaterToQueue(scene) },
-                    secondaryActionLabel = stashString(R.string.auto_kr_0144),
-                    onSecondaryAction = { removeWatchLaterWithUndo(scene) },
-                )
-            }
-        }
-
-        item {
-            StashSectionHeader(
-                state = StashSectionHeaderModel(
                     title = stashString(R.string.auto_kr_0238),
                     itemCount = favoriteScenes.size,
                 ),

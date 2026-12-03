@@ -54,7 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.network.EditableKind
 import gomeng.dev.stashplayer.core.network.ItemPerformer
@@ -76,7 +76,6 @@ import gomeng.dev.stashplayer.core.ui.i18n.stashString
 /** The actions that stay on the watch page; everything else lives in the More sheet. */
 internal val WatchPagePrimaryActions = listOf(
     PlayerExpandedStashAction.Favorite,
-    PlayerExpandedStashAction.WatchLater,
     PlayerExpandedStashAction.Queue,
 )
 
@@ -87,7 +86,8 @@ internal fun splitWatchPageActions(
     val primary = WatchPagePrimaryActions.mapNotNull { action -> items.firstOrNull { it.action == action } }
     // Rating and O sit together in their own row.
     val more = items.filter {
-        it.action !in WatchPagePrimaryActions && it.action != PlayerExpandedStashAction.Rating && it.action != PlayerExpandedStashAction.OCounter
+        it.action !in WatchPagePrimaryActions && it.action != PlayerExpandedStashAction.Rating && it.action != PlayerExpandedStashAction.OCounter &&
+            it.action != PlayerExpandedStashAction.WatchLater // "Watch later" was dropped in 1.6
     }
     return primary to more
 }

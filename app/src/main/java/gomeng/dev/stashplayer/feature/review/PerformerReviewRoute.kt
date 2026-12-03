@@ -1,5 +1,7 @@
 package gomeng.dev.stashplayer.feature.review
 
+import coil3.request.crossfade
+import gomeng.dev.stashplayer.core.ui.components.stashHeaders
 import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.graphicsLayer
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
@@ -112,8 +114,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.network.PerformerReviewClient
 import gomeng.dev.stashplayer.core.network.PerformerReviewSettings
@@ -383,10 +385,11 @@ internal fun rememberReviewImage(url: String?, client: PerformerReviewClient): A
     val context = LocalContext.current
     return remember(url, client) {
         url?.let {
-            ImageRequest.Builder(context).data(it).apply {
-                // Only our own service gets the key; StashDB images are loaded without it.
-                if (it.startsWith(client.baseUrl)) client.imageHeaders.forEach { (k, v) -> setHeader(k, v) }
-            }.crossfade(true).build()
+            // Only our own service gets the key; StashDB images are loaded without it.
+            ImageRequest.Builder(context).data(it)
+                .stashHeaders(if (it.startsWith(client.baseUrl)) client.imageHeaders else emptyMap())
+                .crossfade(true)
+                .build()
         }
     }
 }

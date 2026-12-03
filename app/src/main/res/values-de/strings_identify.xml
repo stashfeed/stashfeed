@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="identify_action">Erkennen</string>
+    <string name="identify_title">Performer erkennen</string>
+    <string name="identify_cancel">Abbrechen</string>
+    <string name="identify_loading_scene">Stash Sense sieht sich Bilder dieser Szene auf deinem Server an. Das dauert etwa 1–2 Minuten; du kannst weiter bearbeiten.</string>
+    <string name="identify_loading_image">Stash Sense sieht sich dieses Bild an. Der erste Durchlauf nach einem Server-Neustart dauert länger.</string>
+    <string name="identify_loading_gallery">Stash Sense sieht sich jedes Bild dieser Galerie an. Große Galerien dauern ein paar Minuten; ab etwa 100 Bildern kann es abbrechen.</string>
+    <string name="identify_nobody">Stash Sense konnte keine Gesichter zuordnen.</string>
+    <string name="identify_in_frames">In %1$d von %2$d Bildern</string>
+    <string name="identify_in_images">In %1$d von %2$d Fotos</string>
+    <string name="identify_in_library">In der Bibliothek</string>
+    <string name="identify_new">Neu</string>
+    <string name="identify_add">Hinzufügen</string>
+    <string name="identify_add_new">Neu anlegen</string>
+    <string name="identify_added">Hinzugefügt</string>
+    <string name="identify_other_candidates">Weitere Kandidaten</string>
+    <string name="identify_strong">sicherer Treffer</string>
+    <string name="identify_likely">wahrscheinlich</string>
+    <string name="identify_weak">kein sicherer Treffer</string>
+    <string name="identify_not_installed">Stash Sense ist auf deinem Stash-Server nicht installiert oder nicht aktiv.</string>
+    <string name="identify_undo">Rückgängig</string>
+    <string name="identify_this_photo">Dieses Foto</string>
+    <string name="identify_whole_gallery">Ganze Galerie</string>
+    <string name="identify_title_scene">Performer in diesem Video</string>
+    <string name="identify_title_image">Performer auf diesem Foto</string>
+    <string name="identify_title_gallery">Performer in dieser Galerie</string>
+    <string name="watch_favorite">Favorit</string>
+    <string name="watch_later">Später</string>
+    <string name="watch_queue">Warteschlange</string>
+    <string name="watch_more">Mehr</string>
+    <string name="watch_more_description">Weitere Aktionen: Stash-Tag, Bearbeiten, Erkennen, Details</string>
+    <plurals name="identify_people_frames">
+        <item quantity="one">%1$d Person · %2$d Bilder</item>
+        <item quantity="other">%1$d Personen · %2$d Bilder</item>
+    </plurals>
+    <plurals name="identify_faces">
+        <item quantity="one">%1$d Gesicht</item>
+        <item quantity="other">%1$d Gesichter</item>
+    </plurals>
+    <plurals name="identify_people_images">
+        <item quantity="one">%1$d Person · %2$d Fotos</item>
+        <item quantity="other">%1$d Personen · %2$d Fotos</item>
+    </plurals>
+    <plurals name="identify_also_images">
+        <item quantity="one">Auch dem %d Foto hinzufügen, auf dem sie ist</item>
+        <item quantity="other">Auch den %d Fotos hinzufügen, auf denen sie ist</item>
+    </plurals>
+    <plurals name="watch_markers">
+        <item quantity="one">%d Marker</item>
+        <item quantity="other">%d Marker</item>
+    </plurals>
+</resources>

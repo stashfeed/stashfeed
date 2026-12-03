@@ -23,7 +23,7 @@ object StashSensePlugin {
     /** Stash waits for the result before it answers; galleries may take up to the plugin's own 5 minutes. */
     private const val IDENTIFY_TIMEOUT_MINUTES = 6L
 
-    internal val identifyHttp: OkHttpClient = OkHttpClient.Builder()
+    internal val identifyHttp: OkHttpClient = StashHttp.shared.newBuilder()
         .readTimeout(IDENTIFY_TIMEOUT_MINUTES, TimeUnit.MINUTES)
         .callTimeout(IDENTIFY_TIMEOUT_MINUTES, TimeUnit.MINUTES)
         .build()

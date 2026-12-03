@@ -21,7 +21,7 @@ data class RedditImagePost(
  * Reads image and gallery posts from Reddit's public JSON, so their images can be downloaded one by one. Video
  * posts and links elsewhere return null: yt-dlp handles those.
  */
-class RedditPostResolver(private val http: OkHttpClient = OkHttpClient()) {
+class RedditPostResolver(private val http: OkHttpClient = StashHttp.shared) {
     suspend fun imagePost(url: String): RedditImagePost? {
         val id = redditPostId(url) ?: return null
         val json = withContext(Dispatchers.IO) {

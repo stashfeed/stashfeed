@@ -34,7 +34,7 @@ data class AppUpdateNotice(
 )
 
 class AppUpdateChecker(
-    private val client: OkHttpClient = OkHttpClient(),
+    private val client: OkHttpClient = StashHttp.shared,
     private val latestReleaseApiUrl: String = STASH_ANDROID_LATEST_RELEASE_API_URL,
 ) {
     suspend fun fetchLatestRelease(): AppUpdateRelease = withContext(Dispatchers.IO) {

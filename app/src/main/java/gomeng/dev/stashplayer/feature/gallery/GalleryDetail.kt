@@ -106,9 +106,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
-import coil.imageLoader
-import coil.request.ImageRequest
+import coil3.compose.AsyncImage
+import coil3.imageLoader
+import coil3.request.ImageRequest
 import gomeng.dev.stashplayer.R
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import gomeng.dev.stashplayer.core.ui.designsystem.StashTopBar

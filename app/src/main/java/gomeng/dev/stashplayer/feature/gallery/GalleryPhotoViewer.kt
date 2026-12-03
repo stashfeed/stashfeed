@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.gallery
 
+import gomeng.dev.stashplayer.core.ui.components.stashHeaders
 import gomeng.dev.stashplayer.core.ui.components.StashDeleteKind
 import gomeng.dev.stashplayer.core.ui.components.StashDeleteDialog
 import androidx.compose.material.icons.outlined.Delete
@@ -110,9 +111,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
-import coil.imageLoader
-import coil.request.ImageRequest
+import coil3.compose.AsyncImage
+import coil3.imageLoader
+import coil3.request.ImageRequest
 import gomeng.dev.stashplayer.R
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import gomeng.dev.stashplayer.core.ui.designsystem.StashTopBar
@@ -529,11 +530,7 @@ fun GalleryPhotoViewerOverlay(
                 val request = ImageRequest.Builder(context)
                     .data(spec.url)
                     .size(viewerViewportSize.width, viewerViewportSize.height)
-                    .apply {
-                        spec.requestHeaders.forEach { (name, value) ->
-                            setHeader(name, value)
-                        }
-                    }
+                    .stashHeaders(spec.requestHeaders)
                     .build()
                 context.imageLoader.enqueue(request)
             }

@@ -352,6 +352,10 @@ fun StashNavHost(
 
     // Whether Stash Sense is on this server, so Identify only shows where it works.
     LaunchedEffect(runtimeProfile) { StashSenseAvailability.refresh(runtimeProfile) }
+    // Favorites live in a Stash group; bring the local copy up to date whenever the server is (re)connected.
+    LaunchedEffect(runtimeProfile) {
+        if (runtimeProfile != null) gomeng.dev.stashplayer.core.local.StashLocalLibraryRepository(context).syncFavoritesWithStash()
+    }
 
     LaunchedEffect(savedProfile, currentRoute) {
         if (shouldRedirectSetupWithSavedProfile(savedProfile != null, currentRoute)) {
@@ -835,6 +839,7 @@ fun StashNavHost(
                             onBack = { if (!navController.popBackStack()) navigateTopLevel(TopLevelDestination.Home) },
                             onOpenSettingsSection = { route -> navigateSecondary(route) },
                             onOpenDownloads = { navigateSecondary(DownloadsRoutePath) },
+                            onOpenScene = { sceneId, scenes -> openPlaybackQueueScene(sceneId = sceneId, scenes = scenes) },
                         )
                     }
                     composable(DownloadsRoutePath) {

@@ -12,11 +12,11 @@ class WatchPageLayoutTest {
         PlayerExpandedStashActionRowItem(action, action.name, action.name, PlayerExpandedStashActionVisualState.Inactive)
 
     @Test
-    fun favoriteLaterQueueStayVisibleTheRestGoesToMore() {
+    fun favoriteAndQueueStayVisibleTheRestGoesToMore() {
         val all = PlayerExpandedStashAction.entries.reversed().map(::item)
         val (primary, more) = splitWatchPageActions(all)
         assertEquals(
-            listOf(PlayerExpandedStashAction.Favorite, PlayerExpandedStashAction.WatchLater, PlayerExpandedStashAction.Queue),
+            listOf(PlayerExpandedStashAction.Favorite, PlayerExpandedStashAction.Queue),
             primary.map { it.action },
         )
         // Rating and O have their own row next to the stars.

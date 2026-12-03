@@ -1,0 +1,1143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Stashfeed</string>
+    <string name="navigation_home_label">Home</string>
+    <string name="navigation_browse_label">Durchsuchen</string>
+    <string name="navigation_explore_label">Entdecken</string>
+    <string name="navigation_shorts_label">Shorts</string>
+    <string name="navigation_gallery_label">Galerie</string>
+    <string name="home_recommended_section_title">Empfohlene Videos</string>
+    <string name="navigation_queue_label">Warteschlange</string>
+    <string name="navigation_settings_label">Einstellungen</string>
+    <string name="explore_screen_subtitle">Deine Stash-Videos suchen, filtern, sortieren und ansehen – alles auf einem Screen.</string>
+    <string name="explore_requires_server_message">Verbinde einen Stash-Server, um Ergebnisse zu laden.</string>
+    <string name="explore_empty_prompt_title">Los geht\'s</string>
+    <string name="explore_empty_prompt_message">Gib einen Suchbegriff ein oder passe die Filter an, um hier Videos aus Stash zu sehen.</string>
+    <string name="explore_load_failed_title">Ergebnisse konnten nicht geladen werden</string>
+    <string name="explore_no_results_title">Keine Ergebnisse</string>
+    <string name="explore_no_results_message">Versuch einen anderen Suchbegriff oder entferne Filter.</string>
+    <string name="explore_home_section_title">Entdecken und Shorts</string>
+    <string name="explore_home_section_subtitle">Finde Videos in deiner Bibliothek oder starte kurze Clips.</string>
+    <string name="explore_home_entry_subtitle">Alle Videos und Suchergebnisse auf einem Screen.</string>
+    <string name="shorts_home_entry_subtitle">Videos unter einer Minute als vertikaler Zufalls-Feed.</string>
+    <string name="shorts_placeholder_title">Shorts</string>
+    <string name="shorts_placeholder_message">Videos unter einer Minute als vertikaler Zufalls-Feed.</string>
+    <string name="gallery_screen_title">Galerie</string>
+    <string name="gallery_browse_mode_galleries">Galerien</string>
+    <string name="gallery_browse_mode_images">Bilder</string>
+    <string name="gallery_global_images_load_failed_title">Bilder konnten nicht geladen werden</string>
+    <string name="gallery_global_images_load_failed_message">Erneut versuchen</string>
+    <string name="gallery_global_images_no_results_title">Keine Bilder</string>
+    <string name="gallery_global_images_no_results_message">Suche oder Scan prüfen.</string>
+    <string name="gallery_global_images_loading_label">Lädt</string>
+    <string name="gallery_global_images_result_count_label">%1$d / %2$d</string>
+    <string name="gallery_global_images_load_more_action">Mehr</string>
+    <string name="gallery_global_images_end_of_results_label">Ende</string>
+    <string name="gallery_requires_server_title">Stash-Verbindung nötig</string>
+    <string name="gallery_requires_server_message">Verbinde einen Stash-Server, bevor Galerien geladen werden.</string>
+    <string name="gallery_load_failed_title">Galerien konnten nicht geladen werden</string>
+    <string name="gallery_load_failed_message">Bitte versuch es gleich noch einmal.</string>
+    <string name="gallery_no_results_title">Keine Galerien</string>
+    <string name="gallery_no_results_message">Prüfe, ob deine Stash-Bibliothek Galerien enthält.</string>
+    <string name="gallery_image_count_label">%1$d Fotos</string>
+    <string name="gallery_rating_label">Bewertung %1$s</string>
+    <string name="gallery_tag_count_label">%1$d Tags</string>
+    <string name="gallery_performer_count_label">%1$d Performer</string>
+    <string name="gallery_scene_count_label">%1$d Szenen</string>
+    <string name="gallery_card_thumbnail_content_description">Titelbild der Galerie %1$s</string>
+    <string name="gallery_result_count_label">%1$d von %2$d</string>
+    <string name="gallery_metadata_separator"> · </string>
+    <string name="gallery_filter_chip_title">Titel %1$s</string>
+    <string name="gallery_filter_chip_details">Details-Filter</string>
+    <string name="gallery_filter_chip_code">Code %1$s</string>
+    <string name="gallery_filter_chip_photographer">Fotograf %1$s</string>
+    <string name="gallery_filter_chip_path">Pfad-Filter</string>
+    <string name="gallery_filter_chip_url">URL-Filter</string>
+    <string name="gallery_filter_chip_checksum">Prüfsummen-Filter</string>
+    <string name="gallery_filter_chip_created_at">Erstellt %1$s</string>
+    <string name="gallery_filter_chip_updated_at">Geändert %1$s</string>
+    <string name="gallery_filter_chip_boolean_flags">Status-Filter</string>
+    <string name="gallery_filter_chip_counts">Anzahl-Filter</string>
+    <string name="gallery_filter_chip_average_resolution">Auflösung %1$s</string>
+    <string name="gallery_filter_chip_tags">Tag %1$s</string>
+    <string name="gallery_filter_chip_studios">Studio %1$s</string>
+    <string name="gallery_filter_chip_performers">Performer %1$s</string>
+    <string name="gallery_filter_chip_scenes">Szene %1$s</string>
+    <string name="gallery_filter_chip_parent_folders">Übergeordnete Ordner %1$d</string>
+    <string name="image_filter_orientation_landscape">Querformat</string>
+    <string name="image_filter_orientation_portrait">Hochformat</string>
+    <string name="image_filter_orientation_square">Quadratisch</string>
+    <string name="image_filter_chip_o_counter">O-Zähler %1$s</string>
+    <string name="image_filter_chip_orientation">Ausrichtung %1$s</string>
+    <string name="image_filter_chip_file_type">Dateityp %1$s</string>
+    <string name="image_filter_chip_performer_age">Alter Performer %1$s</string>
+    <string name="image_filter_chip_performer_favorite">Filter: Favoriten-Performer</string>
+    <string name="image_filter_chip_performer_tags">Performer-Tag %1$s</string>
+    <string name="image_filter_chip_galleries">Galerie %1$s</string>
+    <string name="image_filter_count_min_label">%1$d+</string>
+    <string name="image_filter_count_max_label">Bis %1$d</string>
+    <string name="gallery_filter_button_tags">Tags %1$d</string>
+    <string name="gallery_filter_button_studios">Studios %1$d</string>
+    <string name="gallery_filter_button_performers">Performer %1$d</string>
+    <string name="gallery_filter_button_scenes">Verknüpfte Szenen %1$d</string>
+    <string name="gallery_filter_button_parent_folders">Übergeordnete Ordner %1$d</string>
+    <string name="gallery_filter_button_performer_tags">Performer-Tags %1$d</string>
+    <string name="gallery_filter_button_galleries">Galerien %1$d</string>
+    <string name="gallery_filter_sheet_tags_title">Galerien nach Tag filtern</string>
+    <string name="gallery_filter_sheet_studios_title">Galerien nach Studio filtern</string>
+    <string name="gallery_filter_sheet_performers_title">Galerien nach Performer filtern</string>
+    <string name="gallery_filter_sheet_scenes_title">Galerien nach verknüpfter Szene filtern</string>
+    <string name="gallery_filter_sheet_parent_folders_title">Galerien nach Ordner filtern</string>
+    <string name="gallery_filter_sheet_performer_tags_title">Bilder nach Performer-Tag filtern</string>
+    <string name="gallery_filter_sheet_galleries_title">Bilder nach Galerie filtern</string>
+    <string name="gallery_filter_sheet_tags_search">Tags suchen</string>
+    <string name="gallery_filter_sheet_studios_search">Studios suchen</string>
+    <string name="gallery_filter_sheet_performers_search">Performer suchen</string>
+    <string name="gallery_filter_sheet_scenes_search">Szenen suchen</string>
+    <string name="gallery_filter_sheet_parent_folders_search">Pfad des Ordners eingeben</string>
+    <string name="gallery_filter_sheet_performer_tags_search">Performer-Tags suchen</string>
+    <string name="gallery_filter_sheet_galleries_search">Galerien suchen</string>
+    <string name="gallery_load_more_action">Weitere Galerien laden</string>
+    <string name="gallery_end_of_results_label">Alle Galerien geladen.</string>
+    <string name="gallery_detail_title_fallback">Galerie %1$s</string>
+    <string name="gallery_detail_subtitle">Tippe auf ein Foto, um es im Vollbild zu öffnen.</string>
+    <string name="gallery_detail_result_count_label">%1$d von %2$d Fotos</string>
+    <string name="gallery_detail_load_failed_title">Fotos konnten nicht geladen werden</string>
+    <string name="gallery_detail_load_failed_message">Bitte versuch es gleich noch einmal.</string>
+    <string name="gallery_detail_no_results_title">Keine Fotos</string>
+    <string name="gallery_detail_no_results_message">Prüfe, ob diese Galerie Fotos enthält.</string>
+    <string name="gallery_detail_load_more_action">Weitere Fotos laden</string>
+    <string name="gallery_detail_end_of_results_label">Alle Fotos geladen.</string>
+    <string name="gallery_detail_metadata_title">Galerie-Infos</string>
+    <string name="gallery_detail_linked_scenes_title">Verknüpfte Szenen</string>
+    <string name="gallery_detail_files_title">Datei-Infos</string>
+    <string name="gallery_detail_chapters_title">Kapitel</string>
+    <string name="gallery_file_count_label">%1$d Dateien</string>
+    <string name="gallery_code_label">Code %1$s</string>
+    <string name="gallery_photographer_label">Fotograf %1$s</string>
+    <string name="gallery_file_name_label">Datei %1$s</string>
+    <string name="gallery_file_size_label">Größe %1$s</string>
+    <string name="gallery_detail_chapter_row">%1$s · Foto %2$d</string>
+    <string name="gallery_photo_open_content_description">Foto %1$s öffnen</string>
+    <string name="gallery_image_card_performers_label">Performer: %1$s</string>
+    <string name="gallery_image_card_linked_galleries_label">Verknüpfte Galerien: %1$s</string>
+    <string name="gallery_image_o_counter_label">O %1$d</string>
+    <string name="gallery_image_organized_label">Organisiert</string>
+    <string name="gallery_image_unorganized_label">Nicht organisiert</string>
+    <string name="gallery_photo_viewer_close_action">Schließen</string>
+    <string name="gallery_photo_viewer_previous_action">Zurück</string>
+    <string name="gallery_photo_viewer_next_action">Weiter</string>
+    <string name="gallery_photo_viewer_close_content_description">Vollbild-Ansicht schließen</string>
+    <string name="gallery_photo_viewer_previous_content_description">Zum vorherigen Foto</string>
+    <string name="gallery_photo_viewer_next_content_description">Zum nächsten Foto</string>
+    <string name="gallery_photo_viewer_empty_message">Keine Fotos.</string>
+    <string name="gallery_photo_viewer_missing_image_message">Keine Foto-Adresse vorhanden.</string>
+    <string name="gallery_photo_viewer_appreciation_mode_on">Modus an</string>
+    <string name="gallery_photo_viewer_appreciation_mode_off">Betrachten</string>
+    <string name="gallery_photo_viewer_appreciation_mode_content_description">Betrachtungsmodus an- oder ausschalten</string>
+    <string name="gallery_photo_viewer_tap_navigation_on">Tippen an</string>
+    <string name="gallery_photo_viewer_tap_navigation_off">Tippen aus</string>
+    <string name="gallery_photo_viewer_tap_navigation_content_description">Blättern per Tippen links/rechts im Betrachtungsmodus an- oder ausschalten</string>
+    <string name="gallery_photo_viewer_first_image_feedback">Erstes Bild</string>
+    <string name="gallery_photo_viewer_last_image_feedback">Letztes Bild</string>
+    <string name="gallery_photo_viewer_slideshow_play">Diashow</string>
+    <string name="gallery_photo_viewer_slideshow_pause">Pause</string>
+    <string name="gallery_photo_viewer_slideshow_content_description">Diashow starten oder pausieren</string>
+    <string name="gallery_photo_viewer_fit_mode">Einpassen</string>
+    <string name="gallery_photo_viewer_original_mode">Original</string>
+    <string name="gallery_photo_viewer_display_mode_content_description">Zwischen eingepasst und Originalgröße wechseln</string>
+    <string name="gallery_photo_viewer_details_content_description">Details zum Foto zeigen</string>
+    <string name="gallery_photo_viewer_more_tools_content_description">Weitere Werkzeuge</string>
+    <string name="gallery_photo_viewer_details_title">Bilddetails</string>
+    <string name="gallery_photo_viewer_details_dismiss">Schließen</string>
+    <string name="gallery_photo_detail_title_label">Titel</string>
+    <string name="gallery_photo_detail_id_label">ID</string>
+    <string name="gallery_photo_detail_dimensions_label">Abmessungen</string>
+    <string name="gallery_photo_detail_file_size_label">Dateigröße</string>
+    <string name="gallery_photo_detail_file_name_label">Dateiname</string>
+    <string name="gallery_photo_detail_path_label">Pfad</string>
+    <string name="gallery_photo_detail_date_label">Datum</string>
+    <string name="gallery_photo_detail_studio_label">Studio</string>
+    <string name="gallery_photo_detail_rating_label">Bewertung</string>
+    <string name="gallery_photo_detail_o_counter_label">O-Zähler</string>
+    <string name="gallery_photo_detail_organized_label">Organisation</string>
+    <string name="gallery_photo_detail_photographer_label">Fotograf</string>
+    <string name="gallery_photo_detail_performers_label">Performer</string>
+    <string name="gallery_photo_detail_tags_label">Tags</string>
+    <string name="gallery_photo_detail_linked_galleries_label">Verknüpfte Galerien</string>
+    <string name="gallery_photo_detail_details_label">Details</string>
+    <string name="gallery_photo_viewer_o_decrement">-O</string>
+    <string name="gallery_photo_viewer_o_increment">+O</string>
+    <string name="gallery_photo_viewer_o_reset">O zurücksetzen</string>
+    <string name="gallery_photo_viewer_o_decrement_content_description">O-Zähler des Fotos verringern</string>
+    <string name="gallery_photo_viewer_o_increment_content_description">O-Zähler des Fotos erhöhen</string>
+    <string name="gallery_photo_viewer_o_reset_content_description">O-Zähler des Fotos zurücksetzen</string>
+    <string name="gallery_photo_viewer_open_linked_gallery">Galerie: %1$s</string>
+    <string name="gallery_photo_viewer_open_linked_gallery_content_description">Verknüpfte Galerie %1$s öffnen</string>
+    <string name="gallery_photo_viewer_rating_save_failed">Bewertung konnte nicht gespeichert werden</string>
+    <string name="gallery_photo_viewer_server_missing">Ohne Stash-Verbindung kann nicht gespeichert werden.</string>
+    <string name="shorts_requires_server_title">Stash-Verbindung nötig</string>
+    <string name="shorts_requires_server_message">Verbinde einen Stash-Server, bevor der Reel geladen wird.</string>
+    <string name="shorts_loading_title">Dein Reel lädt</string>
+    <string name="shorts_loading_message">Szenen werden für dich ausgesucht.</string>
+    <string name="shorts_empty_title">Nichts zu zeigen</string>
+    <string name="shorts_empty_message">Keine Szene passt zum Filter. Ändere oder setze den Filter zurück.</string>
+    <string name="shorts_error_title">Reel konnte nicht geladen werden</string>
+    <string name="shorts_error_message">Versuch es gleich noch einmal.</string>
+    <string name="shorts_stream_error_title">Szene kann nicht abgespielt werden</string>
+    <string name="shorts_retry_action">Erneut versuchen</string>
+    <string name="shorts_skip_action">Weiter</string>
+    <string name="shorts_play_content_description">Abspielen</string>
+    <string name="shorts_pause_content_description">Pause</string>
+    <string name="shorts_like_content_description">Gefällt mir</string>
+    <string name="shorts_liked_content_description">Gefällt mir entfernen</string>
+    <string name="shorts_not_interested_content_description">Kein Interesse</string>
+    <string name="shorts_not_interested_selected_content_description">„Kein Interesse“ entfernen</string>
+    <string name="shorts_delete_content_description">Szene löschen</string>
+    <string name="shorts_delete_failed_message">Diese Szene konnte nicht gelöscht werden.</string>
+    <string name="shorts_seek_content_description">Wiedergabeposition</string>
+    <string name="shorts_seek_preview">%1$s / %2$s</string>
+    <string name="shorts_speed_hold_feedback">1,5-fache Geschwindigkeit</string>
+    <string name="queue_explore_entry_label">Zu Entdecken</string>
+    <string name="queue_library_subtitle">Eine lokale Wiedergabeliste aus Einträgen, die du zur Warteschlange hinzugefügt hast.</string>
+    <string name="scene_card_queue_remove_content_description">Aus der Warteschlange entfernen</string>
+    <string name="scene_card_queue_removed_feedback">Aus der Warteschlange entfernt.</string>
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_subtitle">Server, Sicherheit, Wiedergabe, Darstellung, Oberfläche, Support und Entwickleroptionen.</string>
+    <string name="settings_back_button">Zurück</string>
+    <string name="settings_row_open_indicator">&gt;</string>
+    <string name="settings_category_server_title">Server</string>
+    <string name="settings_category_server_description">Die Verbindung zum Stash-Server und der Status der Hybrid-Empfehlungen.</string>
+    <string name="settings_category_security_title">Sicherheit</string>
+    <string name="settings_category_security_description">App-Zugang mit der Geräte-Authentifizierung schützen.</string>
+    <string name="settings_category_playback_title">Wiedergabe</string>
+    <string name="settings_category_playback_description">Standard-Stream und was nach dem Ende passiert.</string>
+    <string name="settings_category_appearance_title">Darstellung</string>
+    <string name="settings_category_appearance_description">Wie das App-Design angezeigt wird.</string>
+    <string name="settings_category_interface_title">Oberfläche</string>
+    <string name="settings_category_interface_description">App-Sprache und Anzeigeverhalten.</string>
+    <string name="settings_category_support_title">Support</string>
+    <string name="settings_category_support_description">App-Version und Links zum Melden von Fehlern.</string>
+    <string name="settings_category_development_title">Entwicklung</string>
+    <string name="settings_category_development_description">Debug-Anzeige im Player an- oder ausschalten.</string>
+    <string name="settings_default_stream_preference_title">Standard-Stream</string>
+    <string name="settings_default_stream_preference_description">Welche Stream-Art der Player zuerst versucht.</string>
+    <string name="settings_stream_preference_auto_label">Automatisch</string>
+    <string name="settings_stream_preference_auto_description">Die App wählt einen stabilen Stream aus den Angeboten von Stash.</string>
+    <string name="settings_stream_preference_direct_label">Direkt zuerst</string>
+    <string name="settings_stream_preference_direct_description">Zuerst den Original-Stream (Direct) versuchen.</string>
+    <string name="settings_stream_preference_hls_label">HLS zuerst</string>
+    <string name="settings_stream_preference_hls_description">Zuerst den HLS-Stream versuchen.</string>
+    <string name="settings_playback_end_action_title">Am Ende der Wiedergabe</string>
+    <string name="settings_playback_end_action_description">Was der Player macht, wenn ein Video zu Ende ist.</string>
+    <string name="settings_playback_end_action_stop_label">Stoppen</string>
+    <string name="settings_playback_end_action_stop_description">Das Video bleibt am Ende stehen.</string>
+    <string name="settings_playback_end_action_repeat_label">Wiederholen</string>
+    <string name="settings_playback_end_action_repeat_description">Das Video von vorn abspielen.</string>
+    <string name="settings_playback_end_action_play_next_label">Nächstes Video</string>
+    <string name="settings_playback_end_action_play_next_description">Mit der Warteschlange oder einem empfohlenen Video weitermachen.</string>
+    <string name="settings_fast_playback_hold_speed_title">Tempo beim Gedrückthalten</string>
+    <string name="settings_fast_playback_hold_speed_description">Vorübergehendes Tempo, solange du das Video gedrückt hältst.</string>
+    <string name="settings_fast_playback_hold_speed_off_label">Aus</string>
+    <string name="settings_fast_playback_hold_speed_off_description">Gedrückthalten ändert das Tempo nicht.</string>
+    <string name="settings_fast_playback_hold_speed_125_label">1,25x</string>
+    <string name="settings_fast_playback_hold_speed_125_description">Nur ein bisschen schneller.</string>
+    <string name="settings_fast_playback_hold_speed_150_label">1,5x</string>
+    <string name="settings_fast_playback_hold_speed_150_description">Das bisherige Standardverhalten.</string>
+    <string name="settings_fast_playback_hold_speed_175_label">1,75x</string>
+    <string name="settings_fast_playback_hold_speed_175_description">Schneller als Standard, ohne gleich 2x.</string>
+    <string name="settings_fast_playback_hold_speed_200_label">2,0x</string>
+    <string name="settings_fast_playback_hold_speed_200_description">Beim Halten doppelt so schnell.</string>
+    <string name="settings_player_side_gesture_layout_title">Seiten für Helligkeit/Lautstärke</string>
+    <string name="settings_player_side_gesture_layout_description">Welche Bildschirmseite beim vertikalen Wischen Helligkeit oder Lautstärke steuert.</string>
+    <string name="settings_player_side_gesture_layout_default_label">Standard (links Helligkeit · rechts Lautstärke)</string>
+    <string name="settings_player_side_gesture_layout_default_description">Die bekannte Aufteilung wie im MX Player.</string>
+    <string name="settings_player_side_gesture_layout_reversed_label">Getauscht (links Lautstärke · rechts Helligkeit)</string>
+    <string name="settings_player_side_gesture_layout_reversed_description">Lautstärke am linken Rand, Helligkeit am rechten.</string>
+    <string name="player_fast_playback_hold_hud_text">%1$s schneller</string>
+    <string name="settings_background_playback_title">Hintergrund-Wiedergabe</string>
+    <string name="settings_background_playback_description">Das Video läuft weiter, wenn die App in den Hintergrund geht.</string>
+    <string name="settings_pip_title">Bild-im-Bild aktivieren</string>
+    <string name="settings_pip_label">Bild-im-Bild verwenden</string>
+    <string name="settings_pip_description">Beim Wechsel zum Startbildschirm in einen kleinen Player wechseln und im Player einen Bild-im-Bild-Knopf zeigen.</string>
+    <string name="settings_shorts_max_duration_title">Maximale Länge für Shorts</string>
+    <string name="settings_shorts_max_duration_description">Die längsten Videos, die im Shorts-Tab erscheinen.</string>
+    <string name="settings_shorts_max_duration_value_label">%1$d s</string>
+    <string name="settings_shorts_recommendation_reset_title">Shorts-Empfehlungen zurücksetzen</string>
+    <string name="settings_shorts_recommendation_reset_description">Löscht nur das Gelernte aus Shorts, z. B. Gefällt mir, Kein Interesse, zu Ende gesehen und Übersprungen.</string>
+    <string name="settings_shorts_recommendation_reset_button">Lernverlauf zurücksetzen</string>
+    <string name="settings_shorts_recommendation_reset_confirm_title">Shorts-Empfehlungen zurücksetzen?</string>
+    <string name="settings_shorts_recommendation_reset_confirm_message">Favoriten, Warteschlange, Wiedergabeverlauf und Server-Einstellungen bleiben erhalten.</string>
+    <string name="settings_shorts_recommendation_reset_confirm_button">Zurücksetzen</string>
+    <string name="settings_shorts_recommendation_reset_cancel_button">Abbrechen</string>
+    <string name="settings_shorts_recommendation_reset_success">Die Shorts-Empfehlungen wurden zurückgesetzt.</string>
+    <string name="settings_playback_orientation_title">Automatische Ausrichtung</string>
+    <string name="settings_playback_orientation_description">Ob der Player dem Drehsensor des Geräts folgt.</string>
+    <string name="settings_playback_orientation_off_label">Aus</string>
+    <string name="settings_playback_orientation_off_description">Die aktuelle Ausrichtung der App beibehalten.</string>
+    <string name="settings_playback_orientation_sensor_label">Sensor folgen</string>
+    <string name="settings_playback_orientation_sensor_description">Dem Drehsensor folgen, solange der Player offen ist.</string>
+    <string name="settings_subtitle_language_title">Untertitel-Sprache</string>
+    <string name="settings_subtitle_language_description">Bevorzugte Sprache für Untertitel im Stream.</string>
+    <string name="settings_subtitle_language_auto_label">Automatisch nach Systemsprache</string>
+    <string name="settings_subtitle_language_auto_description">Untertitel in der Gerätesprache bevorzugen.</string>
+    <string name="settings_subtitle_language_off_label">Aus</string>
+    <string name="settings_subtitle_language_off_description">Keine Untertitel anzeigen.</string>
+    <string name="settings_subtitle_language_korean_label">한국어</string>
+    <string name="settings_subtitle_language_korean_description">한국어 자막을 우선 선택합니다.</string>
+    <string name="settings_subtitle_language_english_label">English</string>
+    <string name="settings_subtitle_language_english_description">Prefer English subtitles.</string>
+    <string name="settings_subtitle_language_japanese_label">日本語</string>
+    <string name="settings_subtitle_language_japanese_description">日本語字幕を優先します。</string>
+    <string name="settings_subtitle_language_chinese_label">中文</string>
+    <string name="settings_subtitle_language_chinese_description">优先选择中文字幕。</string>
+    <string name="settings_subtitle_language_russian_label">Русский</string>
+    <string name="settings_subtitle_language_russian_description">Предпочитать русские субтитры.</string>
+    <string name="settings_subtitle_language_spanish_label">Español</string>
+    <string name="settings_subtitle_language_spanish_description">Preferir subtítulos en español.</string>
+    <string name="settings_subtitle_font_scale_title">Untertitel-Schriftgröße</string>
+    <string name="settings_subtitle_font_scale_description">Textgröße der Untertitel im Player.</string>
+    <string name="settings_subtitle_font_scale_reset_button">Auf Standard zurücksetzen</string>
+    <string name="settings_subtitle_font_scale_value_format">%1$d%%</string>
+    <string name="settings_subtitle_position_title">Untertitel-Position</string>
+    <string name="settings_subtitle_position_description">Wo Untertitel vertikal erscheinen.</string>
+    <string name="settings_subtitle_position_bottom_label">Unten</string>
+    <string name="settings_subtitle_position_bottom_description">Untertitel nahe am unteren Rand.</string>
+    <string name="settings_subtitle_position_middle_label">Mitte</string>
+    <string name="settings_subtitle_position_middle_description">Untertitel in der Mitte des Players.</string>
+    <string name="settings_subtitle_position_top_label">Oben</string>
+    <string name="settings_subtitle_position_top_description">Untertitel nahe am oberen Rand.</string>
+    <string name="settings_subtitle_text_alignment_title">Ausrichtung der Untertitel</string>
+    <string name="settings_subtitle_text_alignment_description">Wie mehrzeilige Untertitel ausgerichtet werden.</string>
+    <string name="settings_subtitle_text_alignment_start_label">Anfang</string>
+    <string name="settings_subtitle_text_alignment_start_description">Am Zeilenanfang ausrichten.</string>
+    <string name="settings_subtitle_text_alignment_center_label">Mitte</string>
+    <string name="settings_subtitle_text_alignment_center_description">Untertitel zentrieren.</string>
+    <string name="settings_subtitle_text_alignment_end_label">Ende</string>
+    <string name="settings_subtitle_text_alignment_end_description">Am Zeilenende ausrichten.</string>
+    <string name="player_pip_button_content_description">Bild-im-Bild starten</string>
+    <string name="player_pip_action_play">Abspielen</string>
+    <string name="player_pip_action_pause">Pause</string>
+    <string name="player_pip_action_previous">Vorheriges Video</string>
+    <string name="player_pip_action_next">Nächstes Video</string>
+    <string name="player_orientation_toggle_sensor_content_description">Sensor-Ausrichtung einschalten</string>
+    <string name="player_orientation_toggle_off_content_description">Automatische Ausrichtung ausschalten</string>
+    <string name="player_orientation_hud_off">Sensor-Ausrichtung aus</string>
+    <string name="player_orientation_hud_sensor">Sensor-Ausrichtung an</string>
+    <string name="player_more_options_content_description">Weitere Player-Optionen</string>
+    <string name="settings_theme_section_title">Design</string>
+    <string name="settings_theme_mode_title">Design-Modus</string>
+    <string name="settings_theme_mode_description">Die App dunkel, hell oder wie das System anzeigen. Standard ist dunkel, für Videos.</string>
+    <string name="settings_theme_mode_system_label">Systemeinstellung</string>
+    <string name="settings_theme_mode_system_description">Je nach Geräteeinstellung dunkel oder hell.</string>
+    <string name="settings_theme_mode_dark_label">Dunkel</string>
+    <string name="settings_theme_mode_dark_description">Eine dunkle Oberfläche, die beim Schauen nicht ablenkt.</string>
+    <string name="settings_theme_mode_light_label">Hell</string>
+    <string name="settings_theme_mode_light_description">Eine helle Oberfläche für helle Umgebungen.</string>
+    <string name="settings_accent_color_title">Akzentfarbe</string>
+    <string name="settings_accent_color_description">Für Knöpfe, Auswahl und Hervorhebungen.</string>
+    <string name="settings_accent_color_purple_label">Violett</string>
+    <string name="settings_accent_color_purple_description">Die Farbe von Stashfeed.</string>
+    <string name="settings_accent_color_blue_label">Blau</string>
+    <string name="settings_accent_color_blue_description">Ruhig und klar.</string>
+    <string name="settings_accent_color_cyan_label">Mint</string>
+    <string name="settings_accent_color_cyan_description">Frisch und leicht.</string>
+    <string name="settings_accent_color_amber_label">Orange</string>
+    <string name="settings_accent_color_amber_description">Warm.</string>
+    <string name="settings_accent_color_rose_label">Pink</string>
+    <string name="settings_accent_color_rose_description">Kräftig, wie das Logo.</string>
+    <string name="settings_ui_scale_title">Größe der Oberfläche</string>
+    <string name="settings_ui_scale_description">Textgröße, Abstände und Knopfgröße. Die Gestenbereiche im Player bleiben gleich.</string>
+    <string name="settings_ui_scale_reset_button">Auf Standard zurücksetzen</string>
+    <string name="settings_ui_scale_value_format">%1$s (%2$d%%)</string>
+    <string name="settings_ui_scale_compact_label">Kompakt</string>
+    <string name="settings_ui_scale_compact_description">Mehr Einträge pro Screen.</string>
+    <string name="settings_ui_scale_default_label">Standard</string>
+    <string name="settings_ui_scale_default_description">Die normale Größe.</string>
+    <string name="settings_ui_scale_comfortable_label">Bequem</string>
+    <string name="settings_ui_scale_comfortable_description">Text und Tippflächen etwas größer.</string>
+    <string name="settings_ui_scale_large_label">Groß</string>
+    <string name="settings_ui_scale_large_description">Größere Oberfläche, leichter zu lesen.</string>
+    <string name="settings_language_section_title">Sprache</string>
+    <string name="settings_language_title">App-Sprache</string>
+    <string name="settings_language_description">Die Anzeigesprache der App.</string>
+    <string name="settings_language_system_label">Systemsprache</string>
+    <string name="settings_language_system_description">Der Sprache des Geräts folgen.</string>
+    <string name="settings_language_korean_label">Koreanisch</string>
+    <string name="settings_language_korean_description">App-Texte auf Koreanisch.</string>
+    <string name="settings_language_english_label">Englisch</string>
+    <string name="settings_language_english_description">App-Texte auf Englisch.</string>
+    <string name="settings_language_chinese_simplified_label">Chinesisch (vereinfacht)</string>
+    <string name="settings_language_chinese_simplified_description">App-Texte auf vereinfachtem Chinesisch.</string>
+    <string name="settings_language_chinese_traditional_label">Chinesisch (traditionell)</string>
+    <string name="settings_language_chinese_traditional_description">App-Texte auf traditionellem Chinesisch.</string>
+    <string name="settings_player_section_title">Player</string>
+    <string name="settings_player_debug_overlay_title">Debug-Infos einblenden</string>
+    <string name="settings_player_debug_overlay_description">Zeigt Stream-Typ, MIME und .m3u8-Status im Player. Adressen, API-Schlüssel und Header werden nie angezeigt.</string>
+    <string name="settings_debug_log_title">Debug-Protokoll der App</string>
+    <string name="settings_debug_log_description">Hält die letzten Protokolle dieser Sitzung im Speicher. Anmeldedaten werden ausgeblendet.</string>
+    <string name="settings_debug_log_empty">Noch keine Protokolle.</string>
+    <string name="settings_debug_log_copy_button">Kopieren</string>
+    <string name="settings_debug_log_clear_button">Leeren</string>
+    <string name="settings_debug_log_clipboard_label">Stashfeed Debug-Protokoll</string>
+    <string name="settings_debug_log_copy_complete">Protokolle in die Zwischenablage kopiert.</string>
+    <string name="settings_debug_log_clear_complete">Protokolle geleert.</string>
+    <string name="settings_support_version_title">Version</string>
+    <string name="settings_support_version_description">Aktuelle Version: %1$s. Tippen öffnet die GitHub-Releases.</string>
+    <string name="settings_support_unknown_version">Unbekannt</string>
+    <string name="settings_support_update_check_title">Nach Updates suchen</string>
+    <string name="settings_support_update_check_description">Prüft die GitHub-Releases auf eine neue App-Version. Die App meldet sich, wenn eine neuere Version da ist.</string>
+    <string name="settings_support_update_check_button">Neueste Version prüfen</string>
+    <string name="settings_support_update_checking">Wird geprüft…</string>
+    <string name="settings_support_update_available">Version %1$s ist verfügbar. Aktuelle Version: %2$s.</string>
+    <string name="settings_support_update_available_snackbar">Version %1$s ist verfügbar</string>
+    <string name="settings_support_update_current">Du nutzt die neueste Version. (%1$s)</string>
+    <string name="settings_support_update_failed">Konnte nicht nach Updates suchen. Versuch es gleich noch einmal.</string>
+    <string name="settings_support_update_download_button">Update laden</string>
+    <string name="settings_support_update_downloading">Update wird geladen…</string>
+    <string name="settings_support_update_download_failed">Das Update konnte nicht geladen werden. Versuch es über die Release-Seite.</string>
+    <string name="settings_support_update_install_started">Download fertig. Der Installer öffnet sich.</string>
+    <string name="settings_support_update_install_permission_required">Erlaube dieser App, APKs zu installieren, und versuch es noch einmal.</string>
+    <string name="settings_support_update_changelog_action">Änderungen</string>
+    <string name="settings_support_update_changelog_title">Änderungen in Version %1$s</string>
+    <string name="settings_support_update_changelog_empty">Dieses Release enthält keinen sichtbaren Änderungstext.</string>
+    <string name="settings_support_update_changelog_close">Schließen</string>
+    <string name="settings_support_update_open_action">Releases</string>
+    <string name="settings_support_issue_title">Problem melden</string>
+    <string name="settings_support_issue_description">Probleme melden oder den Stand in den GitHub-Issues verfolgen.</string>
+    <string name="settings_support_link_open_failed">Der Link konnte nicht geöffnet werden.</string>
+    <string name="settings_recommendation_section_title">Hybrid-Empfehlungen</string>
+    <string name="settings_recommendation_status_description">Das Stash-Plugin „Hybrid Recommendations Engine“ als Hauptquelle für Empfehlungen nutzen.</string>
+    <string name="settings_recommendation_fallback_description">Fehlt das Plugin oder schlägt es fehl, werden die Standard-Empfehlungen von Stash genutzt.</string>
+    <string name="settings_recommendation_no_stash_server">Speichere zuerst deinen Stash-Server</string>
+    <string name="settings_optional_api_key_label">API-Schlüssel (optional)</string>
+    <string name="settings_recommendation_testing">Status der Hybrid-Empfehlungen wird geprüft…</string>
+    <string name="settings_recommendation_test_button">Status der Hybrid-Empfehlungen prüfen</string>
+    <string name="settings_stash_server_section_title">Stash-Server</string>
+    <string name="settings_server_library_section_title">Stash-Bibliothek</string>
+    <string name="settings_server_create_galleries_from_folders_title">Galerien aus Bild-Ordnern erstellen</string>
+    <string name="settings_server_create_galleries_from_folders_description">Server-Einstellung: Beim Scannen werden Bild-Ordner zu Galerien zusammengefasst.</string>
+    <string name="settings_server_library_loading">Bibliotheks-Einstellungen des Servers werden geladen…</string>
+    <string name="settings_server_library_load_failed">Bibliotheks-Einstellungen des Servers konnten nicht geladen werden.</string>
+    <string name="settings_server_library_update_saving">Bibliotheks-Einstellungen werden gespeichert…</string>
+    <string name="settings_server_library_update_saved">Bibliotheks-Einstellungen gespeichert.</string>
+    <string name="settings_server_library_update_failed">Bibliotheks-Einstellungen konnten nicht gespeichert werden.</string>
+    <string name="settings_server_metadata_scan_button">Bibliothek scannen</string>
+    <string name="settings_server_metadata_scan_description">Der Scan läuft auf dem Stash-Server und kann bei großen Bibliotheken dauern.</string>
+    <string name="settings_server_metadata_scan_confirm_title">Bibliothek scannen?</string>
+    <string name="settings_server_metadata_scan_confirm_message">Der Stash-Server startet einen Metadaten-Scan. Die Galerie-Einstellung für Bild-Ordner gilt beim nächsten Scan.</string>
+    <string name="settings_server_metadata_scan_confirm_button">Scan starten</string>
+    <string name="settings_server_metadata_scan_cancel_button">Abbrechen</string>
+    <string name="settings_server_metadata_scan_starting">Scan wird angefordert…</string>
+    <string name="settings_server_metadata_scan_started">Scan eingereiht. Job-ID: %1$s</string>
+    <string name="settings_server_metadata_scan_failed">Der Scan konnte nicht gestartet werden.</string>
+    <string name="settings_server_scan_options_save_failed">Scan-Optionen konnten nicht gespeichert werden.</string>
+    <string name="settings_server_scan_all_button">Alle Bibliotheken scannen</string>
+    <string name="settings_server_selective_scan_button">Ausgewählte scannen…</string>
+    <string name="settings_server_selective_scan_title">Scan-Pfade auswählen</string>
+    <string name="settings_server_selected_scan_paths">Ausgewählte Pfade</string>
+    <string name="settings_server_remove_scan_path">Entfernen</string>
+    <string name="settings_server_scan_library_roots">Bibliothekspfade</string>
+    <string name="settings_server_scan_no_library_paths">Auf dem Server sind keine Bibliothekspfade eingerichtet.</string>
+    <string name="settings_server_browse_scan_path">Durchsuchen</string>
+    <string name="settings_server_add_scan_path">Diesen Pfad hinzufügen</string>
+    <string name="settings_server_parent_directory">Übergeordneter Ordner</string>
+    <string name="settings_server_directory_loading">Server-Ordner werden geladen…</string>
+    <string name="settings_server_directory_load_failed">Server-Ordner konnten nicht geladen werden.</string>
+    <string name="settings_server_scan_options_show">Scan-Optionen zeigen</string>
+    <string name="settings_server_scan_options_hide">Scan-Optionen ausblenden</string>
+    <string name="settings_server_scan_generate_covers">Video-Cover beim Scan erzeugen</string>
+    <string name="settings_server_scan_generate_previews">Video-Vorschauen beim Scan erzeugen</string>
+    <string name="settings_server_scan_generate_image_previews">Bild-Vorschauen erzeugen</string>
+    <string name="settings_server_scan_generate_sprites">Vorschau-Sprites zum Spulen erzeugen</string>
+    <string name="settings_server_scan_generate_video_phashes">Wahrnehmungs-Hashes für Videos erzeugen</string>
+    <string name="settings_server_scan_generate_thumbnails">Bild-Miniaturen erzeugen</string>
+    <string name="settings_server_scan_generate_image_phashes">Wahrnehmungs-Hashes für Bilder erzeugen</string>
+    <string name="settings_server_scan_generate_clip_previews">Bild-Clip-Vorschauen erzeugen</string>
+    <string name="settings_server_scan_force_rescan">Auch unveränderte Dateien neu scannen</string>
+    <string name="settings_server_name_label">Servername</string>
+    <string name="settings_server_url_label">Server-Adresse</string>
+    <string name="settings_fallback_server_url_label">Ersatz-Adresse (optional)</string>
+    <string name="settings_fallback_server_url_description">Wird genutzt, wenn der Hauptserver nicht erreichbar ist.</string>
+    <string name="settings_api_key_label">API-Schlüssel</string>
+    <string name="settings_save_in_progress">Speichert…</string>
+    <string name="settings_save_complete">Gespeichert</string>
+    <string name="settings_save_button">Speichern</string>
+    <string name="settings_connection_testing">Verbindung wird geprüft…</string>
+    <string name="settings_connection_success">Verbunden: Stash %1$s</string>
+    <string name="settings_connection_failed">Verbindung fehlgeschlagen</string>
+    <string name="settings_connection_test_button">Verbindung testen</string>
+    <string name="settings_server_clear_complete">Server-Einstellungen gelöscht</string>
+    <string name="settings_server_clear_button">Server-Einstellungen löschen</string>
+    <string name="settings_open_onboarding_button">Einrichtung erneut öffnen</string>
+    <string name="settings_insecure_auth_blocked">Diese Anmeldeart kann mit dieser Adresse nicht genutzt werden. Prüfe, ob es eine Adresse im lokalen Netz ist.</string>
+    <string name="settings_biometric_app_lock_title">App-Sperre mit Geräte-Entsperrung</string>
+    <string name="settings_biometric_app_lock_description">Die App beim Start mit Fingerabdruck, Gesicht, PIN, Muster oder Gerätesperre entsperren.</string>
+    <string name="settings_biometric_app_lock_enabled_status">App-Sperre ist an.</string>
+    <string name="settings_biometric_app_lock_disabled_status">App-Sperre ist aus.</string>
+    <string name="settings_recent_apps_privacy_title">Vorschau in „Zuletzt verwendet“ ausblenden</string>
+    <string name="settings_recent_apps_privacy_description">Blendet die Stashfeed-Vorschau in der Android-Übersicht aus. Bis Android 12 können auch Screenshots und Bildschirmaufnahmen gesperrt sein.</string>
+    <string name="setup_auth_mode_link_only_label">Nur mit Adresse verbinden</string>
+    <string name="setup_auth_mode_link_only_description">Mit einem Stash-Server ohne Anmeldung verbinden, ohne API-Schlüssel oder Benutzer/Passwort.</string>
+    <string name="setup_auth_mode_api_key_label">Mit API-Schlüssel verbinden</string>
+    <string name="setup_auth_mode_api_key_description">Einen API-Schlüssel speichern und für Stash-API und Streams nutzen.</string>
+    <string name="setup_auth_mode_password_label">Mit Benutzer/Passwort anmelden</string>
+    <string name="setup_auth_mode_password_description">Das Passwort wird nie gespeichert. Bei Erfolg wird nur das Sitzungs-Cookie gespeichert.</string>
+    <string name="setup_username_label">Benutzer</string>
+    <string name="setup_password_label">Passwort</string>
+    <string name="setup_username_password_required">Gib Benutzer und Passwort ein.</string>
+    <string name="setup_biometric_offer_title">App mit der Gerätesperre schützen</string>
+    <string name="setup_biometric_offer_description">Vor dem Öffnen der gespeicherten Stash-Verbindung Fingerabdruck, Gesicht, PIN, Muster oder Gerätesperre verlangen.</string>
+    <string name="setup_biometric_offer_enable_button">Einschalten</string>
+    <string name="setup_biometric_offer_later_button">Später</string>
+    <string name="biometric_prompt_title">Stashfeed entsperren</string>
+    <string name="biometric_prompt_failed">Die Authentifizierung hat nicht gepasst.</string>
+    <string name="biometric_lock_title">App gesperrt</string>
+    <string name="biometric_lock_description">Vor dem Öffnen deiner gespeicherten Stash-Verbindung ist die Geräte-Authentifizierung nötig.</string>
+    <string name="biometric_unlock_button">Entsperren</string>
+    <string name="biometric_availability_available">Geräte-Authentifizierung ist verfügbar.</string>
+    <string name="biometric_availability_none_enrolled">Keine Biometrie eingerichtet. Füge in den Geräteeinstellungen einen Fingerabdruck oder ein Gesicht hinzu.</string>
+    <string name="biometric_availability_no_device_credential">Keine Gerätesperre eingerichtet. Richte zuerst PIN, Muster oder Displaysperre ein.</string>
+    <string name="biometric_availability_no_hardware">Dieses Gerät hat keine unterstützte Biometrie-Hardware.</string>
+    <string name="biometric_availability_hardware_unavailable">Die Biometrie-Hardware ist gerade nicht verfügbar.</string>
+    <string name="biometric_availability_security_update_required">Vor der biometrischen Anmeldung ist ein Sicherheitsupdate des Geräts nötig.</string>
+    <string name="biometric_availability_unsupported">Dieses Gerät unterstützt die gewünschte Anmeldeart nicht.</string>
+    <string name="biometric_availability_unknown">Der Status der Geräte-Authentifizierung konnte nicht geprüft werden.</string>
+    <string name="auto_kr_0001" formatted="false">Home</string>
+    <string name="auto_kr_0002" formatted="false">Durchsuchen</string>
+    <string name="auto_kr_0003" formatted="false">Suchen</string>
+    <string name="auto_kr_0004" formatted="false">Wiedergabe-Warteschlange</string>
+    <string name="auto_kr_0005" formatted="false">Einstellungen</string>
+    <string name="auto_kr_0006" formatted="false">Tags konnten nicht geladen werden</string>
+    <string name="auto_kr_0007" formatted="false">Schon in der Warteschlange.</string>
+    <string name="auto_kr_0008" formatted="false">Zur Warteschlange hinzugefügt.</string>
+    <string name="auto_kr_0009" formatted="false">Hinzugefügt</string>
+    <string name="auto_kr_0010" formatted="false">Zur Warteschlange</string>
+    <string name="auto_kr_0011" formatted="false">Warteschlange geleert.</string>
+    <string name="auto_kr_0012" formatted="false">Rückgängig</string>
+    <string name="auto_kr_0013" formatted="false">Aus „Später ansehen“ entfernt.</string>
+    <string name="auto_kr_0014" formatted="false">Aus „Später ansehen“ zur Warteschlange hinzugefügt.</string>
+    <string name="auto_kr_0015">%1$s Einträge aus „Später ansehen“ zur Warteschlange hinzugefügt.</string>
+    <string name="auto_kr_0016" formatted="false">Später ansehen</string>
+    <string name="auto_kr_0017" formatted="false">Mein Filter</string>
+    <string name="auto_kr_0019">%1$s gelöscht</string>
+    <string name="auto_kr_0020">%1$s fehlgeschlagen</string>
+    <string name="auto_kr_0021" formatted="false">Nichts gelöscht</string>
+    <string name="auto_kr_0022" formatted="false">Ähnliche Tags</string>
+    <string name="auto_kr_0023" formatted="false">Ähnlicher Dateiname</string>
+    <string name="auto_kr_0024" formatted="false">Optisch ähnlich</string>
+    <string name="auto_kr_0025" formatted="false">Ähnliche Dauer</string>
+    <string name="auto_kr_0026" formatted="false">Gleiche Auflösung</string>
+    <string name="auto_kr_0027" formatted="false">Geschmack</string>
+    <string name="auto_kr_0028" formatted="false">Ähnliche Videos</string>
+    <string name="auto_kr_0029" formatted="false">Für dieses Video gibt es noch keine gespeicherten Empfehlungen</string>
+    <string name="auto_kr_0030" formatted="false">Empfehlungen konnten nicht geladen werden. Bitte versuch es erneut.</string>
+    <string name="auto_kr_0031" formatted="false">Erneut versuchen</string>
+    <string name="auto_kr_0032" formatted="false">Ähnliche Videos neu laden</string>
+    <string name="auto_kr_0033" formatted="false">Stash-Standardempfehlungen</string>
+    <string name="auto_kr_0034" formatted="false">Stash-Hybrid-Empfehlungen</string>
+    <string name="auto_kr_0035" formatted="false">Video ohne Titel</string>
+    <string name="auto_kr_0036">Ähnliches Video öffnen: %1$s</string>
+    <string name="auto_kr_0037">Ähnliches Video abspielen: %1$s</string>
+    <string name="auto_kr_0038">Zur Warteschlange hinzufügen: %1$s</string>
+    <string name="auto_kr_0039" formatted="false">Abspielen</string>
+    <string name="auto_kr_0040" formatted="false">Warteschlange</string>
+    <string name="auto_kr_0041">Schon in der Warteschlange: %1$s</string>
+    <string name="auto_kr_0042" formatted="false">Hohe Übereinstimmung</string>
+    <string name="auto_kr_0043" formatted="false">Mittlere Übereinstimmung</string>
+    <string name="auto_kr_0044" formatted="false">Geringe Übereinstimmung</string>
+    <string name="auto_kr_0045">%1$s Std.</string>
+    <string name="auto_kr_0046">%1$s Std. %2$s Min.</string>
+    <string name="auto_kr_0047">%1$s Min.</string>
+    <string name="auto_kr_0048" formatted="false">Kürzlich geändert</string>
+    <string name="auto_kr_0049" formatted="false">Kürzlich erschienen</string>
+    <string name="auto_kr_0050" formatted="false">Kürzlich hinzugefügt</string>
+    <string name="auto_kr_0051" formatted="false">Meistgespielt</string>
+    <string name="auto_kr_0052" formatted="false">Lange Videos</string>
+    <string name="auto_kr_0053" formatted="false">Kurz</string>
+    <string name="auto_kr_0054" formatted="false">Mittel</string>
+    <string name="auto_kr_0055" formatted="false">Lang</string>
+    <string name="auto_kr_0056" formatted="false">Sehr lang</string>
+    <string name="auto_kr_0057" formatted="false">Gesehen</string>
+    <string name="auto_kr_0058" formatted="false">Nicht gesehen</string>
+    <string name="auto_kr_0059" formatted="false">Fortsetzen</string>
+    <string name="auto_kr_0060">Nach %1$s</string>
+    <string name="auto_kr_0061">Vor %1$s</string>
+    <string name="auto_kr_0062">%1$s–%2$s Min.</string>
+    <string name="auto_kr_0063">%1$s Min. oder mehr</string>
+    <string name="auto_kr_0064">%1$s Min. oder weniger</string>
+    <string name="auto_kr_0065" formatted="false">Speichern</string>
+    <string name="auto_kr_0066" formatted="false">Tags</string>
+    <string name="auto_kr_0067" formatted="false">Datum und Dauer</string>
+    <string name="auto_kr_0068" formatted="false">Bewertung und Qualität</string>
+    <string name="auto_kr_0069" formatted="false">Lokal</string>
+    <string name="auto_kr_0070" formatted="false">Alle Filter</string>
+    <string name="auto_kr_0071" formatted="false">Sortierung</string>
+    <string name="auto_kr_0072" formatted="false">Richtung</string>
+    <string name="auto_kr_0073" formatted="false">Zufällig</string>
+    <string name="auto_kr_0074" formatted="false">Anzeige</string>
+    <string name="auto_kr_0075" formatted="false">Aktionen</string>
+    <string name="auto_kr_0076" formatted="false">Ansicht</string>
+    <string name="auto_kr_0077" formatted="false">Auswahl aufheben</string>
+    <string name="auto_kr_0078" formatted="false">Anzahl ausgewählt</string>
+    <string name="auto_kr_0079" formatted="false">Alle auswählen</string>
+    <string name="auto_kr_0080" formatted="false">Auswahl abspielen</string>
+    <string name="auto_kr_0081" formatted="false">Löschen</string>
+    <string name="auto_kr_0082" formatted="false">Mehr</string>
+    <string name="auto_kr_0083" formatted="false">Kompakt</string>
+    <string name="auto_kr_0084" formatted="false">Groß</string>
+    <string name="auto_kr_0085" formatted="false">Datum, Dauer, Status</string>
+    <string name="auto_kr_0086" formatted="false">Lokale und gespeicherte Filter</string>
+    <string name="auto_kr_0087" formatted="false">Zufall und Mischen</string>
+    <string name="auto_kr_0088" formatted="false">Erstes Video abspielen</string>
+    <string name="auto_kr_0089" formatted="false">Auswahl umkehren</string>
+    <string name="auto_kr_0090" formatted="false">Gespeicherte/letzte Filter</string>
+    <string name="auto_kr_0091" formatted="false">Filter bearbeiten</string>
+    <string name="auto_kr_0092" formatted="false">Filter</string>
+    <string name="auto_kr_0093" formatted="false">Zufall AN</string>
+    <string name="auto_kr_0094" formatted="false">Zufall AUS</string>
+    <string name="auto_kr_0095" formatted="false">Neu mischen</string>
+    <string name="auto_kr_0096">Gespeichert %1$s</string>
+    <string name="auto_kr_0097">Gespeicherte/letzte Filter öffnen, %1$s gespeichert</string>
+    <string name="auto_kr_0098" formatted="false">Gespeicherte/letzte Filter öffnen</string>
+    <string name="auto_kr_0099">Filter %1$s</string>
+    <string name="auto_kr_0100">Alle Filter öffnen, %1$s aktiv</string>
+    <string name="auto_kr_0101" formatted="false">Alle Filter öffnen</string>
+    <string name="auto_kr_0102">Filter %1$s direkt öffnen, %2$s aktiv</string>
+    <string name="auto_kr_0103">Filter %1$s direkt öffnen</string>
+    <string name="auto_kr_0104">%1$s Schnellauswahl: %2$s</string>
+    <string name="auto_kr_0105">%1$s umschalten: %2$s</string>
+    <string name="auto_kr_0106" formatted="false">Zufällige Sortierung neu mischen</string>
+    <string name="auto_kr_0107" formatted="false">Zufällige Sortierung einschalten</string>
+    <string name="auto_kr_0108" formatted="false">Ansicht</string>
+    <string name="auto_kr_0109">%1$s insgesamt · %2$s angezeigt</string>
+    <string name="auto_kr_0110">%1$s angezeigt</string>
+    <string name="auto_kr_0111" formatted="false">Aktionsleiste für die Auswahl</string>
+    <string name="auto_kr_0112" formatted="false">Werkzeugleiste zum Entdecken</string>
+    <string name="auto_kr_0113">%1$s ausgewählt</string>
+    <string name="auto_kr_0114">%1$s Videos ausgewählt</string>
+    <string name="auto_kr_0115" formatted="false">Kürzlich erschienene Videos</string>
+    <string name="auto_kr_0116" formatted="false">Kürzlich hinzugefügte Videos</string>
+    <string name="auto_kr_0117" formatted="false">Kürzlich geänderte Videos</string>
+    <string name="auto_kr_0118">Filter %1$s bearbeiten</string>
+    <string name="auto_kr_0119">Filter %1$s zurücksetzen</string>
+    <string name="auto_kr_0120" formatted="false">Zu den Favoriten hinzugefügt</string>
+    <string name="auto_kr_0121" formatted="false">Aus den Favoriten entfernt</string>
+    <string name="auto_kr_0122" formatted="false">720p oder höher</string>
+    <string name="auto_kr_0123" formatted="false">1080p oder höher</string>
+    <string name="auto_kr_0124" formatted="false">1440p oder höher</string>
+    <string name="auto_kr_0125" formatted="false">4K oder höher</string>
+    <string name="auto_kr_0126" formatted="false">Alle</string>
+    <string name="auto_kr_0127">%1$s oder höher</string>
+    <string name="auto_kr_0128">%1$s oder niedriger</string>
+    <string name="auto_kr_0129" formatted="false">Keine Filter</string>
+    <string name="auto_kr_0130" formatted="false">Leerer Filter</string>
+    <string name="auto_kr_0131">%1$s · Angewendet</string>
+    <string name="auto_kr_0132">Gespeicherten Filter %1$s anwenden</string>
+    <string name="auto_kr_0133" formatted="false">Tag </string>
+    <string name="auto_kr_0134" formatted="false">Neuer Filter</string>
+    <string name="auto_kr_0135" formatted="false">Titel</string>
+    <string name="auto_kr_0136" formatted="false">Performer</string>
+    <string name="auto_kr_0137" formatted="false">Studio</string>
+    <string name="auto_kr_0138" formatted="false">findTags, scene_filter.tags und das Speichern gespeicherter/letzter Filter sind geprüft.</string>
+    <string name="auto_kr_0139" formatted="false">GraphQL findPerformers/Parser, SceneFilterType.performers und das Speichern von Filtern sind noch nicht fertig.</string>
+    <string name="auto_kr_0140" formatted="false">GraphQL findStudios/Parser, SceneFilterType.studios und das Speichern von Filtern sind noch nicht fertig.</string>
+    <string name="auto_kr_0141">%1$s ausgewählt</string>
+    <string name="auto_kr_0142" formatted="false">Nichts ausgewählt</string>
+    <string name="auto_kr_0143" formatted="false">Tag-Filter anwenden</string>
+    <string name="auto_kr_0144" formatted="false">Entfernen</string>
+    <string name="auto_kr_0145" formatted="false">Ausgewählte Tags entfernen und den Filter offen lassen.</string>
+    <string name="auto_kr_0146" formatted="false">Tag-Filter schließen</string>
+    <string name="auto_kr_0147">%1$s ausgewählt · bereit</string>
+    <string name="auto_kr_0148"> · %1$s gespeichert</string>
+    <string name="auto_kr_0149">%1$s gespeichert</string>
+    <string name="auto_kr_0150" formatted="false">Tags suchen/auswählen</string>
+    <string name="auto_kr_0151" formatted="false">Datum, Dauer, Gesehen-Status</string>
+    <string name="auto_kr_0152" formatted="false">Sterne, Auflösung, Dateityp</string>
+    <string name="auto_kr_0153" formatted="false">Favoriten und gespeicherte Filter</string>
+    <string name="auto_kr_0154" formatted="false">Zufällig sortieren/mischen</string>
+    <string name="auto_kr_0155">%1$s Tags</string>
+    <string name="auto_kr_0156">Datum %1$s</string>
+    <string name="auto_kr_0157">Dauer %1$s</string>
+    <string name="auto_kr_0158">Bewertung %1$s</string>
+    <string name="auto_kr_0159" formatted="false">Nur Favoriten</string>
+    <string name="auto_kr_0160">Gespeicherter Filter: %1$s</string>
+    <string name="auto_kr_0161" formatted="false">Stash-Hybrid-Empfehlungen verfügbar</string>
+    <string name="auto_kr_0162" formatted="false">Es werden die Standard-Empfehlungen von Stash genutzt</string>
+    <string name="auto_kr_0163" formatted="false">Anmeldung fehlgeschlagen. Prüfe den API-Schlüssel</string>
+    <string name="auto_kr_0164" formatted="false">Die Hybrid-Empfehlungen antworten zu langsam</string>
+    <string name="auto_kr_0165" formatted="false">Status der Hybrid-Empfehlungen konnte nicht geprüft werden</string>
+    <string name="auto_kr_0166">Ungültige Antwort der Hybrid-Empfehlungen (HTTP %1$s)</string>
+    <string name="auto_kr_0167" formatted="false">Empfohlene Videos konnten nicht geladen werden</string>
+    <string name="auto_kr_0168">Video %1$s</string>
+    <string name="auto_kr_0169">Video %1$s</string>
+    <string name="auto_kr_0170">Video %1$s</string>
+    <string name="auto_kr_0171" formatted="false">Automatische Empfehlung</string>
+    <string name="auto_kr_0172" formatted="false">Original (Direct)</string>
+    <string name="auto_kr_0173">Stash-Demovideo %1$s</string>
+    <string name="auto_kr_0174" formatted="false">Stash hat das Löschen nicht bestätigt.</string>
+    <string name="auto_kr_0175">Tags: %1$s</string>
+    <string name="auto_kr_0176" formatted="false">Gleiches Studio</string>
+    <string name="auto_kr_0177">Helligkeit %1$s%%</string>
+    <string name="auto_kr_0178" formatted="false">Keine Infos</string>
+    <string name="auto_kr_0179" formatted="false">Pfad/URL</string>
+    <string name="auto_kr_0180" formatted="false">Streaming</string>
+    <string name="auto_kr_0181" formatted="false">Vorschaubild</string>
+    <string name="auto_kr_0182">URL vorhanden · %1$s</string>
+    <string name="auto_kr_0183">Vorhanden · %1$s</string>
+    <string name="auto_kr_0184" formatted="false">Keine</string>
+    <string name="auto_kr_0185" formatted="false">Sprite</string>
+    <string name="auto_kr_0186" formatted="false">Stream-Kandidaten</string>
+    <string name="auto_kr_0187">Aktiv %1$s/%2$s · %3$s Originale</string>
+    <string name="auto_kr_0188" formatted="false">Empfehlungsquelle</string>
+    <string name="auto_kr_0189" formatted="false">Details</string>
+    <string name="auto_kr_0190" formatted="false">Wiedergabe-Debugdetails ansehen</string>
+    <string name="auto_kr_0191" formatted="false">Wiedergabe-Debugdetails</string>
+    <string name="auto_kr_0192" formatted="false">Schließen</string>
+    <string name="auto_kr_0193">%1$s Bilder</string>
+    <string name="auto_kr_0194">Bild vorhanden · %1$s</string>
+    <string name="auto_kr_0195" formatted="false">1,5-fach schneller</string>
+    <string name="auto_kr_0196">Bewertung %1$s</string>
+    <string name="auto_kr_0197">%1$s-mal abgespielt</string>
+    <string name="auto_kr_0198" formatted="false">Unbekannt</string>
+    <string name="auto_kr_0199" formatted="false">Details aufklappen</string>
+    <string name="auto_kr_0200" formatted="false">Details zuklappen</string>
+    <string name="auto_kr_0201" formatted="false">Wiedergabe wird vorbereitet…</string>
+    <string name="auto_kr_0202" formatted="false">Puffert…</string>
+    <string name="auto_kr_0203" formatted="false">Wiedergabe beendet</string>
+    <string name="auto_kr_0204" formatted="false">Wiedergabe fehlgeschlagen</string>
+    <string name="auto_kr_0205" formatted="false">Entsperren</string>
+    <string name="auto_kr_0206" formatted="false">Player sperren</string>
+    <string name="auto_kr_0207" formatted="false">Stream-Optionen</string>
+    <string name="auto_kr_0208" formatted="false">Wiedergabetempo</string>
+    <string name="auto_kr_0209" formatted="false">Seitenverhältnis</string>
+    <string name="auto_kr_0210" formatted="false">Wiedergabemodus</string>
+    <string name="auto_kr_0211" formatted="false">Stream-Optionen öffnen</string>
+    <string name="auto_kr_0212">Tempo wählen, aktuell %1$s</string>
+    <string name="auto_kr_0213">Seitenverhältnis wählen, aktuell %1$s</string>
+    <string name="auto_kr_0214">Seitenverhältnis wechseln, aktuell %1$s, als Nächstes %2$s</string>
+    <string name="auto_kr_0215" formatted="false">Zufällige Wiedergabe</string>
+    <string name="auto_kr_0216" formatted="false">Der Reihe nach</string>
+    <string name="auto_kr_0217" formatted="false">Auf „der Reihe nach“ umschalten</string>
+    <string name="auto_kr_0218" formatted="false">Auf Zufall umschalten</string>
+    <string name="auto_kr_0219" formatted="false">Zufällige Wiedergabe gibt es ab 2 Einträgen in der Wiedergabeliste</string>
+    <string name="auto_kr_0220">Wiedergabemodus wählen, aktuell %1$s</string>
+    <string name="auto_kr_0221">Wiedergabeliste öffnen, %1$s Einträge</string>
+    <string name="auto_kr_0222" formatted="false">Keine Wiedergabeliste</string>
+    <string name="auto_kr_0223" formatted="false">Vorheriges Video oder Anfang</string>
+    <string name="auto_kr_0224" formatted="false">Pause</string>
+    <string name="auto_kr_0225" formatted="false">Nächstes Video</string>
+    <string name="auto_kr_0226" formatted="false">Kein nächstes Video</string>
+    <string name="auto_kr_0227" formatted="false">In der Warteschlange</string>
+    <string name="auto_kr_0228" formatted="false">Zur Warteschlange hinzufügen</string>
+    <string name="auto_kr_0229" formatted="false">Aus den Favoriten entfernen</string>
+    <string name="auto_kr_0230" formatted="false">Zu den Favoriten hinzufügen</string>
+    <string name="auto_kr_0231" formatted="false">Aus „Später ansehen“ entfernen</string>
+    <string name="auto_kr_0232" formatted="false">Zu „Später ansehen“ hinzufügen</string>
+    <string name="auto_kr_0233" formatted="false">Bewertung konnte nicht gespeichert werden</string>
+    <string name="auto_kr_0234" formatted="false">Bewertung</string>
+    <string name="auto_kr_0235">Bewertung wird gespeichert, aktuell %1$s</string>
+    <string name="auto_kr_0236">Bewertung ändern, aktuell %1$s</string>
+    <string name="auto_kr_0237" formatted="false">Favorit</string>
+    <string name="auto_kr_0238" formatted="false">Favorit</string>
+    <string name="auto_kr_0239" formatted="false">In „Später ansehen“</string>
+    <string name="auto_kr_0240" formatted="false">Schon in der Warteschlange, doppelte sind nicht erlaubt</string>
+    <string name="auto_kr_0241" formatted="false">Mehr Details</string>
+    <string name="auto_kr_0242" formatted="false">Mehr Details öffnen</string>
+    <string name="auto_kr_0243" formatted="false">Wiedergabeliste </string>
+    <string name="auto_kr_0244" formatted="false">Einträge</string>
+    <string name="auto_kr_0245" formatted="false"> · gemischt</string>
+    <string name="auto_kr_0246" formatted="false">Aktuell</string>
+    <string name="auto_kr_0247">Griff zum Umsortieren: %1$s, %2$s/%3$s</string>
+    <string name="auto_kr_0248" formatted="false">Nach oben</string>
+    <string name="auto_kr_0249" formatted="false">Nach unten</string>
+    <string name="auto_kr_0250" formatted="false">Aus der Wiedergabeliste entfernen</string>
+    <string name="auto_kr_0251" formatted="false">Video wird gelöscht…</string>
+    <string name="auto_kr_0252">Aktionen für %1$s</string>
+    <string name="auto_kr_0253" formatted="false">Bewertung wird gespeichert…</string>
+    <string name="auto_kr_0254">Bewertung %1$s gespeichert</string>
+    <string name="auto_kr_0255">Bewertung konnte nicht gespeichert werden: %1$s</string>
+    <string name="auto_kr_0256" formatted="false">Keine Bewertung</string>
+    <string name="auto_kr_0257">%1$s Sterne</string>
+    <string name="auto_kr_0258">%1$s,5 Sterne</string>
+    <string name="auto_kr_0259" formatted="false">Mit anderem Stream versuchen</string>
+    <string name="auto_kr_0260">Stream: %1$s</string>
+    <string name="auto_kr_0261">Stream-Regel: %1$s</string>
+    <string name="auto_kr_0262" formatted="false">Original (Direct) bevorzugen, bei Fehler HLS/Transcode</string>
+    <string name="auto_kr_0263" formatted="false">Direct-Originale zuerst</string>
+    <string name="auto_kr_0264" formatted="false">HLS/Transcode zuerst</string>
+    <string name="auto_kr_0265" formatted="false">Stream-Typ: unbekannt · Codec: automatisch · Decoder: Android automatisch</string>
+    <string name="auto_kr_0266">Stream-Typ: %1$s · Name: %2$s · MIME: %3$s · .m3u8: %4$s · Codec: automatisch · Decoder: Android automatisch</string>
+    <string name="auto_kr_0267" formatted="false">Aktuellen Stream erneut versuchen</string>
+    <string name="auto_kr_0268" formatted="false">Anderer Stream</string>
+    <string name="auto_kr_0269" formatted="false">Anderen Stream versuchen</string>
+    <string name="auto_kr_0270" formatted="false">Einstellungen öffnen</string>
+    <string name="auto_kr_0271" formatted="false">Wiedergabe-Einstellungen öffnen</string>
+    <string name="auto_kr_0272" formatted="false">Nächstes Video abspielen</string>
+    <string name="auto_kr_0273" formatted="false">Von vorn abspielen</string>
+    <string name="auto_kr_0274" formatted="false">Aktuelles Video von vorn abspielen</string>
+    <string name="auto_kr_0275" formatted="false">Gesperrt · mit dem Schloss entsperren</string>
+    <string name="auto_kr_0276" formatted="false">Standard 1x</string>
+    <string name="auto_kr_0277">Tempo %1$sx</string>
+    <string name="auto_kr_0278" formatted="false">Einpassen</string>
+    <string name="auto_kr_0279" formatted="false">Füllen</string>
+    <string name="auto_kr_0280" formatted="false">Zuschneiden</string>
+    <string name="auto_kr_0281">Bild %1$s</string>
+    <string name="auto_kr_0282" formatted="false">Zurück zur Detailansicht</string>
+    <string name="auto_kr_0283" formatted="false">Vollbild</string>
+    <string name="auto_kr_0284" formatted="false">Vollbild beenden</string>
+    <string name="auto_kr_0285" formatted="false">Player schließen</string>
+    <string name="auto_kr_0286" formatted="false">Video-Infos schließen</string>
+    <string name="auto_kr_0287" formatted="false">Video-Infos ansehen</string>
+    <string name="auto_kr_0288">Lautstärke %1$s%%</string>
+    <string name="auto_kr_0289" formatted="false">Ausgewählte Videos löschen</string>
+    <string name="auto_kr_0290">%1$s ausgewählte Videos aus Stash löschen.</string>
+    <string name="auto_kr_0291" formatted="false">Das lässt sich nicht rückgängig machen. Damit nichts versehentlich gelöscht wird, musst du unten bestätigen.</string>
+    <string name="auto_kr_0292" formatted="false">Wie im Löschdialog von Stash werden erzeugte Zusatzdateien standardmäßig gelöscht, die Videodatei selbst nur auf Wunsch.</string>
+    <string name="auto_kr_0293" formatted="false">Auch die Videodateien und Funscripts löschen</string>
+    <string name="auto_kr_0294" formatted="false">Erzeugte Zusatzdateien löschen</string>
+    <string name="auto_kr_0295" formatted="false">Ich verstehe, dass sich das Löschen nicht rückgängig machen lässt.</string>
+    <string name="auto_kr_0296" formatted="false">Abbrechen</string>
+    <string name="auto_kr_0297" formatted="false">Wird gelöscht…</string>
+    <string name="auto_kr_0298" formatted="false">Ausgewählt</string>
+    <string name="auto_kr_0299" formatted="false">Ähnliche Videos werden geladen…</string>
+    <string name="auto_kr_0300">Empfehlungswert %1$s</string>
+    <string name="auto_kr_0301">Detailfilter%1$s</string>
+    <string name="auto_kr_0302" formatted="false">Detailfilter</string>
+    <string name="auto_kr_0303" formatted="false">Datum, Videolänge und Gesehen-Status auf die Ergebnisse anwenden.</string>
+    <string name="auto_kr_0304" formatted="false">Datum</string>
+    <string name="auto_kr_0305" formatted="false">Datum zurücksetzen</string>
+    <string name="auto_kr_0306" formatted="false">Startdatum</string>
+    <string name="auto_kr_0307" formatted="false">Enddatum</string>
+    <string name="auto_kr_0308" formatted="false">Dauer</string>
+    <string name="auto_kr_0309" formatted="false">Dauer zurücksetzen</string>
+    <string name="auto_kr_0310" formatted="false">Minimum (Minuten)</string>
+    <string name="auto_kr_0311" formatted="false">Beispiel: 10</string>
+    <string name="auto_kr_0312" formatted="false">Maximum (Minuten)</string>
+    <string name="auto_kr_0313" formatted="false">Beispiel: 90</string>
+    <string name="auto_kr_0314" formatted="false">Gesehen-Status</string>
+    <string name="auto_kr_0315" formatted="false">Status zurücksetzen</string>
+    <string name="auto_kr_0316" formatted="false">Anwenden</string>
+    <string name="auto_kr_0317" formatted="false"> Gespeichert</string>
+    <string name="auto_kr_0318">Lokal%1$s</string>
+    <string name="auto_kr_0319" formatted="false">Lokale Bibliothek</string>
+    <string name="auto_kr_0320" formatted="false">Warteschlange und gespeicherte Filter liegen nur in dieser App. Favoriten werden in Stash gespeichert.</string>
+    <string name="auto_kr_0321" formatted="false">Listenfilter</string>
+    <string name="auto_kr_0322" formatted="false">Nur Favoriten zeigen</string>
+    <string name="auto_kr_0323" formatted="false">Aktuellen Filter speichern</string>
+    <string name="auto_kr_0324" formatted="false">Name des Filters</string>
+    <string name="auto_kr_0325" formatted="false">Beispiel: 4★+ MP4</string>
+    <string name="auto_kr_0326" formatted="false">Angewendeten Filter entfernen</string>
+    <string name="auto_kr_0327" formatted="false">Gespeicherte Filter</string>
+    <string name="auto_kr_0328" formatted="false">Du hast noch keine gespeicherten Filter.</string>
+    <string name="auto_kr_0329">%1$s · Angewendet</string>
+    <string name="auto_kr_0330">Qualität und Bewertung%1$s</string>
+    <string name="auto_kr_0331" formatted="false">Filter für Qualität und Bewertung</string>
+    <string name="auto_kr_0332" formatted="false">Bewertung, Auflösung und Dateityp auf die Ergebnisse anwenden.</string>
+    <string name="auto_kr_0333" formatted="false">Bewertung zurücksetzen</string>
+    <string name="auto_kr_0334" formatted="false">Wähle Mindest-/Höchstwert mit demselben Sterne-Regler wie im Player. Der Höchstwert darf leer bleiben und, wenn gesetzt, nicht unter dem Mindestwert liegen.</string>
+    <string name="auto_kr_0335" formatted="false">Auflösung</string>
+    <string name="auto_kr_0336" formatted="false">Format zurücksetzen</string>
+    <string name="auto_kr_0337" formatted="false">Dateityp</string>
+    <string name="auto_kr_0338" formatted="false">Mindestwert</string>
+    <string name="auto_kr_0339" formatted="false">Nicht gesetzt</string>
+    <string name="auto_kr_0340" formatted="false">oder höher</string>
+    <string name="auto_kr_0341" formatted="false">Höchstwert</string>
+    <string name="auto_kr_0342" formatted="false">oder niedriger</string>
+    <string name="auto_kr_0343">Bewertungsfilter %1$s</string>
+    <string name="auto_kr_0344" formatted="false">Gespeicherte Filter</string>
+    <string name="auto_kr_0345" formatted="false">Keine gespeicherten Filter</string>
+    <string name="auto_kr_0346">%1$s gespeicherte Filter</string>
+    <string name="auto_kr_0347"> · %1$s zuletzt</string>
+    <string name="auto_kr_0348" formatted="false">Gespeicherte Filter schließen</string>
+    <string name="auto_kr_0349" formatted="false">Gespeicherte Filter schnell anwenden</string>
+    <string name="auto_kr_0350" formatted="false">Häufig genutzte Filter anwenden, ohne durch die Liste zu scrollen.</string>
+    <string name="auto_kr_0351" formatted="false">Letzte Filter</string>
+    <string name="auto_kr_0352" formatted="false">Zuletzt genutzte Kombinationen direkt wieder anwenden.</string>
+    <string name="auto_kr_0353" formatted="false">Aktueller Filter</string>
+    <string name="auto_kr_0354" formatted="false">Keine aktiven Filter</string>
+    <string name="auto_kr_0355">Ein Filter namens \'%1$s\' existiert schon, daher wird er als \'%2$s\' gespeichert.</string>
+    <string name="auto_kr_0356" formatted="false">Leer lassen, um als \'Mein Filter\' zu speichern.</string>
+    <string name="auto_kr_0357" formatted="false">Schnell speichern</string>
+    <string name="auto_kr_0358" formatted="false">Gespeicherte Filter durchsuchen</string>
+    <string name="auto_kr_0359" formatted="false">Nach Name suchen…</string>
+    <string name="auto_kr_0360" formatted="false">Du hast noch keine gespeicherten Filter. Speichere den aktuellen Filter unter einem Namen, um ihn später wieder zu laden.</string>
+    <string name="auto_kr_0361" formatted="false">Kein gespeicherter Filter passt zur Suche.</string>
+    <string name="auto_kr_0362">Gespeicherten Filter %1$s löschen</string>
+    <string name="auto_kr_0363" formatted="false"> ausgewählt</string>
+    <string name="auto_kr_0364">Tags%1$s</string>
+    <string name="auto_kr_0365" formatted="false">Tags zurücksetzen</string>
+    <string name="auto_kr_0366" formatted="false">Gespeicherten Filter entfernen</string>
+    <string name="auto_kr_0367" formatted="false">Zufall zurücksetzen</string>
+    <string name="auto_kr_0368" formatted="false">Tag-Filter</string>
+    <string name="auto_kr_0369" formatted="false">Tags suchen und auswählen, dann mit Anwenden die Ergebnisse aktualisieren.</string>
+    <string name="auto_kr_0370" formatted="false">Tags suchen</string>
+    <string name="auto_kr_0371" formatted="false">Tag-Name…</string>
+    <string name="auto_kr_0372" formatted="false">Tags konnten nicht geladen werden.</string>
+    <string name="auto_kr_0373" formatted="false">Keine Tags.</string>
+    <string name="auto_kr_0374" formatted="false">Zurücksetzen</string>
+    <string name="auto_kr_0375" formatted="false">Filter-Übersicht</string>
+    <string name="auto_kr_0376">%1$s gespeicherte Filter</string>
+    <string name="auto_kr_0377">%1$s aktive Filter · Öffne nur, was du ändern willst</string>
+    <string name="auto_kr_0378" formatted="false">Alles zurücksetzen</string>
+    <string name="auto_kr_0379" formatted="false">Zuletzt genutzte Kombinationen sofort wieder anwenden.</string>
+    <string name="auto_kr_0380">Nicht gesetzt · %1$s</string>
+    <string name="auto_kr_0381" formatted="false">Ausführen</string>
+    <string name="auto_kr_0382" formatted="false">Öffnen</string>
+    <string name="auto_kr_0383" formatted="false">Empfohlenes Video zum Abspielen</string>
+    <string name="auto_kr_0384">Serverstatus · %1$s</string>
+    <string name="auto_kr_0385">Fehler: %1$s</string>
+    <string name="auto_kr_0386">Filter %1$s bearbeiten</string>
+    <string name="auto_kr_0387">%1$s zurücksetzen</string>
+    <string name="auto_kr_0388">Filter %1$s zurücksetzen</string>
+    <string name="auto_kr_0389" formatted="false">, ausgewählt</string>
+    <string name="auto_kr_0390" formatted="false">Läuft gerade</string>
+    <string name="auto_kr_0391" formatted="false">Ohne Titel</string>
+    <string name="auto_kr_0392" formatted="false">Bereich</string>
+    <string name="auto_kr_0393" formatted="false">Optionen</string>
+    <string name="auto_kr_0394" formatted="false">In Verwendung</string>
+    <string name="auto_kr_0395">%1$s · %2$s Einträge</string>
+    <string name="auto_kr_0396" formatted="false">Status</string>
+    <string name="auto_kr_0397">%1$s Einträge</string>
+    <string name="auto_kr_0398">%1$s Einträge</string>
+    <string name="auto_kr_0399" formatted="false">Datum, Dauer, Wiedergabestatus</string>
+    <string name="auto_kr_0400" formatted="false">Lokal und gespeichert</string>
+    <string name="auto_kr_0401" formatted="false">Sortierrichtung</string>
+    <string name="auto_kr_0402" formatted="false">Suchen…</string>
+    <string name="auto_kr_0403" formatted="false">Suche leeren</string>
+    <string name="auto_kr_0404" formatted="false">Weitere Aktionen</string>
+    <string name="auto_kr_0405" formatted="false">Weitere Aktionen für die Auswahl</string>
+    <string name="auto_kr_0406" formatted="false">Speichere Server-Adresse und API-Schlüssel, um neue Videos zu laden und echte Streams abzuspielen.</string>
+    <string name="auto_kr_0407" formatted="false">Speichere Server-Adresse und API-Schlüssel, um auf dem Haupttab Empfehlungsgruppen wie auf der Stash-Startseite zu sehen.</string>
+    <string name="auto_kr_0408" formatted="false">Keine Videogruppen.</string>
+    <string name="auto_kr_0409" formatted="false">Liste konnte nicht geladen werden</string>
+    <string name="auto_kr_0410" formatted="false">Stash-Server-Einstellungen sind nötig.</string>
+    <string name="auto_kr_0411" formatted="false">Löschen fehlgeschlagen</string>
+    <string name="auto_kr_0412" formatted="false">Durchsuchen</string>
+    <string name="auto_kr_0413" formatted="false">Deine Stash-Videos nach Titel durchsuchen und dabei die Sortierung ändern.</string>
+    <string name="auto_kr_0414">%1$s Einträge</string>
+    <string name="auto_kr_0415" formatted="false">Richte zuerst deinen Stash-Server ein</string>
+    <string name="auto_kr_0416" formatted="false">Für die Liste sind Server-Adresse und API-Schlüssel nötig.</string>
+    <string name="auto_kr_0417" formatted="false">Die Liste konnte nicht geladen werden</string>
+    <string name="auto_kr_0418" formatted="false">Mehr laden</string>
+    <string name="auto_kr_0419" formatted="false">Keine Videos</string>
+    <string name="auto_kr_0420" formatted="false">Versuch weniger Filter oder eine andere Sortierung.</string>
+    <string name="auto_kr_0421" formatted="false">Das ist der letzte Eintrag.</string>
+    <string name="auto_kr_0422" formatted="false">Absteigend ↓</string>
+    <string name="auto_kr_0423" formatted="false">Aufsteigend ↑</string>
+    <string name="auto_kr_0424" formatted="false">Weiterschauen</string>
+    <string name="auto_kr_0425" formatted="false">Leer</string>
+    <string name="auto_kr_0426" formatted="false">Gespeicherte Videos</string>
+    <string name="auto_kr_0427" formatted="false">Favoriten</string>
+    <string name="auto_kr_0428" formatted="false">Warteschlange abspielen</string>
+    <string name="auto_kr_0429" formatted="false">Zufällig abspielen</string>
+    <string name="auto_kr_0430" formatted="false">Durchsuchen und Entdecken</string>
+    <string name="auto_kr_0431" formatted="false">Serverstatus</string>
+    <string name="auto_kr_0432" formatted="false">Neu hinzugefügte/geänderte Videos und Filter</string>
+    <string name="auto_kr_0433" formatted="false">Videos mit Suchbegriffen und gespeicherten Filtern finden</string>
+    <string name="auto_kr_0434" formatted="false">Einrichtung nötig</string>
+    <string name="auto_kr_0435" formatted="false">Verbinde deinen Stash-Server, um loszulegen.</string>
+    <string name="auto_kr_0436" formatted="false">Braucht Aufmerksamkeit</string>
+    <string name="auto_kr_0437" formatted="false">Server-Bereiche konnten nicht geladen werden. Prüfe Netzwerk und Einstellungen.</string>
+    <string name="auto_kr_0438" formatted="false">Verbunden</string>
+    <string name="auto_kr_0439" formatted="false">Gespeicherter Stash-Server</string>
+    <string name="auto_kr_0440">%1$s Videos zum Weiterschauen</string>
+    <string name="auto_kr_0441" formatted="false">Füge Videos über Durchsuchen oder Entdecken hinzu.</string>
+    <string name="auto_kr_0442">%1$s Videos für später</string>
+    <string name="auto_kr_0443" formatted="false">Speichere Videos für später.</string>
+    <string name="auto_kr_0444">%1$s Lieblingsvideos</string>
+    <string name="auto_kr_0445" formatted="false">Sammle oft gesehene Videos als Favoriten.</string>
+    <string name="auto_kr_0446" formatted="false">Starte mit Durchsuchen für neue Videos oder mit Entdecken, wenn du weißt, was du willst.</string>
+    <string name="auto_kr_0447" formatted="false">Unbekannter Fehler</string>
+    <string name="auto_kr_0448" formatted="false">Aktualisiert</string>
+    <string name="auto_kr_0449" formatted="false">Aktualisieren</string>
+    <string name="auto_kr_0450" formatted="false">Stash-Bereiche</string>
+    <string name="auto_kr_0451" formatted="false">Zuletzt/Weiterschauen vom Server.</string>
+    <string name="auto_kr_0452" formatted="false">Noch keine Video-Bereiche vom Server</string>
+    <string name="auto_kr_0453" formatted="false">Du kannst Videos direkt über Durchsuchen oder Entdecken finden.</string>
+    <string name="auto_kr_0454">%1$s %2$s Einträge</string>
+    <string name="auto_kr_0455" formatted="false">Neue Videos durchsuchen oder direkt mit Filtern entdecken.</string>
+    <string name="auto_kr_0456" formatted="false">-10 s</string>
+    <string name="auto_kr_0457" formatted="false">Abspielen/Pause</string>
+    <string name="auto_kr_0458" formatted="false">+10 s</string>
+    <string name="auto_kr_0459">Aktuell %1$s</string>
+    <string name="auto_kr_0460">Aktuell %1$s</string>
+    <string name="auto_kr_0461">Aktuell %1$s</string>
+    <string name="auto_kr_0462">%1$s-Auswahl</string>
+    <string name="auto_kr_0463" formatted="false">Das nächste Video in Listenreihenfolge öffnen.</string>
+    <string name="auto_kr_0464" formatted="false">Liste mischen und in der angezeigten Reihenfolge abspielen.</string>
+    <string name="auto_kr_0465" formatted="false">Ab 2 Einträgen in der Wiedergabeliste verfügbar.</string>
+    <string name="auto_kr_0466" formatted="false">Aktuelle Reihenfolge</string>
+    <string name="auto_kr_0467" formatted="false">Wiedergabeliste</string>
+    <string name="auto_kr_0468" formatted="false">Video</string>
+    <string name="auto_kr_0469" formatted="false">Bewertung im Player</string>
+    <string name="auto_kr_0470" formatted="false">Keine Stash-Server-Einstellungen. Speichere Server-Adresse und API-Schlüssel in den Einstellungen.</string>
+    <string name="auto_kr_0471">Wiedergabe-Infos konnten nicht geladen werden.
+%1$s</string>
+    <string name="auto_kr_0472" formatted="false">Video-Infos werden aus Stash geladen</string>
+    <string name="auto_kr_0473" formatted="false">Empfohlene Videos konnten nicht geladen werden.</string>
+    <string name="auto_kr_0474" formatted="false">Stash hat das Speichern der Bewertung nicht bestätigt.</string>
+    <string name="auto_kr_0475" formatted="false">Stash-Hybrid-Empfehlungen</string>
+    <string name="auto_kr_0476" formatted="false">Reihenfolge geändert</string>
+    <string name="auto_kr_0477" formatted="false">Aus der Wiedergabeliste entfernt</string>
+    <string name="auto_kr_0478" formatted="false">Kann nicht aus der Wiedergabeliste entfernt werden</string>
+    <string name="auto_kr_0479" formatted="false">Konnte nicht zur Warteschlange hinzugefügt werden</string>
+    <string name="auto_kr_0480" formatted="false">Helligkeit kann nicht geändert werden</string>
+    <string name="auto_kr_0481" formatted="false">Zum Anfang</string>
+    <string name="auto_kr_0482" formatted="false">Gemischte Reihenfolge angewendet</string>
+    <string name="auto_kr_0483" formatted="false">Der Reihe nach</string>
+    <string name="auto_kr_0484" formatted="false">Schon in der Warteschlange</string>
+    <string name="auto_kr_0485" formatted="false">Zu den Favoriten hinzugefügt</string>
+    <string name="auto_kr_0486" formatted="false">Zu „Später ansehen“ hinzugefügt</string>
+    <string name="auto_kr_0487" formatted="false">Aus „Später ansehen“ entfernt</string>
+    <string name="auto_kr_0488" formatted="false">An der letzten Stelle weiterschauen?</string>
+    <string name="auto_kr_0489" formatted="false">Von vorn abspielen</string>
+    <string name="auto_kr_0490" formatted="false">Stream</string>
+    <string name="auto_kr_0491" formatted="false">Gemischt</string>
+    <string name="auto_kr_0492" formatted="false">Der Reihe nach</string>
+    <string name="auto_kr_0493">Aktuelle Bewertung %1$s</string>
+    <string name="auto_kr_0494" formatted="false">Läuft</string>
+    <string name="auto_kr_0495">%1$s nach oben</string>
+    <string name="auto_kr_0496">%1$s nach unten</string>
+    <string name="auto_kr_0497" formatted="false">Alle abspielen</string>
+    <string name="auto_kr_0498" formatted="false">Ganze Warteschlange abspielen</string>
+    <string name="auto_kr_0499" formatted="false">Warteschlange zufällig abspielen</string>
+    <string name="auto_kr_0500" formatted="false">Leeren</string>
+    <string name="auto_kr_0501" formatted="false">Warteschlange leeren</string>
+    <string name="auto_kr_0502" formatted="false">Alle zur Warteschlange</string>
+    <string name="auto_kr_0503" formatted="false">Alle aus „Später ansehen“ zur Warteschlange</string>
+    <string name="auto_kr_0504" formatted="false">Entfernen</string>
+    <string name="auto_kr_0505" formatted="false">Eine lokale Wiedergabeliste aus Einträgen, die du zur Warteschlange hinzugefügt hast.</string>
+    <string name="auto_kr_0506" formatted="false">Als Nächstes</string>
+    <string name="auto_kr_0507" formatted="false">Die Warteschlange ist leer</string>
+    <string name="auto_kr_0508" formatted="false">Wähle in Entdecken Videos aus, um eine Warteschlange für durchgehende Wiedergabe zu bauen.</string>
+    <string name="auto_kr_0509" formatted="false">Zu Entdecken</string>
+    <string name="auto_kr_0510" formatted="false">Sammle Videos für irgendwann und schicke sie in die Warteschlange, wenn du so weit bist.</string>
+    <string name="auto_kr_0511" formatted="false">Keine Videos für später</string>
+    <string name="auto_kr_0512" formatted="false">Speichere Videos aus Entdecken für später.</string>
+    <string name="auto_kr_0513" formatted="false">Zu Entdecken</string>
+    <string name="auto_kr_0514" formatted="false">Keine Favoriten</string>
+    <string name="auto_kr_0515" formatted="false">Tippe bei einem Video auf das Herz, um es zu deinen Favoriten hinzuzufügen.</string>
+    <string name="auto_kr_0516" formatted="false">Einträge aus „Später ansehen“ in die Warteschlange schicken, um sie jetzt zu sehen.</string>
+    <string name="auto_kr_0517" formatted="false">Alle Einträge aus „Später ansehen“ sind schon in der Warteschlange.</string>
+    <string name="queue_playback_history_title" formatted="false">Zuletzt angesehen</string>
+    <string name="queue_playback_history_subtitle">Behält automatisch die letzten %1$d Einträge</string>
+    <string name="queue_playback_history_action_label" formatted="false">Verlauf ansehen</string>
+    <string name="queue_playback_history_action_content_description" formatted="false">Zuletzt angesehene Videos ansehen</string>
+    <string name="queue_playback_history_collapse_label" formatted="false">Verlauf ausblenden</string>
+    <string name="queue_playback_history_collapse_content_description" formatted="false">Zuletzt angesehene Videos ausblenden</string>
+    <string name="queue_playback_history_empty_title" formatted="false">Noch kein Verlauf</string>
+    <string name="queue_playback_history_empty_message" formatted="false">Spiel Videos ab, dann erscheinen die letzten hier.</string>
+    <string name="auto_kr_0518" formatted="false">Suche fehlgeschlagen</string>
+    <string name="auto_kr_0519" formatted="false">Suche, Filter, Sortierung und Ansicht über die Werkzeugleiste anpassen.</string>
+    <string name="auto_kr_0520" formatted="false">Keine</string>
+    <string name="auto_kr_0521">Suchbegriff: %1$s · Filter %2$s · Sortierung: %3$s %4$s · Seitengröße: %5$s</string>
+    <string name="auto_kr_0522" formatted="false">Für Suchergebnisse sind Server-Adresse und API-Schlüssel nötig.</string>
+    <string name="auto_kr_0523" formatted="false">Suche starten</string>
+    <string name="auto_kr_0524" formatted="false">Gib einen Suchbegriff ein oder setze Filter, um hier Videos aus Stash zu sehen.</string>
+    <string name="auto_kr_0525" formatted="false">Suchergebnisse konnten nicht geladen werden</string>
+    <string name="auto_kr_0526" formatted="false">Keine Suchergebnisse</string>
+    <string name="auto_kr_0527" formatted="false">Versuch einen anderen Suchbegriff oder weniger Filter.</string>
+    <string name="auto_kr_0528" formatted="false">Das ist das letzte Ergebnis.</string>
+    <string name="auto_kr_0529" formatted="false">Auf einem echten Gerät statt 127.0.0.1 die LAN-IP oder Domain deines Servers eingeben. Der Android-Emulator nutzt 10.0.2.2:9999.</string>
+    <string name="auto_kr_0530" formatted="false">Servername</string>
+    <string name="auto_kr_0531" formatted="false">Server-Adresse, z. B. http://192.168.0.10:9999</string>
+    <string name="auto_kr_0532" formatted="false">Gib die Server-Adresse ein.</string>
+    <string name="auto_kr_0533" formatted="false">Verbindung wird geprüft…</string>
+    <string name="auto_kr_0534">Verbunden: Stash %1$s</string>
+    <string name="auto_kr_0535" formatted="false">Verbindung fehlgeschlagen</string>
+    <string name="auto_kr_0536" formatted="false">Verbindung testen und speichern</string>
+    <string name="auto_kr_0537" formatted="false">Ohne Test speichern</string>
+    <string name="auto_kr_0538" formatted="false">Mit automatischem Namen speichern</string>
+    <string name="player_o_counter_label" formatted="false">O-Zähler</string>
+    <string name="player_o_counter_value_label">%1$d-mal</string>
+    <string name="player_o_counter_add_content_description">O hinzufügen, aktuell %1$s</string>
+    <string name="player_o_counter_saving_content_description">O wird gespeichert, aktuell %1$s</string>
+    <string name="player_o_counter_saved">O-Zähler gespeichert: %1$d-mal</string>
+    <string name="player_o_counter_save_failed">O-Zähler konnte nicht gespeichert werden: %1$s</string>
+    <string name="player_seek_target_badge_content_description">Sprungziel %1$s</string>
+    <string name="player_seek_preview_timeline_content_description">Spulen, Ziel %1$s / %2$s, Änderung %3$s</string>
+    <string name="player_seek_bar_content_description" formatted="false">Wiedergabeposition</string>
+    <string name="player_seek_bar_state_description">%1$d%%</string>
+    <string name="stash_sort_bitrate_label" formatted="false">Bitrate</string>
+    <string name="stash_sort_code_label" formatted="false">Code</string>
+    <string name="stash_sort_file_count_label" formatted="false">Anzahl Dateien</string>
+    <string name="stash_sort_filesize_label" formatted="false">Dateigröße</string>
+    <string name="stash_sort_file_mod_time_label" formatted="false">Änderungszeit der Datei</string>
+    <string name="stash_sort_framerate_label" formatted="false">Bildrate</string>
+    <string name="stash_sort_group_scene_number_label" formatted="false">Szenennummer in der Gruppe</string>
+    <string name="stash_sort_id_label" formatted="false">ID</string>
+    <string name="stash_sort_interactive_label" formatted="false">Interaktiv</string>
+    <string name="stash_sort_interactive_speed_label" formatted="false">Interaktiv-Tempo</string>
+    <string name="stash_sort_last_o_at_label" formatted="false">Letztes O</string>
+    <string name="stash_sort_last_played_at_label" formatted="false">Zuletzt abgespielt</string>
+    <string name="stash_sort_movie_scene_number_label" formatted="false">Szenennummer im Film</string>
+    <string name="stash_sort_o_counter_label" formatted="false">O-Zähler</string>
+    <string name="stash_sort_organized_label" formatted="false">Organisiert</string>
+    <string name="stash_sort_performer_count_label" formatted="false">Anzahl Performer</string>
+    <string name="stash_sort_play_duration_label" formatted="false">Spieldauer</string>
+    <string name="stash_sort_resume_time_label" formatted="false">Fortsetzungsposition</string>
+    <string name="stash_sort_path_label" formatted="false">Pfad</string>
+    <string name="stash_sort_perceptual_similarity_label" formatted="false">Optische Ähnlichkeit</string>
+    <string name="stash_sort_random_label" formatted="false">Zufällig</string>
+    <string name="stash_sort_rating_label" formatted="false">Bewertung</string>
+    <string name="stash_sort_resolution_label" formatted="false">Auflösung</string>
+    <string name="stash_sort_studio_label" formatted="false">Studio</string>
+    <string name="stash_sort_tag_count_label" formatted="false">Anzahl Tags</string>
+    <string name="stash_sort_performer_age_label" formatted="false">Alter Performer</string>
+    <string name="gallery_sort_date_label" formatted="false">Datum</string>
+    <string name="gallery_sort_images_count_label" formatted="false">Anzahl Bilder</string>
+    <string name="gallery_sort_created_at_label" formatted="false">Erstellt am</string>
+    <string name="gallery_sort_updated_at_label" formatted="false">Geändert am</string>
+    <string name="gallery_display_mode_wall_label" formatted="false">Wand</string>
+    <string name="gallery_image_unfiled_folder_label" formatted="false">Ohne Ordner</string>
+    <string name="gallery_toolbar_content_description" formatted="false">Werkzeugleiste für Galerien</string>
+    <string name="gallery_toolbar_operations_content_description">Galerie-Aktionen, %1$d sichtbar</string>
+    <string name="gallery_operations_open_first_action" formatted="false">Erste Galerie öffnen</string>
+    <string name="gallery_operations_open_random_action" formatted="false">Zufällige Galerie öffnen</string>
+    <string name="gallery_selection_open_action" formatted="false">Auswahl öffnen</string>
+    <string name="gallery_selection_random_action" formatted="false">Zufällig aus der Auswahl</string>
+    <string name="scene_filter_o_count_label" formatted="false">O-Zähler</string>
+    <string name="scene_filter_o_count_chip">O-Zähler %1$s %2$d</string>
+    <string name="scene_filter_o_count_placeholder" formatted="false">Beispiel: 0</string>
+    <string name="scene_filter_o_count_clear" formatted="false">O-Zähler zurücksetzen</string>
+    <string name="player_stash_tag_action_label" formatted="false">Stash Tag</string>
+    <string name="player_stash_tag_action_content_description" formatted="false">Sprite-Atlas analysieren und Tags vorschlagen</string>
+    <string name="player_stash_tag_loading_message" formatted="false">Sprite-Atlas wird analysiert…</string>
+    <string name="player_stash_tag_error_title" formatted="false">Stash Tag fehlgeschlagen</string>
+    <string name="player_stash_tag_generic_error" formatted="false">Tags konnten nicht analysiert werden.</string>
+    <string name="player_stash_tag_missing_resources_title" formatted="false">Für Stash Tag fehlen Dateien</string>
+    <string name="player_stash_tag_missing_resources_message" formatted="false">Für diese Szene fehlen erzeugte Sprite-, Vorschau- oder VTT-Dateien, oder sie sind veraltet. Erzeuge sie in Stash neu (Sprite/Vorschauen/VTT) und versuch Stash Tag dann noch einmal.</string>
+    <string name="player_stash_tag_generate_resources_button" formatted="false">Dateien erzeugen und erneut versuchen</string>
+    <string name="player_stash_tag_generating_resources_message" formatted="false">Sprite-/Vorschau-/VTT-Dateien für diese Szene werden in Stash erzeugt. Das kann etwas dauern…</string>
+    <string name="player_stash_tag_generate_resources_failed_message">Erzeugen oder erneuter Versuch fehlgeschlagen: %1$s</string>
+    <string name="player_stash_tag_review_message" formatted="false">Prüfe die Ergebnisse der Sprite-Analyse und passe die Schwelle an.</string>
+    <string name="player_stash_tag_threshold_label">Schwelle %1$d%%</string>
+    <string name="player_stash_tag_no_predictions" formatted="false">Es wurden keine Tags erkannt.</string>
+    <string name="player_stash_tag_none_at_threshold" formatted="false">Kein Tag erreicht die aktuelle Schwelle.</string>
+    <string name="player_stash_tag_ok_button" formatted="false">OK</string>
+    <string name="player_stash_tag_dismiss_button" formatted="false">Schließen</string>
+    <string name="player_stash_tag_remove_candidate_button" formatted="false">Entfernen</string>
+    <string name="player_stash_tag_candidate_label">%1$s %2$d%%</string>
+    <string name="player_stash_tag_apply_button" formatted="false">Ausgewählte Tags übernehmen</string>
+    <string name="player_stash_tag_applying_button" formatted="false">Wird übernommen…</string>
+    <string name="player_stash_tag_already_applied" formatted="false">Tags sind schon gesetzt</string>
+    <string name="player_stash_tag_applied_count">%1$d Tag(s) übernommen</string>
+    <string name="settings_server_job_queue_title">Job-Warteschlange</string>
+    <string name="settings_server_job_queue_empty">Keine wartenden oder laufenden Jobs.</string>
+    <string name="settings_server_job_queue_failed">Die Job-Warteschlange konnte nicht geladen werden.</string>
+    <string name="settings_server_job_status_ready">Wartet</string>
+    <string name="settings_server_job_status_running">Läuft</string>
+    <string name="settings_server_job_status_stopping">Wird gestoppt</string>
+    <string name="settings_server_job_status_finished">Fertig</string>
+    <string name="settings_server_job_status_failed">Fehlgeschlagen</string>
+    <string name="settings_server_job_status_cancelled">Abgebrochen</string>
+    <string name="settings_server_job_status_unknown">Unbekannt</string>
+    <string name="settings_server_job_progress">%1$d%%</string>
+    <string name="settings_playback_orientation_landscape_label">Querformat sperren</string>
+    <string name="settings_playback_orientation_landscape_description">Vollbild immer im Querformat, egal wie der Drehsensor steht.</string>
+    <string name="player_orientation_toggle_landscape_content_description">Vollbild im Querformat sperren</string>
+    <string name="player_orientation_hud_landscape">Vollbild im Querformat gesperrt</string>
+    <string name="explore_show_controls">Suche und Filter zeigen</string>
+    <string name="explore_hide_controls">Suche und Filter ausblenden</string>
+</resources>

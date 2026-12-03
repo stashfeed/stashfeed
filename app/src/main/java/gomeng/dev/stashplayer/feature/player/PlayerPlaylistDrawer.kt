@@ -94,7 +94,7 @@ import gomeng.dev.stashplayer.core.ui.designsystem.StashSpacing
 import gomeng.dev.stashplayer.core.ui.designsystem.StashSurfaceRole
 import gomeng.dev.stashplayer.core.ui.designsystem.stashSurfaceTreatment
 import gomeng.dev.stashplayer.core.ui.designsystem.toStashSurfaceThemeColor
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 

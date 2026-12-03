@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.core.local
 
+import kotlinx.coroutines.flow.first
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -430,6 +431,56 @@ class StashLocalLibraryRepository(context: Context) {
         } else {
             dao.deleteFavoriteScene(scene.id)
         }
+        // Then in Stash (the favorites group). Offline or failing: remembered and sent with the next sync.
+        val sent = runCatching {
+            val (client, key) = stashClient() ?: error("no server")
+            gomeng.dev.stashplayer.core.network.StashFavorites.set(client, key, listOf(scene.id), isFavorite)
+        }.isSuccess
+        if (!sent) favoritePending(scene.id, isFavorite)
+    }
+
+    /**
+     * Makes the local favorites match the Stash group. The first sync on a server moves the favorites kept only on
+     * this phone into Stash; after that Stash wins (removing one in the Stash web UI removes it here too).
+     */
+    suspend fun syncFavoritesWithStash() {
+        val (client, key) = stashClient() ?: return
+        val prefs = favoritePrefs
+        val pendingAdd = prefs.getStringSet("add", emptySet()).orEmpty()
+        val pendingRemove = prefs.getStringSet("remove", emptySet()).orEmpty()
+        runCatching {
+            val favorites = gomeng.dev.stashplayer.core.network.StashFavorites
+            favorites.set(client, key, pendingAdd.toList(), favorite = true)
+            favorites.set(client, key, pendingRemove.toList(), favorite = false)
+            prefs.edit().remove("add").remove("remove").apply()
+            val migratedKey = "migrated:$key"
+            if (!prefs.getBoolean(migratedKey, false)) {
+                val localOnly = dao.observeFavoriteSceneIds().first()
+                favorites.set(client, key, localOnly, favorite = true)
+                prefs.edit().putBoolean(migratedKey, true).apply()
+            }
+            val remote = favorites.scenes(client, key)
+            val remoteIds = remote.map { it.id }.toSet()
+            val now = System.currentTimeMillis()
+            remote.forEach { dao.upsertFavoriteScene(it.toFavoriteEntity(now)) }
+            val stale = dao.observeFavoriteSceneIds().first().filter { it !in remoteIds }
+            if (stale.isNotEmpty()) dao.deleteFavoriteScenes(stale)
+        }
+    }
+
+    private val favoritePrefs get() = appContext.getSharedPreferences("stash_favorites", android.content.Context.MODE_PRIVATE)
+
+    private fun favoritePending(sceneId: String, favorite: Boolean) {
+        val prefs = favoritePrefs
+        val add = prefs.getStringSet("add", emptySet()).orEmpty().toMutableSet()
+        val remove = prefs.getStringSet("remove", emptySet()).orEmpty().toMutableSet()
+        if (favorite) { add += sceneId; remove -= sceneId } else { remove += sceneId; add -= sceneId }
+        prefs.edit().putStringSet("add", add).putStringSet("remove", remove).apply()
+    }
+
+    private suspend fun stashClient(): Pair<gomeng.dev.stashplayer.core.network.StashGraphQlClient, String>? {
+        val profile = gomeng.dev.stashplayer.core.network.StashSettingsRepository(appContext).serverProfile.first() ?: return null
+        return gomeng.dev.stashplayer.core.network.StashGraphQlClient(profile) to profile.baseUrl
     }
 
     suspend fun setWatchLater(scene: SceneCardModel, isInWatchLater: Boolean, nowMillis: Long = System.currentTimeMillis()) {

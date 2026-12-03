@@ -13,7 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
 
 /** A video's thumbnail in 16:9, or a film icon until there is one. [model] is a URL or a Coil request. */

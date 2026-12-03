@@ -3,7 +3,7 @@ package gomeng.dev.stashplayer.core.ui.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import coil.request.ImageRequest
+import coil3.request.ImageRequest
 import gomeng.dev.stashplayer.core.network.StashServerProfile
 import gomeng.dev.stashplayer.core.network.buildStashThumbnailRequestSpec
 
@@ -23,11 +23,7 @@ fun rememberStashThumbnailModel(
             } else {
                 ImageRequest.Builder(context)
                     .data(spec.url)
-                    .apply {
-                        spec.requestHeaders.forEach { (name, value) ->
-                            setHeader(name, value)
-                        }
-                    }
+                    .stashHeaders(spec.requestHeaders)
                     .build()
             }
         }

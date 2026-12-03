@@ -591,6 +591,7 @@ object LanguageSettingCopy {
         LanguageOption(StashAppLanguage.SYSTEM, labelFor(StashAppLanguage.SYSTEM), descriptionFor(StashAppLanguage.SYSTEM)),
         LanguageOption(StashAppLanguage.KOREAN, labelFor(StashAppLanguage.KOREAN), descriptionFor(StashAppLanguage.KOREAN)),
         LanguageOption(StashAppLanguage.ENGLISH, labelFor(StashAppLanguage.ENGLISH), descriptionFor(StashAppLanguage.ENGLISH)),
+        LanguageOption(StashAppLanguage.GERMAN, labelFor(StashAppLanguage.GERMAN), descriptionFor(StashAppLanguage.GERMAN)),
         LanguageOption(
             StashAppLanguage.CHINESE_SIMPLIFIED,
             labelFor(StashAppLanguage.CHINESE_SIMPLIFIED),
@@ -608,6 +609,7 @@ object LanguageSettingCopy {
         StashAppLanguage.SYSTEM -> R.string.settings_language_system_label
         StashAppLanguage.KOREAN -> R.string.settings_language_korean_label
         StashAppLanguage.ENGLISH -> R.string.settings_language_english_label
+        StashAppLanguage.GERMAN -> R.string.settings_language_german_label
         StashAppLanguage.CHINESE_SIMPLIFIED -> R.string.settings_language_chinese_simplified_label
         StashAppLanguage.CHINESE_TRADITIONAL -> R.string.settings_language_chinese_traditional_label
     }
@@ -617,6 +619,7 @@ object LanguageSettingCopy {
         StashAppLanguage.SYSTEM -> R.string.settings_language_system_description
         StashAppLanguage.KOREAN -> R.string.settings_language_korean_description
         StashAppLanguage.ENGLISH -> R.string.settings_language_english_description
+        StashAppLanguage.GERMAN -> R.string.settings_language_german_description
         StashAppLanguage.CHINESE_SIMPLIFIED -> R.string.settings_language_chinese_simplified_description
         StashAppLanguage.CHINESE_TRADITIONAL -> R.string.settings_language_chinese_traditional_description
     }
