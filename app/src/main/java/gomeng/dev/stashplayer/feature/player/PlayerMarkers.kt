@@ -57,10 +57,11 @@ val LocalPlayerMarkers = compositionLocalOf { PlayerMarkersState() }
 
 @Composable
 fun rememberSceneMarkers(sceneId: String, profile: StashServerProfile?): List<StashSceneMarker> {
+    val repository = gomeng.dev.stashplayer.core.data.rememberStashRepository()
     var markers by remember(sceneId) { mutableStateOf<List<StashSceneMarker>>(emptyList()) }
     LaunchedEffect(sceneId, profile) {
         val active = profile ?: return@LaunchedEffect
-        markers = runCatching { StashGraphQlClient(active).sceneMarkers(sceneId) }.getOrDefault(emptyList())
+        markers = runCatching { repository.sceneMarkers(active, sceneId) }.getOrDefault(emptyList())
     }
     return markers
 }

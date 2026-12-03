@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.library
 
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.width
@@ -75,13 +76,11 @@ fun LibraryRoute(
     onOpenDownloads: () -> Unit = {},
     onOpenScene: (sceneId: String, scenes: List<SceneCardModel>) -> Unit = { _, _ -> },
 ) {
-    val context = LocalContext.current
-    val repository = remember(context) { StashLocalLibraryRepository(context) }
-    val settingsRepository = remember(context) { StashSettingsRepository(context) }
-    val profile by settingsRepository.serverProfile.collectAsState(initial = null)
-    val queueScenes by repository.queueScenes.collectAsState(initial = emptyList())
-    val favoriteScenes by repository.favoriteScenes.collectAsState(initial = emptyList())
-    val historyScenes by repository.playbackHistoryScenes.collectAsState(initial = emptyList())
+    val viewModel: LibraryViewModel = hiltViewModel()
+    val profile by viewModel.profile.collectAsState()
+    val queueScenes by viewModel.queueScenes.collectAsState()
+    val favoriteScenes by viewModel.favoriteScenes.collectAsState()
+    val historyScenes by viewModel.historyScenes.collectAsState()
     val horizontalPadding = if (isFoldLikeLayout) StashSpacing.ScreenHorizontalExpanded else StashSpacing.ScreenHorizontalCompact
 
     Column(modifier = Modifier.fillMaxSize()) {

@@ -131,7 +131,7 @@ import gomeng.dev.stashplayer.core.network.defaultPerformerReviewUrl
 import gomeng.dev.stashplayer.core.ui.designsystem.rememberStashHaptics
 import kotlinx.coroutines.launch
 
-private enum class ReviewTab { Open, History, Calibration, Index }
+enum class ReviewTab { Open, History, Calibration, Index }
 
 /**
  * The performer review in the app: the same queue as the web page of the review service
@@ -145,8 +145,9 @@ fun PerformerReviewRoute(
     onOpenPerformer: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
-    val reviewSettings = remember(context) { PerformerReviewSettings(context) }
-    val stashSettings = remember(context) { StashSettingsRepository(context) }
+    val viewModel: PerformerReviewViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+    val reviewSettings = viewModel.reviewSettings
+    val stashSettings = viewModel.stashSettings
     val profile by stashSettings.serverProfile.collectAsState(initial = null)
     val savedUrl by reviewSettings.url.collectAsState(initial = null)
     val savedToken by reviewSettings.token.collectAsState(initial = null)
@@ -159,20 +160,20 @@ fun PerformerReviewRoute(
         url?.let { PerformerReviewClient(it, token) }
     }
 
-    var tab by rememberSaveable { mutableStateOf(ReviewTab.Open) }
-    var reload by remember { mutableIntStateOf(0) }
-    var magnetReload by remember { mutableIntStateOf(0) }
-    var summary by remember { mutableStateOf<ReviewSummary?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var needsKey by remember { mutableStateOf(false) }
-    var openGroup by remember { mutableStateOf<ReviewGroup?>(null) }
+    var tab by viewModel::tab
+    var reload by viewModel::reload
+    var magnetReload by viewModel::magnetReload
+    var summary by viewModel::summary
+    var error by viewModel::error
+    var needsKey by viewModel::needsKey
+    var openGroup by viewModel::openGroup
     // Performers finished in this session: drives the progress bar while working through the queue.
-    var doneInSession by remember { mutableIntStateOf(0) }
+    var doneInSession by viewModel::doneInSession
     val advanceToNext: () -> Unit = {
         doneInSession += 1
         openGroup = nextReviewGroup(summary?.groups.orEmpty(), openGroup?.key)
     }
-    var openMagnet by remember { mutableStateOf<ReviewMagnet?>(null) }
+    var openMagnet by viewModel::openMagnet
 
     LaunchedEffect(client, reload) {
         val active = client ?: return@LaunchedEffect

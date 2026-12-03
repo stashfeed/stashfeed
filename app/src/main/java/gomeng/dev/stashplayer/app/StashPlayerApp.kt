@@ -49,6 +49,7 @@ import gomeng.dev.stashplayer.core.ui.theme.StashUiStyle
 import gomeng.dev.stashplayer.core.ui.theme.resolveStashDarkTheme
 import gomeng.dev.stashplayer.feature.security.BiometricAppLockGate
 
+@dagger.hilt.android.HiltAndroidApp
 class StashPlayerApp : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()

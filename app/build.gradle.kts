@@ -6,6 +6,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
+    id("com.google.dagger.hilt.android")
+    id("io.github.takahirom.roborazzi")
 }
 
 // Release signing secrets live outside the repo: ~/.stashfeed/keystore.properties (or the file named by
@@ -57,6 +59,10 @@ if (releaseSigningKeystoreBase64 != null) {
 }
 
 android {
+    testOptions {
+        // Robolectric screenshot tests need the app's resources (strings, themes).
+        unitTests.isIncludeAndroidResources = true
+    }
     namespace = "gomeng.dev.stashplayer"
     compileSdk = 36
 
@@ -64,8 +70,8 @@ android {
         applicationId = "app.stashfeed"
         minSdk = 29
         targetSdk = 35
-        versionCode = 12
-        versionName = "1.6.0"
+        versionCode = 13
+        versionName = "1.7.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -165,6 +171,9 @@ dependencies {
     implementation("androidx.room:room-runtime:2.8.4")
     implementation("androidx.room:room-ktx:2.8.4")
     ksp("androidx.room:room-compiler:2.8.4")
+    implementation("com.google.dagger:hilt-android:2.57.1")
+    ksp("com.google.dagger:hilt-compiler:2.57.1")
+    implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
 
     implementation("androidx.datastore:datastore-preferences:1.1.7")
 
@@ -175,6 +184,13 @@ dependencies {
     implementation("com.squareup.moshi:moshi-kotlin:1.15.1")
 
     testImplementation("junit:junit:4.13.2")
+    // Screenshot tests (Robolectric renders Compose on the JVM, Roborazzi compares the images).
+    testImplementation("org.robolectric:robolectric:4.16")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.43.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.43.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-junit-rule:1.43.0")
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("org.json:json:20240303")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")

@@ -108,10 +108,12 @@ internal fun WatchPagePerformersRow(
     onIdentify: () -> Unit,
 ) {
     var performers by remember(sceneId) { mutableStateOf<List<ItemPerformer>?>(null) }
+    val repository = gomeng.dev.stashplayer.core.data.rememberStashRepository()
     LaunchedEffect(sceneId, profile, reloadKey) {
         val activeProfile = profile ?: return@LaunchedEffect
+        if (reloadKey > 0) repository.invalidatePerformers(activeProfile, EditableKind.Scene, sceneId)
         performers = runCatching {
-            StashItemEditing(StashGraphQlClient(activeProfile)).performers(EditableKind.Scene, sceneId)
+            repository.performersOf(activeProfile, EditableKind.Scene, sceneId)
         }.getOrNull() ?: performers
     }
     val list = performers.orEmpty()

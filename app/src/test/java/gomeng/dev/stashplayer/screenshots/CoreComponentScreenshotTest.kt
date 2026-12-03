@@ -1,0 +1,100 @@
+package gomeng.dev.stashplayer.screenshots
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
+import com.github.takahirom.roborazzi.captureRoboImage
+import gomeng.dev.stashplayer.core.network.StashSceneMarker
+import gomeng.dev.stashplayer.core.player.PlayerExpandedStashAction
+import gomeng.dev.stashplayer.core.player.PlayerExpandedStashActionRowItem
+import gomeng.dev.stashplayer.core.player.PlayerExpandedStashActionVisualState
+import gomeng.dev.stashplayer.feature.player.PlayerMarkersState
+import gomeng.dev.stashplayer.feature.player.PlayerMarkersStrip
+import gomeng.dev.stashplayer.feature.player.WatchPageActionBar
+import gomeng.dev.stashplayer.feature.shorts.ForYouActionRail
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Reference pictures of core building blocks. `./gradlew :app:recordRoborazziDebug` stores them under
+ * app/src/test/screenshots; `verifyRoborazziDebug` fails when a change alters how they look.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w400dp-h800dp-xxhdpi")
+class CoreComponentScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private fun shot(name: String, content: @Composable () -> Unit) {
+        compose.setContent {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFB26BFF))) {
+                Box(Modifier.background(Color(0xFF0B0B0F)).padding(16.dp)) { content() }
+            }
+        }
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
+    }
+
+    private fun item(action: PlayerExpandedStashAction, active: Boolean = false) = PlayerExpandedStashActionRowItem(
+        action = action,
+        label = action.name,
+        contentDescription = action.name,
+        visualState = if (active) PlayerExpandedStashActionVisualState.Active else PlayerExpandedStashActionVisualState.Inactive,
+    )
+
+    @Test
+    fun watchPageActionBar() = shot("watch_page_action_bar") {
+        Box(Modifier.width(380.dp)) {
+            WatchPageActionBar(
+                primary = listOf(item(PlayerExpandedStashAction.Favorite, active = true), item(PlayerExpandedStashAction.Queue)),
+                onAction = {},
+                onMore = {},
+            )
+        }
+    }
+
+    @Test
+    fun forYouActionRail() = shot("for_you_action_rail") {
+        ForYouActionRail(
+            liked = true,
+            oCounter = 3,
+            rating100 = 80,
+            onLike = {},
+            onIncrementO = {},
+            onDecrementO = {},
+            onRate = {},
+            onOpenFull = {},
+            onMore = {},
+        )
+    }
+
+    @Test
+    fun markersStrip() = shot("player_markers_strip") {
+        Box(Modifier.width(380.dp)) {
+            PlayerMarkersStrip(
+                state = PlayerMarkersState(
+                    markers = listOf(
+                        StashSceneMarker("1", "Intro", 0.0, null, null),
+                        StashSceneMarker("2", "Scene two", 95.0, null, null),
+                        StashSceneMarker("3", "Finale", 1200.0, null, null),
+                    ),
+                    positionMs = 100_000L,
+                ),
+                onDark = true,
+            )
+        }
+    }
+}

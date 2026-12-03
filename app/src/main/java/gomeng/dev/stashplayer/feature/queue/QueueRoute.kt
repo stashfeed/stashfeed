@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.queue
 
+import androidx.hilt.navigation.compose.hiltViewModel
 import gomeng.dev.stashplayer.core.ui.designsystem.StashSpacing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -64,14 +65,13 @@ fun QueueRoute(
     onOpenExplore: () -> Unit,
     onNavigateBack: (() -> Unit)? = null,
 ) {
-    val context = LocalContext.current
-    val repository = remember(context) { StashLocalLibraryRepository(context) }
-    val settingsRepository = remember(context) { StashSettingsRepository(context) }
-    val queueScenes by repository.queueScenes.collectAsState(initial = emptyList())
+    val viewModel: gomeng.dev.stashplayer.feature.library.LibraryViewModel = hiltViewModel()
+    val repository = viewModel.repository
+    val queueScenes by viewModel.queueScenes.collectAsState()
     val watchLaterScenes by repository.watchLaterScenes.collectAsState(initial = emptyList())
-    val favoriteScenes by repository.favoriteScenes.collectAsState(initial = emptyList())
-    val playbackHistoryScenes by repository.playbackHistoryScenes.collectAsState(initial = emptyList())
-    val serverProfile by settingsRepository.serverProfile.collectAsState(initial = null)
+    val favoriteScenes by viewModel.favoriteScenes.collectAsState()
+    val playbackHistoryScenes by viewModel.historyScenes.collectAsState()
+    val serverProfile by viewModel.profile.collectAsState()
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val queueListState = rememberLazyListState()

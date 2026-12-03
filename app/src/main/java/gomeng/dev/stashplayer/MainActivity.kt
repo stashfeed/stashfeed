@@ -9,6 +9,7 @@ import androidx.fragment.app.FragmentActivity
 import gomeng.dev.stashplayer.app.StashPlayerAppRoot
 import gomeng.dev.stashplayer.core.player.StashPictureInPictureController
 
+@dagger.hilt.android.AndroidEntryPoint
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen().setKeepOnScreenCondition { !StashLaunchState.ready }

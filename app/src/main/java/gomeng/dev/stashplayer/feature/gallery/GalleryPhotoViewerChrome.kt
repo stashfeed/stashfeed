@@ -125,10 +125,14 @@ internal fun PhotoViewerBottomBar(
     rating: @Composable () -> Unit,
 ) {
     var performers by remember(imageId) { mutableStateOf<List<ItemPerformer>>(emptyList()) }
+    val repository = gomeng.dev.stashplayer.core.data.rememberStashRepository()
     LaunchedEffect(imageId, profile, performersReloadKey) {
         val activeProfile = profile ?: return@LaunchedEffect
         val id = imageId ?: return@LaunchedEffect
-        runCatching { StashItemEditing(StashGraphQlClient(activeProfile)).performers(EditableKind.Image, id) }
+        runCatching {
+            if (performersReloadKey > 0) repository.invalidatePerformers(activeProfile, EditableKind.Image, id)
+            repository.performersOf(activeProfile, EditableKind.Image, id)
+        }
             .onSuccess { performers = it }
     }
     Column(
