@@ -710,7 +710,7 @@ private fun PerformerHeader(
                             icon = { Icon(Icons.Filled.Favorite, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary) },
                         )
                     } else {
-                        StashPrimaryButton(
+                        StashSecondaryButton(
                             text = stashString(R.string.performer_follow),
                             onClick = onToggleFollow,
                             enabled = !isUpdatingFollow,

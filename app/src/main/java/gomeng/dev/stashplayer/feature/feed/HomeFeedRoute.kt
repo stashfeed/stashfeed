@@ -1,5 +1,14 @@
 package gomeng.dev.stashplayer.feature.feed
 
+import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
+import gomeng.dev.stashplayer.core.ui.designsystem.stashPressable
+import androidx.compose.foundation.layout.offset
 import gomeng.dev.stashplayer.core.ui.designsystem.StashHaptic
 import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
 import gomeng.dev.stashplayer.feature.edit.QuickIdentifySheet
@@ -264,6 +273,34 @@ fun HomeFeedRoute(
         )
     }
 
+    // Remember the post on screen, and come back to it after leaving Home or reloading the feed.
+    val readyForPosition = viewModel.state as? HomeFeedState.Ready
+    val gridKeys = remember(readyForPosition, activeSettings.hideSeen, activeSettings.hiddenKinds, viewModel.seenSnapshot, viewModel.showSeenPosts) {
+        readyForPosition?.feed?.let { feed ->
+            buildList {
+                add("header")
+                if (feed.stories.isNotEmpty()) add("stories")
+                if (HomeFeedKind.Unidentified in activeSettings.hiddenKinds && feed.unidentifiedSceneCount > 0) add("unidentified")
+                if (feed.items.isEmpty()) add("empty")
+                val sections = if (activeSettings.hideSeen) feed.splitBySeen(viewModel.seenSnapshot) else null
+                addAll((sections?.unseen ?: feed.items).map { it.key })
+                if (sections != null && sections.seen.isNotEmpty()) {
+                    add("caught_up")
+                    if (viewModel.showSeenPosts) addAll(sections.seen.map { it.key })
+                }
+            }
+        }.orEmpty()
+    }
+    LaunchedEffect(gridKeys) {
+        val anchor = viewModel.anchorKey ?: return@LaunchedEffect
+        if (gridKeys.isEmpty() || gridState.firstVisibleItemIndex != 0) return@LaunchedEffect
+        val index = gridKeys.indexOf(anchor)
+        if (index > 0) gridState.scrollToItem(index)
+    }
+    LaunchedEffect(gridState) {
+        snapshotFlow { gridState.layoutInfo.visibleItemsInfo.firstOrNull { it.offset.y + it.size.height / 2 >= 0 }?.key }
+            .collect { key -> if (key is String && viewModel.state is HomeFeedState.Ready) viewModel.anchorKey = key }
+    }
     Box(modifier = Modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(if (isFoldLikeLayout) 2 else 1),
@@ -366,6 +403,45 @@ fun HomeFeedRoute(
             }
         }
 
+        val fullscreenKey = FeedFullscreenState.openKey
+        val fullscreenFeed = (viewModel.state as? HomeFeedState.Ready)?.feed
+        if (fullscreenKey != null && fullscreenFeed != null) {
+            val sections = if (activeSettings.hideSeen) fullscreenFeed.splitBySeen(viewModel.seenSnapshot) else null
+            val posts = remember(fullscreenFeed, sections, viewModel.showSeenPosts) {
+                (sections?.unseen ?: fullscreenFeed.items) + (if (sections != null && viewModel.showSeenPosts) sections.seen else emptyList())
+            }
+            FeedFullscreen(
+                items = posts,
+                startKey = fullscreenKey,
+                startPhoto = FeedFullscreenState.startPhoto,
+                viewModel = viewModel,
+                profile = profile,
+                video = feedVideo,
+                onOpenScene = { sceneId ->
+                    FeedFullscreenState.openKey = null
+                    onOpenScene(sceneId, viewModel.playableScenes())
+                },
+                onOpenGallery = { galleryId ->
+                    FeedFullscreenState.openKey = null
+                    onOpenGallery(galleryId)
+                },
+                onOpenPerformer = { performerId ->
+                    FeedFullscreenState.openKey = null
+                    onOpenPerformer(performerId)
+                },
+                onRate = { ratingTarget = it },
+                onIdentifyScene = onIdentify?.let { identify -> { sceneId -> identify(IdentifyTarget(EditableKind.Scene, sceneId)) } },
+                onIdentifyGallery = onIdentify?.let { identify -> { galleryId, imageId -> identify(IdentifyTarget(EditableKind.Gallery, galleryId, imageId)) } },
+                onClose = { key ->
+                    FeedFullscreenState.openKey = null
+                    // Back in the list at the post you left full screen on.
+                    val index = gridKeys.indexOf(key)
+                    if (index >= 0) scope.launch { gridState.scrollToItem(index) }
+                },
+            )
+        }
+        DisposableEffect(Unit) { onDispose { FeedFullscreenState.openKey = null } }
+
         val ready = viewModel.state as? HomeFeedState.Ready
         val storyIndex = viewModel.openStoryIndex
         if (ready != null && storyIndex != null && storyIndex in ready.feed.stories.indices) {
@@ -383,6 +459,27 @@ fun HomeFeedRoute(
                     onOpenScene(scene.id, scenes)
                 },
             )
+        }
+        // After scrolling far down, scrolling back up offers a quick way to the top.
+        val showBackToTop = rememberBackToTopVisible(gridState)
+        AnimatedVisibility(
+            visible = showBackToTop,
+            enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { -it },
+            exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { -it },
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp),
+        ) {
+            Row(
+                modifier = Modifier
+                    .stashPressable { scope.launch { gridState.animateScrollToItem(0) } }
+                    .clip(RoundedCornerShape(StashRadius.Pill))
+                    .background(MaterialTheme.colorScheme.primary)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(Icons.Outlined.ArrowUpward, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+                Text(stashString(R.string.home_feed_back_to_top), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary)
+            }
         }
         SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
     }
@@ -425,6 +522,10 @@ private fun LazyGridScope.feedPostItems(
                     onRemoveO = { viewModel.removeO(item.scene.scene.id) },
                     inlineVideo = inlineVideo,
                     onIdentify = onIdentify?.let { identify -> { identify(IdentifyTarget(EditableKind.Scene, item.scene.scene.id)) } },
+                    onOpenFullscreen = {
+                        FeedFullscreenState.startPhoto = 0
+                        FeedFullscreenState.openKey = item.key
+                    },
                 )
                 is HomeFeedItem.GalleryPost -> GalleryPost(
                     post = item,
@@ -433,18 +534,10 @@ private fun LazyGridScope.feedPostItems(
                     tokens = tokens,
                     onNeedImages = { viewModel.ensureGalleryImages(item.gallery.gallery.id) },
                     onNeedMoreImages = { viewModel.loadMoreGalleryImages(item.gallery.gallery.id) },
-                    onOpenPhoto = { index, onClosed ->
-                        val galleryId = item.gallery.gallery.id
-                        onOpenLightbox(
-                            FeedLightboxRequest(
-                                title = item.gallery.gallery.title,
-                                startIndex = index,
-                                totalCount = item.gallery.gallery.imageCount ?: 0,
-                                images = { viewModel.galleryImages[galleryId]?.images.orEmpty() },
-                                onNeedMore = { viewModel.loadMoreGalleryImages(galleryId) },
-                                onClosed = onClosed,
-                            ),
-                        )
+                    onOpenPhoto = { index, _ ->
+                        // Home: photos open in the full-screen feed at this post and photo.
+                        FeedFullscreenState.startPhoto = index
+                        FeedFullscreenState.openKey = item.key
                     },
                     onOpenGallery = { onOpenGallery(item.gallery.gallery.id) },
                     onOpenPerformer = onOpenPerformer,
@@ -633,16 +726,28 @@ private fun PostHeader(
     ) {
         val lead = performers.firstOrNull()
         if (lead != null) {
-            PerformerImage(
-                name = lead.name,
-                imageUrl = lead.imageUrl,
-                serverProfile = serverProfile,
-                shape = CircleShape,
+            // Up to three overlapping avatars; the front one is the lead performer.
+            val stack = performers.take(3)
+            Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .stashClickable { onOpenPerformer(lead.id) },
-            )
+                    .size(width = (36 + (stack.size - 1) * 14).dp, height = 36.dp)
+                    .stashPressable { onOpenPerformer(lead.id) },
+            ) {
+                stack.asReversed().forEachIndexed { reverseIndex, performer ->
+                    val index = stack.lastIndex - reverseIndex
+                    PerformerImage(
+                        name = performer.name,
+                        imageUrl = performer.imageUrl,
+                        serverProfile = serverProfile,
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .offset(x = (index * 14).dp)
+                            .size(36.dp)
+                            .border(2.dp, MaterialTheme.colorScheme.background, CircleShape)
+                            .clip(CircleShape),
+                    )
+                }
+            }
         }
         Column(modifier = Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -763,6 +868,8 @@ internal fun ScenePost(
     inlineVideo: ScenePreviewController? = null,
     /** Set when Stash Sense is installed: finds the performers in this video. */
     onIdentify: (() -> Unit)? = null,
+    /** Home: tapping the video opens the full-screen feed instead of pausing it. */
+    onOpenFullscreen: (() -> Unit)? = null,
 ) {
     val scene = post.scene.scene
     val model = rememberStashThumbnailModel(scene.thumbnailUrl, serverProfile)
@@ -795,7 +902,9 @@ internal fun ScenePost(
                 .fillMaxSize()
                 .onPlaced { mediaAnchor[0] = it }
                 .stashClickable {
-                    if (inlineVideo != null) {
+                    if (onOpenFullscreen != null) {
+                        onOpenFullscreen()
+                    } else if (inlineVideo != null) {
                         // Tapping the video pauses or resumes it (or starts this one); sound is the speaker button,
                         // the full player is Open.
                         haptics.tick()
@@ -812,7 +921,8 @@ internal fun ScenePost(
             if (model != null) {
                 AsyncImage(model = model, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
-            inlineVideo?.let { ScenePreviewSurface(it, scene.id) }
+            // While the full-screen feed is open it owns the video surface.
+            if (FeedFullscreenState.openKey == null) inlineVideo?.let { ScenePreviewSurface(it, scene.id) }
             if (!(playingHere && inlineVideo?.firstFrameShown == true && !inlineVideo.paused)) {
                 Box(
                     modifier = Modifier
@@ -907,7 +1017,7 @@ private fun SceneActionBar(
         )
         onIdentify?.let { identify ->
             ActionChip(
-                label = stashString(R.string.identify_action),
+                label = "",
                 contentDescription = stashString(R.string.identify_title_scene),
                 onClick = identify,
                 icon = { Icon(Icons.Outlined.Face, contentDescription = null, modifier = Modifier.size(18.dp)) },
@@ -958,6 +1068,13 @@ internal fun GalleryPost(
     // Back from full screen, the carousel shows the photo the viewer was closed on.
     val showClosedPhoto: (Int) -> Unit = { index ->
         scope.launch { pagerState.scrollToPage(index.coerceIn(0, (pagerState.pageCount - 1).coerceAtLeast(0))) }
+    }
+    // Back from the full-screen feed: show the photo that was open there (also after swiping to other posts).
+    val fullscreenPhoto = FeedFullscreenState.photoByKey[post.key]
+    LaunchedEffect(fullscreenPhoto, slideCount, FeedFullscreenState.openKey) {
+        if (FeedFullscreenState.openKey == null && fullscreenPhoto != null && fullscreenPhoto < slideCount) {
+            pagerState.scrollToPage(fullscreenPhoto)
+        }
     }
 
     LaunchedEffect(pagerState, loaded.size, images?.hasMore) {
@@ -1010,7 +1127,8 @@ internal fun GalleryPost(
         CarouselDots(count = slideCount, current = pagerState.currentPage)
     }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = tokens.textInset, vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = tokens.textInset, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -1022,7 +1140,7 @@ internal fun GalleryPost(
         )
         onIdentify?.let { identify ->
             ActionChip(
-                label = stashString(R.string.identify_action),
+                label = "",
                 contentDescription = stashString(R.string.identify_title_gallery),
                 onClick = { identify(loaded.getOrNull(pagerState.currentPage)?.id) },
                 icon = { Icon(Icons.Outlined.Face, contentDescription = null, modifier = Modifier.size(18.dp)) },
@@ -1091,3 +1209,42 @@ internal fun relativeAddedLabel(createdAt: String): String {
 
 private fun String.toEpochMillisCompat(): Long? = runCatching { java.time.OffsetDateTime.parse(this).toInstant().toEpochMilli() }.getOrNull()
     ?: runCatching { java.time.Instant.parse(this).toEpochMilli() }.getOrNull()
+
+/**
+ * Shows "Back to top" only after a clear upward scroll (about a screen's worth) far down in the feed,
+ * and hides it again when scrolling down or after a few quiet seconds.
+ */
+@Composable
+private fun rememberBackToTopVisible(state: androidx.compose.foundation.lazy.grid.LazyGridState): Boolean {
+    var visible by remember { mutableStateOf(false) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val threshold = with(density) { 600.dp.toPx() }
+    LaunchedEffect(state) {
+        var upward = 0f
+        var lastIndex = state.firstVisibleItemIndex
+        var lastOffset = state.firstVisibleItemScrollOffset
+        var lastSize = 0
+        snapshotFlow { Triple(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset, state.layoutInfo.visibleItemsInfo.firstOrNull()?.size?.height ?: 0) }
+            .collect { (index, offset, size) ->
+                // Rough distance moved: whole items by their height, plus the change in offset.
+                val moved = (index - lastIndex) * (if (lastSize > 0) lastSize else size) + (offset - lastOffset)
+                upward = if (moved < 0) upward - moved else 0f
+                when {
+                    index <= 6 -> visible = false
+                    moved > 0 -> visible = false
+                    upward >= threshold -> visible = true
+                }
+                lastIndex = index
+                lastOffset = offset
+                lastSize = size
+            }
+    }
+    LaunchedEffect(visible) {
+        if (visible) {
+            delay(2_500L)
+            visible = false
+        }
+    }
+    return visible
+}
+

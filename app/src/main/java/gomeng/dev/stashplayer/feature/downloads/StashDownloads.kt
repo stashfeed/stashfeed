@@ -298,6 +298,8 @@ object StashDownloads {
         runCatching { StashServerAdminClient(graph).plugins().any { it.id == RedditStashAgent.PLUGIN_ID && it.enabled } }.getOrDefault(false)
 
     /** Lets the agent download and import the post, following its job until it ends. */
+    private const val AGENT_MAX_FAILED_CHECKS = 30
+
     private suspend fun runWithRedditAgent(graph: StashGraphQlClient, download: StashDownload, force: Boolean) {
         if (!force) {
             findInLibrary(StashLibraryLinks(graph), download.url)?.let { match ->
@@ -307,6 +309,7 @@ object StashDownloads {
         }
         val agent = RedditStashAgentClient(StashServerAdminClient(graph))
         var job = agent.downloadPost(download.url)
+        var failedChecks = 0
         while (true) {
             val current = job
             change(download.id) {
@@ -318,7 +321,14 @@ object StashDownloads {
             }
             if (current.finished) break
             delay(AGENT_POLL_MS)
-            job = runCatching { agent.downloadStatus(current.id) }.getOrElse { current }
+            job = runCatching { agent.downloadStatus(current.id) }
+                .onSuccess { failedChecks = 0 }
+                .getOrElse { failure ->
+                    // The agent stopped answering: give up after a while instead of polling forever.
+                    failedChecks += 1
+                    if (failedChecks >= AGENT_MAX_FAILED_CHECKS) throw failure
+                    current
+                }
         }
         if (job.status != "success") error(job.error ?: "The Reddit Stash Agent could not download the post")
         val kind = when {

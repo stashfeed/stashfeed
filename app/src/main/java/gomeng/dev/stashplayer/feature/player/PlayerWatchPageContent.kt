@@ -1,5 +1,11 @@
 package gomeng.dev.stashplayer.feature.player
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import gomeng.dev.stashplayer.core.model.StashSceneDeleteOptions
+import gomeng.dev.stashplayer.core.network.StashGraphQlClient
+import gomeng.dev.stashplayer.core.ui.components.StashDeleteKind
+import gomeng.dev.stashplayer.core.ui.components.StashDeleteDialog
 import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
 import androidx.compose.ui.res.pluralStringResource
 import gomeng.dev.stashplayer.feature.edit.QuickIdentifySheet
@@ -131,6 +137,7 @@ fun PlayerWatchPageContent(
     onEdit: () -> Unit,
     onIdentify: () -> Unit,
     onOpenPerformer: (String) -> Unit,
+    onSceneDeleted: () -> Unit = {},
     onPlaySimilarScene: (String) -> Unit,
     onAddSimilarSceneToQueue: (String) -> Unit,
     onRetrySimilarRecommendations: () -> Unit,
@@ -142,6 +149,9 @@ fun PlayerWatchPageContent(
 ) {
     var detailsDialogOpen by remember { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
+    var deleteOpen by remember { mutableStateOf(false) }
+    var deleteError by remember { mutableStateOf<String?>(null) }
+    val deleteScope = rememberCoroutineScope()
     var identifyOpen by remember { mutableStateOf(false) }
     var performersReload by remember { mutableIntStateOf(0) }
     val identifyAvailable = actionItems.any { it.action == PlayerExpandedStashAction.Identify }
@@ -275,7 +285,36 @@ fun PlayerWatchPageContent(
         }
     }
     if (moreOpen) {
-        WatchPageMoreSheet(items = moreActions, onAction = runAction, onDismiss = { moreOpen = false })
+        WatchPageMoreSheet(
+            items = moreActions,
+            onAction = runAction,
+            onDismiss = { moreOpen = false },
+            onDelete = if (serverProfile != null) ({ deleteOpen = true }) else null,
+        )
+    }
+    if (deleteOpen && serverProfile != null) {
+        StashDeleteDialog(
+            kind = StashDeleteKind.Scene,
+            count = 1,
+            onDismiss = { deleteOpen = false },
+            onDelete = { deleteFile ->
+                deleteOpen = false
+                deleteScope.launch {
+                    runCatching {
+                        StashGraphQlClient(serverProfile).deleteScenes(listOf(sceneId), StashSceneDeleteOptions(deleteFile = deleteFile, deleteGenerated = true))
+                    }.onSuccess { result ->
+                        if (sceneId in result.deletedSceneIds) onSceneDeleted() else deleteError = result.failedSceneIds[sceneId] ?: "Delete failed"
+                    }.onFailure { deleteError = it.message }
+                }
+            },
+        )
+    }
+    deleteError?.let { message ->
+        AlertDialog(
+            onDismissRequest = { deleteError = null },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { deleteError = null }) { Text(stashString(R.string.review_cancel)) } },
+        )
     }
     if (identifyOpen && serverProfile != null) {
         QuickIdentifySheet(

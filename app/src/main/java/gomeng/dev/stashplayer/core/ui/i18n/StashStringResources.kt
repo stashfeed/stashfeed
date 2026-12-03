@@ -7,14 +7,20 @@ import java.io.File
 import java.util.Locale
 
 @Volatile
+@android.annotation.SuppressLint("StaticFieldLeak") // only ever an application context, see updateStashStringContext
 private var stashStringContext: Context? = null
 
 private val fallbackStrings: Map<Int, String> by lazy { loadFallbackStrings() }
 
 fun updateStashStringContext(context: Context) {
-    stashStringContext = context.applicationContext.withStashAppLanguage(
-        StashAppLanguage.fromPersistedValue(null),
-    ).takeIf { context === context.applicationContext } ?: context
+    val app = context.applicationContext
+    // Never keep an Activity (or a wrapper around one) in this static field: it would leak after every
+    // rotation. A configuration context of the application keeps the chosen language without that.
+    stashStringContext = if (context === app) {
+        app.withStashAppLanguage(StashAppLanguage.fromPersistedValue(null))
+    } else {
+        app.createConfigurationContext(context.resources.configuration)
+    }
 }
 
 fun stashString(

@@ -1,5 +1,8 @@
 package gomeng.dev.stashplayer.feature.performers
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import gomeng.dev.stashplayer.feature.review.PerformerReviewBanner
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -148,6 +151,29 @@ fun PerformersRoute(
     val state = viewModel.loader.state
     var searchText by remember { mutableStateOf(viewModel.query) }
     val gridState = rememberLazyGridState()
+    val listScope = rememberCoroutineScope()
+    var jumpJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    // Loads further pages until a name with that letter is there, then scrolls to it. Header items come first.
+    fun jumpToLetter(letter: Char) {
+        jumpJob?.cancel()
+        jumpJob = listScope.launch {
+            while (true) {
+                val current = viewModel.loader.state
+                val index = firstIndexAtOrAfter(current.items.map { it.name }, letter)
+                val headerItems = gridState.layoutInfo.totalItemsCount - current.items.size - (if (current.isLoading || current.error != null) 1 else 0)
+                if (index != null) {
+                    gridState.scrollToItem((index + headerItems.coerceAtLeast(0)).coerceAtLeast(0))
+                    return@launch
+                }
+                if (!current.hasMore || current.error != null) {
+                    gridState.scrollToItem((gridState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
+                    return@launch
+                }
+                viewModel.loader.loadNext()
+                snapshotFlow { viewModel.loader.state }.first { !it.isLoading }
+            }
+        }
+    }
     val horizontalPadding = if (isFoldLikeLayout) StashSpacing.ScreenHorizontalExpanded else StashSpacing.ScreenHorizontalCompact
 
     LaunchedEffect(searchText) {
@@ -274,7 +300,9 @@ fun PerformersRoute(
                     )
                 }
             }
-            else -> LazyVerticalGrid(
+            else -> Box(Modifier.fillMaxSize()) {
+                val showAlphabet = viewModel.sort == PerformerListSort.Name && viewModel.query.isBlank() && state.items.size > 30
+                LazyVerticalGrid(
                 columns = if (large) {
                     GridCells.Fixed(if (isFoldLikeLayout) 3 else 2)
                 } else {
@@ -284,7 +312,8 @@ fun PerformersRoute(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = horizontalPadding,
-                    end = horizontalPadding,
+                    // Room for the A–Z strip on the right.
+                    end = horizontalPadding + if (showAlphabet) 16.dp else 0.dp,
                     top = top,
                     bottom = StashSpacing.BottomContentPadding,
                 ),
@@ -294,6 +323,11 @@ fun PerformersRoute(
                 if (viewModel.query.isBlank()) {
                     item(key = "review", span = { GridItemSpan(maxLineSpan) }, contentType = "review") {
                         PerformerReviewBanner(stashBaseUrl = profile?.baseUrl, onOpen = onOpenReview)
+                    }
+                }
+                if (viewModel.query.isBlank()) {
+                    item(key = "recent", span = { GridItemSpan(maxLineSpan) }, contentType = "recent") {
+                        RecentPerformersRow(profile = profile, onOpenPerformer = onOpenPerformer)
                     }
                 }
                 if (state.hasLoadedOnce) {
@@ -320,6 +354,14 @@ fun PerformersRoute(
                             onRetry = viewModel.loader::retry,
                         )
                     }
+                }
+            }
+                // A–Z only makes sense for the name-sorted list without a search.
+                if (showAlphabet) {
+                    PerformerAlphabetRail(
+                        onLetter = { letter -> jumpToLetter(letter) },
+                        modifier = Modifier.align(Alignment.CenterEnd).padding(top = top + 8.dp, bottom = 96.dp),
+                    )
                 }
             }
         }

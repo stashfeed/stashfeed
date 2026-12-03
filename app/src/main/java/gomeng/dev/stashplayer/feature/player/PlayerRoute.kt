@@ -199,10 +199,12 @@ import kotlin.math.roundToInt
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 
-private val RESUME_PROMPT_TIMEOUT_MS = 4_000L
-private val PLAYER_PLAYLIST_TRAILING_ITEM_COUNT = 30
 
-private sealed interface StashTagDialogState {
+
+internal val RESUME_PROMPT_TIMEOUT_MS = 4_000L
+internal val PLAYER_PLAYLIST_TRAILING_ITEM_COUNT = 30
+
+internal sealed interface StashTagDialogState {
     data object Hidden : StashTagDialogState
     data object Loading : StashTagDialogState
     data class Review(
@@ -219,18 +221,18 @@ private sealed interface StashTagDialogState {
     ) : StashTagDialogState
 }
 
-private enum class StashTagResourceGenerationState {
+internal enum class StashTagResourceGenerationState {
     Idle,
     Running,
     Failed,
 }
-private val PLAYER_PRESENTATION_MOTION_DURATION_MS = 240
-private val PLAYER_SIDE_CONTROL_OVERLAY_AUTO_HIDE_MS = 2_000L
-private val PLAYER_SIDE_CONTROL_OVERLAY_FADE_MS = 220
-private const val STASH_TAG_RESOURCE_GENERATION_POLL_INTERVAL_MS = 2_000L
-private const val STASH_TAG_RESOURCE_GENERATION_MAX_POLLS = 90
+internal val PLAYER_PRESENTATION_MOTION_DURATION_MS = 240
+internal val PLAYER_SIDE_CONTROL_OVERLAY_AUTO_HIDE_MS = 2_000L
+internal val PLAYER_SIDE_CONTROL_OVERLAY_FADE_MS = 220
+internal const val STASH_TAG_RESOURCE_GENERATION_POLL_INTERVAL_MS = 2_000L
+internal const val STASH_TAG_RESOURCE_GENERATION_MAX_POLLS = 90
 
-private object PlayerSceneAddPlaySessionGuard {
+internal object PlayerSceneAddPlaySessionGuard {
     private var state = PlayerSceneAddPlaySyncState()
 
     @Synchronized
@@ -413,7 +415,7 @@ fun PlayerRoute(
 }
 
 @Composable
-private fun RealPlayerRoute(
+internal fun RealPlayerRoute(
     sceneId: String,
     stream: StashStream,
     profile: StashServerProfile,
@@ -2268,6 +2270,8 @@ private fun RealPlayerRoute(
             onEdit = { onEditScene(sceneId) },
             onIdentify = { onIdentifyScene(sceneId) },
             onOpenPerformer = onOpenPerformer,
+            // Deleted while watching: close the player, the video is gone.
+            onSceneDeleted = onClosePlayer,
             onPlaySimilarScene = playSimilarScene,
             onAddSimilarSceneToQueue = addSimilarSceneToQueue,
             onRetrySimilarRecommendations = retrySimilarRecommendations,
@@ -2363,332 +2367,3 @@ private fun RealPlayerRoute(
     }
     }
 }
-
-private suspend fun waitForStashTagResourceGeneration(
-    client: StashGraphQlClient,
-    jobId: String,
-): StashJobStatus {
-    repeat(STASH_TAG_RESOURCE_GENERATION_MAX_POLLS) { attempt ->
-        val status = client.findJobStatus(jobId)
-        val action = PlayerWatchPageController.resolveStashTagResourceGenerationTerminalAction(status)
-        if (action != StashTagResourceGenerationTerminalAction.KeepPolling) return status
-        if (attempt < STASH_TAG_RESOURCE_GENERATION_MAX_POLLS - 1) {
-            delay(STASH_TAG_RESOURCE_GENERATION_POLL_INTERVAL_MS)
-        }
-    }
-    error("Stash metadata generation job timed out")
-}
-
-@Composable
-private fun StashTagDialog(
-    state: StashTagDialogState,
-    onDismiss: () -> Unit,
-    onThresholdChange: (Float) -> Unit,
-    onRemovePrediction: (String) -> Unit,
-    onGenerateResourcesAndRetry: () -> Unit,
-    onApply: (List<StashTagPrediction>) -> Unit,
-) {
-    when (state) {
-        StashTagDialogState.Hidden -> Unit
-        StashTagDialogState.Loading -> AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stashString(R.string.player_stash_tag_action_label)) },
-            text = {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CircularProgressIndicator()
-                    Text(stashString(R.string.player_stash_tag_loading_message))
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = onDismiss) { Text(stashString(R.string.player_stash_tag_dismiss_button)) }
-            },
-        )
-        is StashTagDialogState.Error -> {
-            val isMissingResources = state.guidance == StashTagFailureGuidance.MissingGeneratedResources
-            val generationRunning = state.resourceGenerationState == StashTagResourceGenerationState.Running
-            AlertDialog(
-                onDismissRequest = onDismiss,
-                title = {
-                    Text(
-                        stashString(
-                            if (isMissingResources) {
-                                R.string.player_stash_tag_missing_resources_title
-                            } else {
-                                R.string.player_stash_tag_error_title
-                            },
-                        ),
-                    )
-                },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            if (isMissingResources) {
-                                stashString(R.string.player_stash_tag_missing_resources_message)
-                            } else {
-                                state.message.ifBlank { stashString(R.string.player_stash_tag_generic_error) }
-                            },
-                        )
-                        if (generationRunning) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                CircularProgressIndicator()
-                                Text(stashString(R.string.player_stash_tag_generating_resources_message))
-                            }
-                        } else if (state.resourceGenerationState == StashTagResourceGenerationState.Failed) {
-                            Text(
-                                stashString(
-                                    R.string.player_stash_tag_generate_resources_failed_message,
-                                    state.message.ifBlank { stashString(R.string.player_stash_tag_generic_error) },
-                                ),
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                    }
-                },
-                confirmButton = {
-                    if (isMissingResources) {
-                        TextButton(
-                            enabled = !generationRunning,
-                            onClick = onGenerateResourcesAndRetry,
-                        ) { Text(stashString(R.string.player_stash_tag_generate_resources_button)) }
-                    } else {
-                        TextButton(onClick = onDismiss) { Text(stashString(R.string.player_stash_tag_ok_button)) }
-                    }
-                },
-                dismissButton = {
-                    if (isMissingResources) {
-                        TextButton(
-                            enabled = !generationRunning,
-                            onClick = onDismiss,
-                        ) { Text(stashString(R.string.player_stash_tag_dismiss_button)) }
-                    }
-                },
-            )
-        }
-        is StashTagDialogState.Review -> {
-            val selectedPredictions = selectStashTagPredictionsForReview(
-                predictions = state.result.predictions,
-                threshold = state.threshold,
-                excludedTagNames = state.excludedTagNames,
-            )
-            AlertDialog(
-                onDismissRequest = { if (!state.applying) onDismiss() },
-                title = { Text(stashString(R.string.player_stash_tag_action_label)) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(stashString(R.string.player_stash_tag_review_message))
-                        Text(stashString(R.string.player_stash_tag_threshold_label, (state.threshold * 100).roundToInt()))
-                        Slider(
-                            value = state.threshold,
-                            onValueChange = { value ->
-                                onThresholdChange(normalizeStashTagReviewThreshold(value))
-                            },
-                            valueRange = STASH_TAG_MIN_REVIEW_THRESHOLD..STASH_TAG_MAX_REVIEW_THRESHOLD,
-                            steps = 8,
-                            enabled = !state.applying,
-                        )
-                        if (state.result.predictions.isEmpty()) {
-                            Text(stashString(R.string.player_stash_tag_no_predictions))
-                        } else if (selectedPredictions.isEmpty()) {
-                            Text(stashString(R.string.player_stash_tag_none_at_threshold))
-                        } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                selectedPredictions.forEach { prediction ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            text = stashString(
-                                                R.string.player_stash_tag_candidate_label,
-                                                prediction.name,
-                                                (prediction.probability * 100).roundToInt(),
-                                            ),
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        TextButton(
-                                            enabled = !state.applying,
-                                            onClick = { onRemovePrediction(prediction.name) },
-                                        ) {
-                                            Text(stashString(R.string.player_stash_tag_remove_candidate_button))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        state.errorMessage?.takeIf { it.isNotBlank() }?.let { message ->
-                            Text(
-                                text = message,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(
-                        enabled = !state.applying && selectedPredictions.isNotEmpty(),
-                        onClick = { onApply(selectedPredictions) },
-                    ) {
-                        Text(
-                            if (state.applying) {
-                                stashString(R.string.player_stash_tag_applying_button)
-                            } else {
-                                stashString(R.string.player_stash_tag_apply_button)
-                            },
-                        )
-                    }
-                },
-                dismissButton = {
-                    TextButton(enabled = !state.applying, onClick = onDismiss) {
-                        Text(stashString(R.string.settings_server_metadata_scan_cancel_button))
-                    }
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun ResumePlaybackPrompt(
-    resumePositionMs: Long,
-    onResume: () -> Unit,
-    onRestart: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val state = buildResumePlaybackPromptState(
-        resumePositionMs = resumePositionMs,
-        restartLabel = stashString(R.string.auto_kr_0489),
-    )
-    Column(
-        modifier = modifier
-            .padding(24.dp)
-            .widthIn(max = 360.dp)
-            .background(StashColors.ScrimStrong, MaterialTheme.shapes.medium)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.Start,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            text = stashString(R.string.auto_kr_0488),
-            color = Color.White,
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = formatPlayerPosition(resumePositionMs),
-            color = Color.White.copy(alpha = 0.78f),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedButton(onClick = onRestart) {
-                Text(state.restartLabel)
-            }
-            if (state.showResumeButton) {
-                Button(onClick = onResume) {
-                    Text(stashString(R.string.auto_kr_0059))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlayerLoadingMessage(message: String) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            CircularProgressIndicator()
-            Text(message, color = Color.White)
-        }
-    }
-}
-
-@Composable
-private fun PlayerActionMessage(
-    message: String,
-    primaryActionLabel: String,
-    onPrimaryAction: () -> Unit,
-    secondaryActionLabel: String? = null,
-    onSecondaryAction: (() -> Unit)? = null,
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .padding(24.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(message, color = Color.White, style = MaterialTheme.typography.bodyLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onPrimaryAction) {
-                    Text(primaryActionLabel)
-                }
-                if (secondaryActionLabel != null && onSecondaryAction != null) {
-                    OutlinedButton(onClick = onSecondaryAction) {
-                        Text(secondaryActionLabel)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlayerSystemBarsEffect(
-    activity: Activity?,
-    hideSystemBars: Boolean,
-) {
-    DisposableEffect(activity, hideSystemBars) {
-        val window = activity?.window
-        val decorView = window?.decorView
-        val controller = if (window != null && decorView != null) {
-            WindowInsetsControllerCompat(window, decorView)
-        } else {
-            null
-        }
-        controller?.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        if (hideSystemBars) {
-            controller?.hide(WindowInsetsCompat.Type.statusBars())
-        } else {
-            controller?.show(WindowInsetsCompat.Type.statusBars())
-        }
-        onDispose {
-            controller?.show(WindowInsetsCompat.Type.statusBars())
-        }
-    }
-}
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
-
-private fun PlayerPictureInPictureAspectRatio.toAndroidRational(): Rational =
-    Rational(width, height)

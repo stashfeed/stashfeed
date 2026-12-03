@@ -120,6 +120,68 @@ class StashItemEditing(private val client: StashGraphQlClient) {
         }
     }
 
+    /** Sets the same rating (0–100, or none) on several images at once. */
+    suspend fun rateImages(imageIds: List<String>, rating100: Int?) {
+        if (imageIds.isEmpty()) return
+        val bulk = """
+            mutation RateImages(${'$'}input: BulkImageUpdateInput!) { bulkImageUpdate(input: ${'$'}input) { id } }
+        """
+        graphQlData(client.executeRaw(bulk, mapOf("input" to mapOf("ids" to imageIds, "rating100" to (rating100 ?: JSONObject.NULL)))))
+    }
+
+    /**
+     * Deletes a gallery. [withContents]: first every photo that is only in this gallery (with its file), then the
+     * gallery with its folder or zip; photos that are also in other galleries stay. Otherwise only the gallery goes
+     * and its photos stay in the library.
+     */
+    suspend fun deleteGallery(galleryId: String, withContents: Boolean) {
+        if (withContents) {
+            val find = """
+                query GalleryImagesForDelete(${'$'}filter: FindFilterType, ${'$'}imageFilter: ImageFilterType) {
+                  findImages(filter: ${'$'}filter, image_filter: ${'$'}imageFilter) { images { id galleries { id } } }
+                }
+            """
+            val vars = mapOf(
+                "filter" to mapOf("per_page" to -1),
+                "imageFilter" to mapOf("galleries" to mapOf("value" to listOf(galleryId), "modifier" to "INCLUDES")),
+            )
+            val list = graphQlData(client.executeRaw(find, vars)).optJSONObject("findImages")?.optJSONArray("images")
+            val onlyHere = (0 until (list?.length() ?: 0)).mapNotNull { list?.optJSONObject(it) }.filter { image ->
+                val galleries = image.optJSONArray("galleries")
+                galleries == null || (0 until galleries.length()).all { galleries.optJSONObject(it)?.optNullableString("id") == galleryId }
+            }.mapNotNull { it.optNullableString("id") }
+            deleteImages(onlyHere, deleteFile = true)
+        }
+        val destroy = """
+            mutation DeleteGallery(${'$'}input: GalleryDestroyInput!) { galleryDestroy(input: ${'$'}input) }
+        """
+        graphQlData(
+            client.executeRaw(
+                destroy,
+                mapOf("input" to mapOf("ids" to listOf(galleryId), "delete_file" to withContents, "delete_generated" to true)),
+            ),
+        )
+    }
+
+    /** Deletes images in Stash; with [deleteFile] the files on the server go too (completely gone). */
+    suspend fun deleteImages(imageIds: List<String>, deleteFile: Boolean) {
+        if (imageIds.isEmpty()) return
+        val gql = """
+            mutation DeleteImages(${'$'}input: ImagesDestroyInput!) { imagesDestroy(input: ${'$'}input) }
+        """
+        graphQlData(client.executeRaw(gql, mapOf("input" to mapOf("ids" to imageIds, "delete_file" to deleteFile, "delete_generated" to true))))
+    }
+
+    /** Adds a performer to several images (created first if it isn't in the library yet). */
+    suspend fun addPerformerToImages(imageIds: List<String>, performer: EditableRef) {
+        if (imageIds.isEmpty()) return
+        val id = performer.id ?: createPerformer(performer)
+        val bulk = """
+            mutation AddImagePerformer(${'$'}input: BulkImageUpdateInput!) { bulkImageUpdate(input: ${'$'}input) { id } }
+        """
+        graphQlData(client.executeRaw(bulk, mapOf("input" to mapOf("ids" to imageIds, "performer_ids" to mapOf("ids" to listOf(id), "mode" to "ADD")))))
+    }
+
     /** Creates a performer; one found on a stash-box keeps that link and its profile image. */
     private suspend fun createPerformer(ref: EditableRef): String {
         val box = ref.stashBox ?: return create("performerCreate", "PerformerCreateInput", ref.name)

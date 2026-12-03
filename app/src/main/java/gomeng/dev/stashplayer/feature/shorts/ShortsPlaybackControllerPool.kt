@@ -64,7 +64,13 @@ internal class ShortsPlaybackControllerPool(
                 requestHeaders = stream.requestHeaders,
                 preloadPolicy = stashReelPreloadPolicy(),
             )
+            // Videos loop until you swipe, like TikTok; each full run still counts as watched to the end.
+            controller.player.repeatMode = Player.REPEAT_MODE_ONE
             val listener = object : Player.Listener {
+                override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+                    if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) onPlaybackEnded(scene.id)
+                }
+
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     if (playbackState == Player.STATE_ENDED) {
                         onPlaybackEnded(scene.id)

@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.review
 
+import androidx.compose.ui.graphics.graphicsLayer
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
 import gomeng.dev.stashplayer.core.ui.designsystem.StashColors
 import gomeng.dev.stashplayer.core.ui.designsystem.stashPressable
@@ -482,7 +483,9 @@ private fun ReviewQueue(
                 )
             }
         }
-        items(summary.groups, key = { it.key }) { group -> GroupRow(group, client, onClick = { onOpenGroup(group) }) }
+        items(summary.groups, key = { it.key }) { group ->
+            GroupRow(group, client, watch = group.name.lowercase() in summary.alwaysReview, onClick = { onOpenGroup(group) })
+        }
     }
 }
 
@@ -501,7 +504,7 @@ private fun Stat(value: Int, label: String, modifier: Modifier) {
 }
 
 @Composable
-private fun GroupRow(group: ReviewGroup, client: PerformerReviewClient, onClick: () -> Unit) {
+private fun GroupRow(group: ReviewGroup, client: PerformerReviewClient, watch: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .stashPressable(role = Role.Button, onClick = onClick)
@@ -525,8 +528,9 @@ private fun GroupRow(group: ReviewGroup, client: PerformerReviewClient, onClick:
             val range = stringResource(R.string.review_group_range, group.best, group.average)
             val videos = if (group.scenes > 0) " · " + pluralStringResource(R.plurals.review_group_videos, group.scenes, group.scenes) else ""
             Text(range + videos, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (group.isNew || group.conflicts > 0) {
+            if (group.isNew || group.conflicts > 0 || watch) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (watch) Pill(stringResource(R.string.review_check_closely), warn = true)
                     if (group.isNew) Pill(stringResource(R.string.review_new_from, reviewBoxName(group.stashBox?.domain)), accent = true)
                     if (group.conflicts > 0) Pill(pluralStringResource(R.plurals.review_unsure, group.conflicts, group.conflicts), warn = true)
                 }
@@ -1193,7 +1197,7 @@ fun PerformerReviewBanner(stashBaseUrl: String?, onOpen: () -> Unit, modifier: M
     }
 }
 
-/** Performers who are often suggested wrongly, worst first. */
+/** Who is often recognized wrongly, and whose stored faces don't fit her other ones. */
 @Composable
 private fun ReviewIndexTab(client: PerformerReviewClient, reloadKey: Int, onOpen: (ReviewMagnet) -> Unit) {
     var magnets by remember { mutableStateOf<List<ReviewMagnet>?>(null) }
@@ -1225,7 +1229,7 @@ private fun ReviewIndexTab(client: PerformerReviewClient, reloadKey: Int, onOpen
         items(list, key = { it.performerId }) { m ->
             Row(
                 modifier = Modifier
-                    .stashPressable(role = Role.Button) { onOpen(m) }
+                    .stashPressable { onOpen(m) }
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(StashRadius.M))
                     .background(MaterialTheme.colorScheme.surfaceContainer)
@@ -1248,7 +1252,13 @@ private fun ReviewIndexTab(client: PerformerReviewClient, reloadKey: Int, onOpen
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (m.suspects > 0) Pill(pluralStringResource(R.plurals.review_index_suspects, m.suspects, m.suspects), warn = true)
+                    if (m.deviating > 0 || m.suspects > 0 || m.removed > 0) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (m.deviating > 0) Pill(pluralStringResource(R.plurals.review_index_deviating, m.deviating, m.deviating), warn = true)
+                            if (m.suspects > 0) Pill(pluralStringResource(R.plurals.review_index_suspects, m.suspects, m.suspects))
+                            if (m.removed > 0) Pill(stringResource(R.string.review_index_removed_count, m.removed))
+                        }
+                    }
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text("${m.wrongPercent} %", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error)
@@ -1259,7 +1269,10 @@ private fun ReviewIndexTab(client: PerformerReviewClient, reloadKey: Int, onOpen
     }
 }
 
-/** One magnet: the faces wrongly suggested as her, then her stored faces (suspects preselected) to take out of the index. */
+/**
+ * One performer's stored faces. Pick the ones that don't belong: "Not her" also takes her off those
+ * images/videos in Stash, "Only from index" leaves Stash alone (mask, filter, blurry). Both can be restored below.
+ */
 @Composable
 private fun ReviewMagnetScreen(
     client: PerformerReviewClient,
@@ -1277,12 +1290,21 @@ private fun ReviewMagnetScreen(
     var attempt by remember { mutableIntStateOf(0) }
     var selected by remember(magnet.performerId) { mutableStateOf(emptySet<Long>()) }
     var busy by remember { mutableStateOf(false) }
-    var confirm by remember { mutableStateOf(false) }
+    var confirmNotHer by remember { mutableStateOf<Boolean?>(null) }
+    var confirmRestoreAll by remember { mutableStateOf(false) }
     LaunchedEffect(magnet.performerId, attempt, reloadKey) {
         error = null
         runCatching { client.magnet(magnet.performerId) }
-            .onSuccess { d -> detail = d; selected = d.faces.filter { it.suspect }.map { it.faceId }.toSet() }
+            .onSuccess { d -> detail = d; selected = selected.filter { id -> d.faces.any { it.faceId == id } }.toSet() }
             .onFailure { error = it.message }
+    }
+    fun restore(ids: List<Long>) {
+        busy = true
+        scope.launch {
+            runCatching { client.restoreFaces(ids) }
+                .onSuccess { n -> busy = false; attempt += 1; onError(context.getString(R.string.review_index_restored_count, n)) }
+                .onFailure { busy = false; onError(it.message.orEmpty()) }
+        }
     }
     val d = detail
     if (d == null) {
@@ -1297,6 +1319,13 @@ private fun ReviewMagnetScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            item(key = "hint", span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    stringResource(R.string.review_index_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (d.rejectedCrops.isNotEmpty()) {
                 item(key = "wrong", span = { GridItemSpan(maxLineSpan) }) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1314,13 +1343,6 @@ private fun ReviewMagnetScreen(
                     }
                 }
             }
-            item(key = "hint", span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    stringResource(R.string.review_index_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
             items(d.faces, key = { it.faceId }) { face ->
                 IndexFaceTile(
                     face = face,
@@ -1333,6 +1355,42 @@ private fun ReviewMagnetScreen(
                     onOpen = { onOpenFace(face) },
                 )
             }
+            if (d.removed.isNotEmpty()) {
+                item(key = "removed_head", span = { GridItemSpan(maxLineSpan) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
+                        Text(
+                            stringResource(R.string.review_index_removed_title, d.removed.size),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { confirmRestoreAll = true }, enabled = !busy) { Text(stringResource(R.string.review_index_restore_all)) }
+                    }
+                }
+                items(d.removed, key = { "r${it.faceId}" }) { face ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1f)
+                                .clip(RoundedCornerShape(StashRadius.Tile))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                        ) {
+                            AsyncImage(
+                                model = rememberReviewImage(client.facePictureUrl(face), client),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.55f },
+                            )
+                            Row(Modifier.align(Alignment.BottomStart).padding(6.dp)) {
+                                Pill(stringResource(if (face.notHer) R.string.review_index_not_her_short else R.string.review_index_only_index_short), onImage = true)
+                            }
+                        }
+                        TextButton(onClick = { restore(listOf(face.faceId)) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.review_index_restore))
+                        }
+                    }
+                }
+            }
         }
         HorizontalDivider()
         Row(
@@ -1341,41 +1399,70 @@ private fun ReviewMagnetScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                stringResource(R.string.review_index_selected, selected.size, d.faces.size),
+                if (selected.isEmpty()) stringResource(R.string.review_index_tap_to_select)
+                else stringResource(R.string.review_index_selected, selected.size, d.faces.size),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
+            OutlinedButton(
+                onClick = { confirmNotHer = false },
+                enabled = selected.isNotEmpty() && !busy,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.review_index_only_index)) }
             Button(
-                onClick = { confirm = true },
+                onClick = { confirmNotHer = true },
                 enabled = selected.isNotEmpty() && !busy,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
                 modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.review_index_remove)) }
+            ) { Text(stringResource(R.string.review_index_not_her)) }
         }
     }
-    if (confirm) {
+    confirmNotHer?.let { notHer ->
         AlertDialog(
-            onDismissRequest = { confirm = false },
-            title = { Text(stringResource(R.string.review_index_remove)) },
-            text = { Text(pluralStringResource(R.plurals.review_index_remove_confirm, selected.size, selected.size, magnet.name)) },
+            onDismissRequest = { confirmNotHer = null },
+            title = { Text(stringResource(if (notHer) R.string.review_index_not_her else R.string.review_index_only_index)) },
+            text = {
+                Text(
+                    if (notHer) pluralStringResource(R.plurals.review_index_not_her_confirm, selected.size, selected.size, magnet.name)
+                    else pluralStringResource(R.plurals.review_index_only_index_confirm, selected.size, selected.size),
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
-                    confirm = false
+                    confirmNotHer = null
                     val ids = selected.toList()
                     busy = true
                     scope.launch {
-                        runCatching { client.removeFaces(ids) }
-                            .onSuccess { n ->
+                        runCatching { client.removeFaces(ids, notHer) }
+                            .onSuccess { r ->
                                 busy = false
+                                selected = emptySet()
                                 attempt += 1
-                                onRemoved(context.getString(R.string.review_index_removed, n), ids)
+                                onRemoved(
+                                    if (notHer) context.getString(R.string.review_index_removed_not_her, r.removed, r.unassigned)
+                                    else context.getString(R.string.review_index_removed, r.removed),
+                                    ids,
+                                )
                             }
                             .onFailure { busy = false; onError(it.message.orEmpty()) }
                     }
                 }) { Text(stringResource(R.string.review_index_remove), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.review_cancel)) } },
+            dismissButton = { TextButton(onClick = { confirmNotHer = null }) { Text(stringResource(R.string.review_cancel)) } },
+        )
+    }
+    if (confirmRestoreAll) {
+        AlertDialog(
+            onDismissRequest = { confirmRestoreAll = false },
+            title = { Text(stringResource(R.string.review_index_restore_all)) },
+            text = { Text(pluralStringResource(R.plurals.review_index_restore_all_confirm, d.removed.size, d.removed.size, magnet.name)) },
+            confirmButton = {
+                TextButton(onClick = { confirmRestoreAll = false; restore(d.removed.map { it.faceId }) }) {
+                    Text(stringResource(R.string.review_index_restore))
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmRestoreAll = false }) { Text(stringResource(R.string.review_cancel)) } },
         )
     }
 }
@@ -1392,6 +1479,7 @@ private fun IndexFaceTile(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(
             Modifier
+                .stashPressable(role = Role.Checkbox, onClick = onToggle)
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(shape)
@@ -1399,12 +1487,10 @@ private fun IndexFaceTile(
                 .then(
                     when {
                         selected -> Modifier.border(3.dp, MaterialTheme.colorScheme.error, shape)
-                        face.suspect -> Modifier.border(2.dp, Color(0xFFE0A83A), shape)
+                        face.deviates -> Modifier.border(2.dp, Color(0xFFE0A83A), shape)
                         else -> Modifier
-            .stashPressable(role = Role.Checkbox, onClick = onToggle)
                     },
-                )
-                ,
+                ),
         ) {
             AsyncImage(
                 model = rememberReviewImage(client.facePictureUrl(face), client),
@@ -1417,8 +1503,8 @@ private fun IndexFaceTile(
                     Icon(Icons.Outlined.Close, contentDescription = null, tint = Color.White, modifier = Modifier.size(36.dp))
                 }
             }
-            Row(Modifier.align(Alignment.BottomStart).padding(6.dp)) {
-                Pill("${face.bad} / ${face.good}", onImage = true)
+            if (face.bad > 0 || face.good > 0) {
+                Row(Modifier.align(Alignment.BottomStart).padding(6.dp)) { Pill("${face.bad} / ${face.good}", onImage = true) }
             }
             if (face.kind != "folder") {
                 IconButton(onClick = onOpen, modifier = Modifier.align(Alignment.TopEnd)) {
@@ -1431,14 +1517,19 @@ private fun IndexFaceTile(
                 }
             }
         }
+        val tags = buildList {
+            if (face.deviates) add(stringResource(R.string.review_index_deviates))
+            if (face.suspect) add(stringResource(R.string.review_index_attracts))
+            add(indexSourceLabel(face.source))
+        }
         Text(
-            stringResource(R.string.review_index_votes, face.bad, face.good) + " · " + indexSourceLabel(face.source),
+            tags.joinToString(" · "),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (face.deviates) Color(0xFFE0A83A) else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        face.like?.let { Pill(stringResource(R.string.review_index_like, it), warn = true) }
+        face.like?.let { Pill(stringResource(R.string.review_index_like, it)) }
     }
 }
 

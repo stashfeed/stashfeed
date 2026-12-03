@@ -56,8 +56,10 @@ internal fun rememberFeedAutoplay(
 
     // Restarting with the full player's state picks the post in view again once the player is minimised.
     val playerExpanded = LocalStashPlayerExpanded.current
-    LaunchedEffect(controller, gridState, playerExpanded) {
-        if (playerExpanded) return@LaunchedEffect
+    // The full-screen feed drives the video itself while it is open.
+    val fullscreenOpen = FeedFullscreenState.openKey != null
+    LaunchedEffect(controller, gridState, playerExpanded, fullscreenOpen) {
+        if (playerExpanded || fullscreenOpen) return@LaunchedEffect
         snapshotFlow {
             val layout = gridState.layoutInfo
             val viewportStart = layout.viewportStartOffset

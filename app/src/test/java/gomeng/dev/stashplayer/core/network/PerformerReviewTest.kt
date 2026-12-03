@@ -130,4 +130,24 @@ class PerformerReviewTest {
         assertEquals("http://h:6961/api/enroll/Mia/a%20b.jpg", client.facePictureUrl(detail.faces[0]))
         assertEquals("http://h:6961/api/thumb/image/9", client.facePictureUrl(detail.faces[1]))
     }
+
+    @Test
+    fun watchListDeviatingAndRemovedFaces() {
+        val s = parseReviewSummary(JSONObject("""{"counts":{},"groups":[],"always_review":["Octokuro"]}"""))
+        assertEquals(setOf("octokuro"), s.alwaysReview)
+        val m = parseReviewMagnets(JSONArray("""[{"performer_id":"3","name":"A","rejected":1,"approved":9,"faces":20,"suspects":0,"deviating":2,"removed":1}]""")).single()
+        assertEquals(2, m.deviating)
+        assertEquals(1, m.removed)
+        val d = parseReviewMagnetDetail(
+            JSONObject(
+                """{"faces":[{"face_id":5,"source":"review","kind":"image","item_id":"8","crop":"c5.jpg","bad":0,"good":0,"suspect":false,"deviates":true,"own":0.61,"like":null}],
+                   "rejected_crops":[],"removed":[{"face_id":9,"source":"image","kind":"image","item_id":"4","crop":null,"not_her":true,"at":1.0}]}""",
+            ),
+        )
+        assertTrue(d.faces.single().deviates)
+        val client = PerformerReviewClient("http://h:6961", "")
+        assertEquals("http://h:6961/api/crop/c5.jpg", client.facePictureUrl(d.faces.single()))
+        assertTrue(d.removed.single().notHer)
+        assertEquals("http://h:6961/api/thumb/image/4", client.facePictureUrl(d.removed.single()))
+    }
 }

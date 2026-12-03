@@ -1,5 +1,9 @@
 package gomeng.dev.stashplayer.feature.shorts
 
+import gomeng.dev.stashplayer.feature.edit.QuickIdentifySheet
+import gomeng.dev.stashplayer.feature.edit.IdentifyTarget
+import gomeng.dev.stashplayer.core.network.EditableKind
+import gomeng.dev.stashplayer.core.network.StashSenseAvailability
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
 import gomeng.dev.stashplayer.core.ui.designsystem.StashColors
 import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
@@ -193,8 +197,12 @@ fun ShortsRoute(
     val client = remember(activeProfile) { activeProfile?.let(::StashGraphQlClient) }
     val immersive by ForYouImmersive.active.collectAsState()
     val muted by ForYouSound.muted.collectAsState()
+    val senseInstalled by StashSenseAvailability.installed.collectAsState()
+    var identifySceneId by remember { mutableStateOf<String?>(null) }
     DisposableEffect(Unit) { onDispose { ForYouImmersive.set(false) } }
     if (immersive) ForYouImmersiveSystemBars()
+    // Back while everything is hidden first shows the controls again; the next back leaves For You.
+    androidx.activity.compose.BackHandler(enabled = immersive) { ForYouImmersive.set(false) }
     // Chained mode: the first page is a normal random page, every later batch comes from the chain.
     val chainedFeed = forYouState.chainedFeedFor(listOf(activeProfile, videoFilter, config.mode)) {
         val activeClient = client
@@ -262,10 +270,6 @@ fun ShortsRoute(
                                 watchMs = 0L,
                                 progress = 1f,
                             )
-                        }
-                        val nextIndex = currentIndex + 1
-                        if (currentIndex >= 0 && nextIndex < feedState.items.size) {
-                            pagerScrollRequests = nextIndex
                         }
                     }
                 },
@@ -535,6 +539,9 @@ fun ShortsRoute(
                     val stream = if (isActive) pool?.streamFor(item.scene.id) else null
                     val error = if (isActive) pool?.errorFor(item.scene.id) else null
                     ShortsPage(
+                        onIdentify = if (senseInstalled == true) {
+                            { identifySceneId = item.scene.id }
+                        } else null,
                         muted = muted,
                         nextItem = feedState.items.getOrNull(page + 1),
                         immersive = immersive,
@@ -726,6 +733,16 @@ fun ShortsRoute(
             }
         }
     }
+        identifySceneId?.let { sceneId ->
+            activeProfile?.let { p ->
+                QuickIdentifySheet(
+                    target = IdentifyTarget(EditableKind.Scene, sceneId),
+                    profile = p,
+                    onChanged = {},
+                    onDismiss = { identifySceneId = null },
+                )
+            }
+        }
         AnimatedVisibility(
             visible = !immersive,
             enter = fadeIn(tween(180)),
@@ -762,6 +779,7 @@ fun ShortsRoute(
 
 @Composable
 private fun ShortsPage(
+    onIdentify: (() -> Unit)?,
     muted: Boolean,
     nextItem: gomeng.dev.stashplayer.core.model.ShortsFeedItem?,
     immersive: Boolean,
@@ -930,7 +948,7 @@ private fun ShortsPage(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(swipePerformer?.id, isActive) {
+                    .pointerInput(swipePerformer?.id, isActive, activeController) {
                         val performer = swipePerformer ?: return@pointerInput
                         detectHorizontalDragGestures(
                             onDragEnd = {
@@ -1090,6 +1108,7 @@ private fun ShortsPage(
                     onNotInterested = onNotInterested,
                     onDelete = onDelete,
                     onDismiss = { moreOpen = false },
+                    onIdentify = onIdentify,
                 )
             }
         }

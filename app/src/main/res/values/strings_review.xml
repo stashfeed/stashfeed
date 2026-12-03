@@ -120,16 +120,16 @@
         <item quantity="one">%1$d new person with too few hits (shows from %2$d)</item>
         <item quantity="other">%1$d new people with too few hits (show from %2$d)</item>
     </plurals>
-    <string name="review_index_intro">Performers who are often suggested wrongly. Usually a few of their stored faces look like many other people (mask, filter, cosplay, a mislabeled picture).</string>
-    <string name="review_index_empty">Nothing stands out (from 5 rejections).</string>
-    <string name="review_index_counts">%1$d wrong · %2$d right · %3$d faces in the index</string>
+    <string name="review_index_intro">The index holds the comparison photos the scan recognizes faces with. Here you see who is often recognized wrongly and which photos of a person don\'t fit her other ones.</string>
+    <string name="review_index_empty">Nothing stands out.</string>
+    <string name="review_index_counts">%1$d recognized wrongly · %2$d right · %3$d comparison photos</string>
     <plurals name="review_index_suspects">
-        <item quantity="one">%d suspect</item>
-        <item quantity="other">%d suspects</item>
+        <item quantity="one">%d attracts others</item>
+        <item quantity="other">%d attract others</item>
     </plurals>
     <string name="review_index_wrong">wrong</string>
     <string name="review_index_wrongly_as">These faces were wrongly suggested as %1$s:</string>
-    <string name="review_index_hint">Her stored faces. \"wrong / right\" counts how often a face was closest to a rejected or an approved suggestion. Suspects (amber) are preselected (red); tap to change. Removing can be undone.</string>
+    <string name="review_index_hint">Amber = doesn\'t fit her other photos; often it isn\'t her: use \"Not her\" (also takes her off that image/video in Stash). \"wrong / right\" = how often a photo was closest to a rejected or approved suggestion. If it is clearly her, keep it; only for barely visible faces (mask, filter, blur) use \"Only from index\" (Stash stays as it is). Both can be restored below.</string>
     <string name="review_index_selected">%1$d of %2$d selected</string>
     <string name="review_index_remove">Remove from index</string>
     <plurals name="review_index_remove_confirm">
@@ -143,4 +143,82 @@
     <string name="review_index_src_review">Review</string>
     <string name="review_index_src_profile">Profile</string>
     <string name="review_index_src_folder">Folder</string>
+    <string name="home_feed_back_to_top">Back to top</string>
+    <!-- Photo grids: selection. -->
+    <string name="gallery_selection_clear">Cancel selection</string>
+    <string name="gallery_selection_rate">Rate selected photos</string>
+    <string name="gallery_selection_add_performer">Add a performer to the selected photos</string>
+    <string name="gallery_selection_apply">Apply</string>
+    <plurals name="gallery_selection_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="gallery_selection_rate_title">
+        <item quantity="one">Rate %d photo</item>
+        <item quantity="other">Rate %d photos</item>
+    </plurals>
+    <plurals name="gallery_selection_saved">
+        <item quantity="one">%d photo updated</item>
+        <item quantity="other">%d photos updated</item>
+    </plurals>
+    <string name="performers_recently_watched">Recently watched</string>
+    <string name="review_check_closely">check closely</string>
+    <plurals name="review_index_deviating">
+        <item quantity="one">%d deviates</item>
+        <item quantity="other">%d deviate</item>
+    </plurals>
+    <string name="review_index_removed_count">%1$d removed</string>
+    <string name="review_index_removed_title">Removed (%1$d)</string>
+    <string name="review_index_restore">Restore</string>
+    <string name="review_index_restore_all">Restore all</string>
+    <plurals name="review_index_restore_all_confirm">
+        <item quantity="one">Restore %1$d removed photo of %2$s?</item>
+        <item quantity="other">Restore all %1$d removed photos of %2$s?</item>
+    </plurals>
+    <string name="review_index_restored_count">%1$d restored</string>
+    <string name="review_index_not_her">Not her</string>
+    <string name="review_index_only_index">Only from index</string>
+    <string name="review_index_not_her_short">not her</string>
+    <string name="review_index_only_index_short">index only</string>
+    <plurals name="review_index_not_her_confirm">
+        <item quantity="one">%1$d photo isn\'t %2$s? It leaves the index and %2$s is taken off that image/video in Stash.</item>
+        <item quantity="other">%1$d photos aren\'t %2$s? They leave the index and %2$s is taken off those images/videos in Stash.</item>
+    </plurals>
+    <plurals name="review_index_only_index_confirm">
+        <item quantity="one">Take %1$d photo only out of the index? Nothing changes in Stash.</item>
+        <item quantity="other">Take %1$d photos only out of the index? Nothing changes in Stash.</item>
+    </plurals>
+    <string name="review_index_removed_not_her">%1$d removed, %2$d unassigned in Stash</string>
+    <string name="review_index_tap_to_select">Tap photos to select</string>
+    <string name="review_index_deviates">deviates</string>
+    <string name="review_index_attracts">attracts others</string>
+    <string name="for_you_identify_hint">Stash Sense looks at this video; matches are saved right away and can be undone.</string>
+    <string name="feed_fullscreen_close">Back to the feed</string>
+    <string name="feed_fullscreen_video">Video</string>
+    <string name="feed_fullscreen_gallery">Gallery</string>
+    <!-- Deleting photos and videos. -->
+    <plurals name="delete_images_title">
+        <item quantity="one">Delete %d photo?</item>
+        <item quantity="other">Delete %d photos?</item>
+    </plurals>
+    <plurals name="delete_scenes_title">
+        <item quantity="one">Delete %d video?</item>
+        <item quantity="other">Delete %d videos?</item>
+    </plurals>
+    <string name="delete_cannot_undo">This can\'t be undone.</string>
+    <string name="delete_file_too">Also delete the file</string>
+    <string name="delete_file_too_on">Removes it from Stash and from the server\'s disk.</string>
+    <string name="delete_file_too_off">Only removes it from Stash; the file stays on the server.</string>
+    <string name="delete_confirm">Delete</string>
+    <string name="delete_action">Delete</string>
+    <plurals name="delete_images_done">
+        <item quantity="one">%d photo deleted</item>
+        <item quantity="other">%d photos deleted</item>
+    </plurals>
+    <string name="delete_scene_done">Video deleted</string>
+    <string name="delete_gallery_title">Delete gallery</string>
+    <string name="delete_gallery_only">Only the gallery</string>
+    <string name="delete_gallery_only_hint">The gallery goes; its photos stay in your library.</string>
+    <string name="delete_gallery_with_contents">Completely, with its photos</string>
+    <string name="delete_gallery_with_contents_hint">The gallery and every photo only in it are deleted, files included. Can\'t be undone.</string>
 </resources>

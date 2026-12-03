@@ -115,7 +115,7 @@ fun StashPlayerAppRoot() {
     val localizedConfiguration = remember(localizedContext) {
         localizedContext.resources.configuration
     }
-    updateStashStringContext(localizedContext)
+    remember(localizedContext) { updateStashStringContext(localizedContext) }
     val isFoldLikeLayout = isFoldLikeLayoutBySmallestWidthDp(deviceConfiguration.smallestScreenWidthDp)
     val activity = remember(context, localView) {
         context.findActivity() ?: localView.context.findActivity()

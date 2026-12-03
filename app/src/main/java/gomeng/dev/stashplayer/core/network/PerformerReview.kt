@@ -89,6 +89,8 @@ data class ReviewSummary(
     val groups: List<ReviewGroup>,
     val waiting: ReviewWaiting = ReviewWaiting(0, 0, 0),
     val newPersonMinItems: Int = 1,
+    /** Lower-case names on the watch list: often confused, never assigned automatically. */
+    val alwaysReview: Set<String> = emptySet(),
     val autoAssignPercent: Int?,
     val reviewMinPercent: Int,
     val stashUrl: String,
@@ -140,6 +142,9 @@ data class ReviewMagnet(
     val approved: Int,
     val faces: Int,
     val suspects: Int,
+    /** Stored faces that don't look like her other ones. */
+    val deviating: Int = 0,
+    val removed: Int = 0,
 ) {
     val wrongPercent: Int get() = Math.round(100f * rejected / maxOf(1, rejected + approved))
 }
@@ -154,9 +159,22 @@ data class ReviewIndexFace(
     val good: Int,
     val suspect: Boolean,
     val like: String?,
+    /** Doesn't match her other stored faces: often not her. */
+    val deviates: Boolean = false,
+    /** The face crop from the review, when the face was learned there. */
+    val crop: String? = null,
 )
 
-data class ReviewMagnetDetail(val faces: List<ReviewIndexFace>, val rejectedCrops: List<String>)
+/** A face taken out of the index; [notHer] = she was also taken off that image/video in Stash. */
+data class ReviewRemovedFace(val faceId: Long, val source: String, val kind: String, val itemId: String, val crop: String?, val notHer: Boolean)
+
+data class ReviewMagnetDetail(
+    val faces: List<ReviewIndexFace>,
+    val rejectedCrops: List<String>,
+    val removed: List<ReviewRemovedFace> = emptyList(),
+)
+
+data class ReviewRemoveResult(val removed: Int, val unassigned: Int)
 
 data class ReviewDecideResult(val approved: Int, val rejected: Int)
 data class ReviewCreatedPerformer(val name: String, val created: Boolean)
@@ -242,20 +260,27 @@ class PerformerReviewClient(baseUrl: String, private val token: String) {
     suspend fun magnet(performerId: String): ReviewMagnetDetail =
         parseReviewMagnetDetail(get("/api/magnets/" + java.net.URLEncoder.encode(performerId, "UTF-8")))
 
-    /** Takes stored faces out of the local index; [restoreFaces] puts them back. */
-    suspend fun removeFaces(faceIds: List<Long>): Int =
-        post("/api/index/remove", JSONObject().put("face_ids", JSONArray(faceIds))).optInt("removed")
+    /**
+     * Takes stored faces out of the local index; with [notHer] she is also taken off those images/videos in Stash.
+     * [restoreFaces] undoes both.
+     */
+    suspend fun removeFaces(faceIds: List<Long>, notHer: Boolean = false): ReviewRemoveResult =
+        post("/api/index/remove", JSONObject().put("face_ids", JSONArray(faceIds)).put("not_her", notHer)).let {
+            ReviewRemoveResult(it.optInt("removed"), it.optInt("unassigned"))
+        }
 
     suspend fun restoreFaces(faceIds: List<Long>): Int =
         post("/api/index/restore", JSONObject().put("face_ids", JSONArray(faceIds))).optInt("restored")
 
     /** Picture of a stored face: a Stash item, or a file from the enroll folder. */
-    fun facePictureUrl(face: ReviewIndexFace): String =
-        if (face.kind == "folder") {
-            "$baseUrl/api/enroll/" + face.itemId.split("/").joinToString("/") { java.net.URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
-        } else {
-            "$baseUrl/api/thumb/${face.kind}/${face.itemId}"
-        }
+    fun facePictureUrl(face: ReviewIndexFace): String = facePictureUrl(face.crop, face.kind, face.itemId)
+    fun facePictureUrl(face: ReviewRemovedFace): String = facePictureUrl(face.crop, face.kind, face.itemId)
+
+    private fun facePictureUrl(crop: String?, kind: String, itemId: String): String = when {
+        !crop.isNullOrBlank() -> "$baseUrl/api/crop/$crop"
+        kind == "folder" -> "$baseUrl/api/enroll/" + itemId.split("/").joinToString("/") { java.net.URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
+        else -> "$baseUrl/api/thumb/$kind/$itemId"
+    }
 
     fun cropUrl(name: String): String = "$baseUrl/api/crop/$name"
 
@@ -339,6 +364,9 @@ internal fun parseReviewSummary(json: JSONObject): ReviewSummary {
             ReviewWaiting(w?.optInt("below_min") ?: 0, w?.optInt("new_people") ?: 0, w?.optInt("new_people_items") ?: 0)
         },
         newPersonMinItems = json.optInt("new_person_min_items", 1),
+        alwaysReview = json.optJSONArray("always_review").let { a ->
+            if (a == null) emptySet() else (0 until a.length()).mapNotNull { a.optString(it).lowercase().takeIf(String::isNotBlank) }.toSet()
+        },
         autoAssignPercent = json.optIntOrNull("auto_assign_pct"),
         reviewMinPercent = json.optIntOrNull("review_min_pct") ?: 0,
         stashUrl = json.optString("stash_url").trimEnd('/'),
@@ -381,6 +409,8 @@ internal fun parseReviewMagnets(array: JSONArray?): List<ReviewMagnet> {
             approved = m.optInt("approved"),
             faces = m.optInt("faces"),
             suspects = m.optInt("suspects"),
+            deviating = m.optInt("deviating"),
+            removed = m.optInt("removed"),
         )
     }
 }
@@ -400,9 +430,24 @@ internal fun parseReviewMagnetDetail(json: JSONObject): ReviewMagnetDetail {
                 good = f.optInt("good"),
                 suspect = f.optBoolean("suspect"),
                 like = f.optStringOrNull("like"),
+                deviates = f.optBoolean("deviates"),
+                crop = f.optStringOrNull("crop"),
             )
         },
         rejectedCrops = (0 until crops.length()).mapNotNull { crops.optString(it).takeIf(String::isNotBlank) },
+        removed = json.optJSONArray("removed").let { a ->
+            if (a == null) emptyList() else (0 until a.length()).mapNotNull { i ->
+                val r = a.optJSONObject(i) ?: return@mapNotNull null
+                ReviewRemovedFace(
+                    faceId = r.optLong("face_id"),
+                    source = r.optString("source"),
+                    kind = r.optString("kind"),
+                    itemId = r.optString("item_id"),
+                    crop = r.optStringOrNull("crop"),
+                    notHer = r.optBoolean("not_her"),
+                )
+            }
+        },
     )
 }
 

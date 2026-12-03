@@ -1,5 +1,7 @@
 package gomeng.dev.stashplayer.feature.player
 
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.outlined.Delete
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
 import gomeng.dev.stashplayer.core.ui.designsystem.stashClickable
 import androidx.compose.foundation.LocalIndication
@@ -269,9 +271,11 @@ internal fun WatchPageMoreSheet(
     items: List<PlayerExpandedStashActionRowItem>,
     onAction: (PlayerExpandedStashAction) -> Unit,
     onDismiss: () -> Unit,
+    onDelete: (() -> Unit)? = null,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(modifier = Modifier.padding(bottom = 16.dp)) {
+
             items.forEach { item ->
                 val active = item.visualState == PlayerExpandedStashActionVisualState.Active
                 ListItem(
@@ -294,6 +298,15 @@ internal fun WatchPageMoreSheet(
                 )
             }
         }
+            onDelete?.let { delete ->
+                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                ListItem(
+                    headlineContent = { Text(stashString(R.string.delete_action), color = MaterialTheme.colorScheme.error) },
+                    leadingContent = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.stashClickable { onDismiss(); delete() },
+                )
+            }
     }
 }
 

@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.app.navigation
 
+import gomeng.dev.stashplayer.feature.feed.FeedFullscreenState
 import gomeng.dev.stashplayer.feature.shorts.ForYouImmersive
 import gomeng.dev.stashplayer.feature.review.PerformerReviewRoute
 import androidx.navigation.navArgument
@@ -144,7 +145,6 @@ import gomeng.dev.stashplayer.core.ui.theme.StashUiScaleProvider
 import gomeng.dev.stashplayer.feature.gallery.GalleryDetailRoute
 import gomeng.dev.stashplayer.feature.gallery.GalleryPhotoViewerOverlay
 import gomeng.dev.stashplayer.feature.gallery.GalleryRoute
-import gomeng.dev.stashplayer.feature.feed.FeedLightbox
 import gomeng.dev.stashplayer.feature.feed.FeedLightboxRequest
 import gomeng.dev.stashplayer.feature.feed.HomeFeedRoute
 import gomeng.dev.stashplayer.feature.edit.EditItemRoute
@@ -553,7 +553,9 @@ fun StashNavHost(
             Scaffold(
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 bottomBar = {
-                    if (shouldShowBottomNavigation(chromeRoute, isFoldLikeLayout) && !(forYouImmersive && chromeRoute == TopLevelDestination.ForYou.route)) {
+                    if (shouldShowBottomNavigation(chromeRoute, isFoldLikeLayout) && !(forYouImmersive && chromeRoute == TopLevelDestination.ForYou.route) &&
+                        !(FeedFullscreenState.openKey != null && chromeRoute == TopLevelDestination.Home.route)
+                    ) {
                         val styleTokens = LocalStashStyleTokens.current
                         val navigationDividerColor = if (styleTokens.isSocial) {
                             MaterialTheme.colorScheme.outlineVariant
@@ -1023,10 +1025,24 @@ fun StashNavHost(
                 )
             }
             activeFeedLightbox?.let { request ->
-                FeedLightbox(
-                    request = request,
+                // Feed photos open in the same viewer as galleries; the list grows while you swipe.
+                GalleryPhotoViewerOverlay(
+                    images = request.images(),
+                    initialIndex = request.startIndex,
                     serverProfile = runtimeProfile,
                     onDismiss = { activeFeedLightbox = null },
+                    modifier = Modifier.fillMaxSize(),
+                    totalCount = request.totalCount,
+                    onNeedMore = request.onNeedMore,
+                    onClosed = request.onClosed,
+                    onOpenLinkedGallery = { galleryId ->
+                        activeFeedLightbox = null
+                        navController.navigate(galleryDetailRouteForGallery(galleryId))
+                    },
+                    onEditImage = { imageId ->
+                        activeFeedLightbox = null
+                        navController.navigate(editItemRoute(EditableKind.Image, imageId))
+                    },
                 )
             }
             activeGalleryPhotoViewer?.let { viewer ->

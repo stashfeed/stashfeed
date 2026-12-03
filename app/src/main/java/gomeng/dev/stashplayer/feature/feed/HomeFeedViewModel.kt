@@ -71,6 +71,9 @@ internal class HomeFeedViewModel : ViewModel() {
         private set
     var showSeenPosts by mutableStateOf(false)
 
+    /** Key of the post you were on, so coming back to Home lands there again. */
+    var anchorKey: String? = null
+
     /** Every seen post (key → its added date), mirrored to the server's UI config. */
     private val seenPosts = linkedMapOf<String, String>()
     private var seenLoadedFor: StashServerProfile? = null

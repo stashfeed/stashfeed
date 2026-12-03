@@ -175,7 +175,7 @@ fun rememberScenePreviewController(serverProfile: StashServerProfile?): ScenePre
  * frame, so the thumbnail shows instead of a black box.
  */
 @Composable
-fun BoxScope.ScenePreviewSurface(preview: ScenePreviewController, sceneId: String) {
+fun BoxScope.ScenePreviewSurface(preview: ScenePreviewController, sceneId: String, fit: Boolean = false) {
     if (preview.activeSceneId != sceneId) return
     AndroidView(
         modifier = Modifier
@@ -184,6 +184,8 @@ fun BoxScope.ScenePreviewSurface(preview: ScenePreviewController, sceneId: Strin
         factory = { context ->
             (LayoutInflater.from(context).inflate(R.layout.scene_preview_player_view, null) as PlayerView).apply {
                 player = preview.player.player
+                // Full screen shows the whole picture; the feed card crops to its frame.
+                if (fit) resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
             }
         },
         update = { view -> view.player = preview.player.player },

@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.shorts
 
+import androidx.compose.material.icons.outlined.Face
 import gomeng.dev.stashplayer.core.ui.designsystem.StashColors
 import gomeng.dev.stashplayer.core.ui.designsystem.rememberStashHaptics
 import gomeng.dev.stashplayer.core.ui.designsystem.StashHaptic
@@ -114,24 +115,8 @@ fun isForYouCenterTap(x: Float, y: Float, width: Float, height: Float): Boolean 
     return fx in 0.30f..0.70f && fy in 0.35f..0.65f
 }
 
-/** Hides status and navigation bars while composed; a swipe from an edge shows them briefly. */
 @Composable
-internal fun ForYouImmersiveSystemBars() {
-    val view = LocalView.current
-    DisposableEffect(view) {
-        val window = view.context.findActivity()?.window
-        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        controller?.hide(WindowInsetsCompat.Type.systemBars())
-        onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
-    }
-}
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
+internal fun ForYouImmersiveSystemBars() = gomeng.dev.stashplayer.core.ui.designsystem.StashImmersiveSystemBars()
 
 /** Like, O, rating, full player and More: icons on a soft disc with a short label below. */
 @Composable
@@ -233,9 +218,19 @@ internal fun ForYouMoreSheet(
     onNotInterested: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
+    onIdentify: (() -> Unit)? = null,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+            onIdentify?.let { identify ->
+                ListItem(
+                    headlineContent = { Text(stashString(R.string.identify_title_scene)) },
+                    supportingContent = { Text(stashString(R.string.for_you_identify_hint)) },
+                    leadingContent = { Icon(Icons.Outlined.Face, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.stashClickable { onDismiss(); identify() },
+                )
+            }
             ListItem(
                 headlineContent = {
                     Text(stashString(if (notInterested) R.string.shorts_not_interested_selected_content_description else R.string.shorts_not_interested_content_description))
