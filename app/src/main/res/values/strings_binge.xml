@@ -16,12 +16,11 @@
     <!-- Navigation -->
     <string name="navigation_for_you_label">For You</string>
     <string name="navigation_performers_label">Performers</string>
-    <string name="navigation_library_label">Library</string>
+    <string name="navigation_library_label">You</string>
+    <string name="library_tools_title">Tools</string>
     <string name="explore_segment_videos">Videos</string>
     <string name="explore_segment_photos">Photos</string>
     <string name="explore_segment_galleries">Galleries</string>
-    <string name="library_dashboard_title">Continue watching</string>
-    <string name="library_dashboard_subtitle">Resume, recent and Stash sections</string>
     <string name="library_queue_title">Up next</string>
     <string name="library_watch_later_title">Watch later</string>
     <string name="library_favorites_title">Favorites</string>

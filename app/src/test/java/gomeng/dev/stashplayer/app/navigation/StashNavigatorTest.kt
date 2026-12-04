@@ -59,6 +59,17 @@ class StashNavigatorTest {
     }
 
     @Test
+    fun youIsATabWithItsOwnStack() {
+        val nav = stashNavigatorForTest()
+        nav.selectTab(StashTab.Du)
+        assertEquals(listOf(StashDestination.Home, StashDestination.Library), nav.visible)
+        nav.navigate(StashDestination.SettingsDetail(SettingsSection.Tasks))
+        nav.selectTab(StashTab.Home)
+        nav.selectTab(StashTab.Du)
+        assertEquals(StashDestination.SettingsDetail(SettingsSection.Tasks), nav.current)
+    }
+
+    @Test
     fun setupIsReplacedByHome() {
         val nav = stashNavigatorForTest(StashDestination.Setup)
         assertEquals(SetupRoute, nav.current.route)

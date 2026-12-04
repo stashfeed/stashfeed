@@ -15,12 +15,12 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -100,8 +100,6 @@ import gomeng.dev.stashplayer.core.player.PlaybackOrientationMode
 import gomeng.dev.stashplayer.core.ui.theme.LocalStashStyleTokens
 import gomeng.dev.stashplayer.core.ui.components.LocalStashBrowseTabs
 import gomeng.dev.stashplayer.app.StashLaunchState
-import gomeng.dev.stashplayer.core.ui.components.LocalStashAvatarTarget
-import gomeng.dev.stashplayer.core.ui.components.StashAvatarTarget
 import gomeng.dev.stashplayer.core.ui.components.LocalStashPlayerExpanded
 import gomeng.dev.stashplayer.core.ui.components.LocalStashPlayerActive
 import gomeng.dev.stashplayer.core.ui.designsystem.StashSegmentedTabs
@@ -153,7 +151,6 @@ import gomeng.dev.stashplayer.feature.edit.EditItemRoute
 import gomeng.dev.stashplayer.core.network.EditableKind
 import gomeng.dev.stashplayer.feature.downloads.DownloadsRoute
 import gomeng.dev.stashplayer.feature.downloads.StashShareInbox
-import gomeng.dev.stashplayer.feature.home.HomeRoute
 import gomeng.dev.stashplayer.feature.library.LibraryRoute
 import gomeng.dev.stashplayer.feature.performers.PerformerProfileRoute
 import gomeng.dev.stashplayer.feature.performers.PerformersRoute
@@ -174,7 +171,7 @@ private val MiniPlayerAboveNavigationBar = 80.dp
 
 private enum class TopLevelDestination(
     val key: StashDestination,
-    val tab: StashTab?,
+    val tab: StashTab,
     val labelRes: Int,
     val icon: ImageVector,
     val selectedIcon: ImageVector,
@@ -183,7 +180,7 @@ private enum class TopLevelDestination(
     ForYou(StashDestination.ForYou, StashTab.ForYou, topLevelDestinationLabelResource("shorts"), Icons.Outlined.PlayCircle, Icons.Filled.PlayCircle),
     Explore(StashDestination.Explore, StashTab.Explore, topLevelDestinationLabelResource("browse"), Icons.Outlined.Explore, Icons.Filled.Explore),
     Performers(StashDestination.Performers, StashTab.Performers, topLevelDestinationLabelResource("performers"), Icons.Outlined.People, Icons.Filled.People),
-    Library(StashDestination.Library, null, topLevelDestinationLabelResource("library"), Icons.Outlined.VideoLibrary, Icons.Filled.VideoLibrary),
+    Du(StashDestination.Library, StashTab.Du, topLevelDestinationLabelResource("library"), Icons.Outlined.AccountCircle, Icons.Filled.AccountCircle),
     ;
 
     val route: String get() = key.route
@@ -192,7 +189,6 @@ private enum class TopLevelDestination(
 /** Screens that used to be tabs; they now open from Explore or Library. */
 private val GalleryRoutePath = StashDestination.Galleries.route
 private val QueueRoutePath = StashDestination.Queue.route
-private val LegacyHomeRoutePath = StashDestination.LegacyHome.route
 
 private data class ActiveGalleryPhotoViewer(
     val initialIndex: Int,
@@ -279,8 +275,7 @@ fun StashNavHost(
     val navigator = rememberStashNavigator(if (savedProfile != null) StashDestination.Home else StashDestination.Setup)
     val snackbarHostState = remember { SnackbarHostState() }
     val updateChecker = remember { AppUpdateChecker() }
-    // Library and settings live behind the avatar in the top bars, so the bar keeps four tabs.
-    val topLevelDestinations = TopLevelDestination.entries.filter { it != TopLevelDestination.Library }
+    val topLevelDestinations = TopLevelDestination.entries
     val currentRoute = navigator.current.route
     var playbackQueue by remember { mutableStateOf(PlayerPlaybackQueue.Empty) }
     var playbackQueueRestored by remember { mutableStateOf(false) }
@@ -493,7 +488,7 @@ fun StashNavHost(
     }
 
     fun navigateTopLevel(destination: TopLevelDestination) {
-        destination.tab?.let(navigator::selectTab) ?: navigator.navigate(destination.key)
+        navigator.selectTab(destination.tab)
     }
 
     fun navigateSecondary(route: String) {
@@ -522,14 +517,7 @@ fun StashNavHost(
     }
 
     StashUiScaleProvider(uiScale = activeUiScale) {
-    val avatarTarget = remember(runtimeProfile?.name, availableUpdateNotice) {
-        StashAvatarTarget(
-            initial = runtimeProfile?.name?.trim()?.firstOrNull()?.uppercase() ?: "S",
-            showBadge = availableUpdateNotice != null,
-            onClick = { navigateSecondary(TopLevelDestination.Library.route) },
-        )
-    }
-    CompositionLocalProvider(LocalStashAvatarTarget provides avatarTarget, LocalStashPlayerExpanded provides playerExpanded, LocalStashPlayerActive provides (activePlayerSceneId != null), LocalStashThumbnailFlights provides thumbnailFlights) {
+    CompositionLocalProvider(LocalStashPlayerExpanded provides playerExpanded, LocalStashPlayerActive provides (activePlayerSceneId != null), LocalStashThumbnailFlights provides thumbnailFlights) {
         updateChangelogNotice?.let { notice ->
             AppUpdateChangelogDialog(
                 notice = notice,
@@ -574,7 +562,7 @@ fun StashNavHost(
                         ) {
                             topLevelDestinations.forEach { destination ->
                                 val destinationLabel = stringResource(destination.labelRes)
-                                val selected = isTopLevelDestinationSelected(currentRoute, sequenceOf(currentRoute), destination)
+                                val selected = destination.tab == navigator.currentTab
                                 NavigationBarItem(
                                     selected = selected,
                                     onClick = {
@@ -584,7 +572,7 @@ fun StashNavHost(
                                         TopLevelDestinationIcon(
                                             destination = destination,
                                             label = destinationLabel,
-                                            showBadge = destination == TopLevelDestination.Library &&
+                                            showBadge = destination == TopLevelDestination.Du &&
                                                 availableUpdateNotice != null,
                                             selected = selected,
                                         )
@@ -618,7 +606,7 @@ fun StashNavHost(
                     ) {
                         topLevelDestinations.forEach { destination ->
                             val destinationLabel = stringResource(destination.labelRes)
-                            val selected = isTopLevelDestinationSelected(currentRoute, sequenceOf(currentRoute), destination)
+                            val selected = destination.tab == navigator.currentTab
                             NavigationRailItem(
                                 selected = selected,
                                 onClick = {
@@ -628,7 +616,7 @@ fun StashNavHost(
                                     TopLevelDestinationIcon(
                                         destination = destination,
                                         label = destinationLabel,
-                                        showBadge = destination == TopLevelDestination.Library &&
+                                        showBadge = destination == TopLevelDestination.Du &&
                                             availableUpdateNotice != null,
                                         selected = selected,
                                     )
@@ -668,31 +656,6 @@ fun StashNavHost(
                             onOpenPerformer = { performerId ->
                                 navigator.navigate(StashDestination.PerformerProfile(performerId))
                             },
-                        )
-                    }
-                    // The original dashboard-style home stays reachable for its resume / queue shortcuts.
-                    entry<StashDestination.LegacyHome> {
-                        HomeRoute(
-                            isFoldLikeLayout = isFoldLikeLayout,
-                            onOpenScene = { sceneId, scenes, randomShuffle ->
-                                openPlaybackQueueScene(
-                                    sceneId = sceneId,
-                                    scenes = scenes,
-                                    randomShuffle = randomShuffle,
-                                )
-                            },
-                            onResumeScene = { sceneId, scenes ->
-                                openPlaybackQueueScene(
-                                    sceneId = sceneId,
-                                    scenes = scenes,
-                                    resumeExisting = true,
-                                )
-                            },
-                            onOpenSettings = { navigateSecondary(SettingsDestinations.Root) },
-                            onOpenQueue = { navigateSecondary(QueueRoutePath) },
-                            onOpenFavorites = { navigateSecondary(QueueRoutePath) },
-                            onOpenExplore = { navigateTopLevel(TopLevelDestination.Explore) },
-                            onOpenShorts = { navigateTopLevel(TopLevelDestination.ForYou) },
                         )
                     }
                     entry<StashDestination.Explore> {
@@ -794,12 +757,11 @@ fun StashNavHost(
                         LibraryRoute(
                             isFoldLikeLayout = isFoldLikeLayout,
                             hasAvailableUpdate = availableUpdateNotice != null,
+                            stashBaseUrl = runtimeProfile?.baseUrl,
                             onOpenQueue = { navigateSecondary(QueueRoutePath) },
-                            onOpenSettings = { navigateSecondary(SettingsDestinations.Root) },
-                            onOpenDashboard = { navigateSecondary(LegacyHomeRoutePath) },
-                            onBack = { if (!navigator.pop()) navigateTopLevel(TopLevelDestination.Home) },
                             onOpenSettingsSection = { route -> navigateSecondary(route) },
                             onOpenDownloads = { navigator.navigate(StashDestination.Downloads) },
+                            onOpenReview = { navigator.navigate(StashDestination.PerformerReview) },
                             onOpenScene = { sceneId, scenes -> openPlaybackQueueScene(sceneId = sceneId, scenes = scenes) },
                         )
                     }
@@ -1141,22 +1103,6 @@ private fun currentAppVersionName(context: Context): String {
     return runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     }.getOrDefault("")
-}
-
-private fun isTopLevelDestinationSelected(
-    currentRoute: String?,
-    hierarchyRoutes: Sequence<String?>?,
-    destination: TopLevelDestination,
-): Boolean = when (destination) {
-    TopLevelDestination.Library -> currentRoute == destination.route ||
-        currentRoute == QueueRoutePath ||
-        currentRoute == LegacyHomeRoutePath ||
-        SettingsDestinations.isSettingsRoute(currentRoute)
-    TopLevelDestination.Explore -> hierarchyRoutes?.any { it == destination.route } == true ||
-        currentRoute == GalleryRoutePath ||
-        currentRoute?.startsWith("$GalleryRoutePath/") == true
-    TopLevelDestination.Performers -> currentRoute == destination.route || currentRoute == PerformerProfileRoutePattern
-    else -> hierarchyRoutes?.any { it == destination.route } == true
 }
 
 private enum class ExploreSegment(val labelRes: Int) {

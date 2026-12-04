@@ -1163,15 +1163,14 @@ private fun CenteredState(error: String? = null, message: String? = null, onRetr
     }
 }
 
-/** Entry on the performer list: open count, or a prompt to connect when the service answers without a key. */
+/** Open faces in the review: null when the service isn't reachable, -1 when it needs its key. */
 @Composable
-fun PerformerReviewBanner(stashBaseUrl: String?, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun rememberPerformerReviewPending(stashBaseUrl: String?): Int? {
     val context = LocalContext.current
     val reviewSettings = remember(context) { PerformerReviewSettings(context) }
     val savedUrl by reviewSettings.url.collectAsState(initial = null)
     val token by reviewSettings.token.collectAsState(initial = null)
     val url = savedUrl ?: stashBaseUrl?.let(::defaultPerformerReviewUrl)
-    // null: not reachable (no banner); -1: needs its key; otherwise the open count.
     var pending by remember(url, token) { mutableStateOf<Int?>(null) }
     LaunchedEffect(url, token) {
         val address = url ?: return@LaunchedEffect
@@ -1179,7 +1178,13 @@ fun PerformerReviewBanner(stashBaseUrl: String?, onOpen: () -> Unit, modifier: M
         pending = runCatching { PerformerReviewClient(address, key).summary().counts.pending }
             .getOrElse { if (it is ReviewAuthException) -1 else null }
     }
-    val count = pending ?: return
+    return pending
+}
+
+/** Entry on the performer list: open count, or a prompt to connect when the service answers without a key. */
+@Composable
+fun PerformerReviewBanner(stashBaseUrl: String?, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val count = rememberPerformerReviewPending(stashBaseUrl) ?: return
     Row(
         modifier = modifier
             .stashPressable(role = Role.Button, onClick = onOpen)

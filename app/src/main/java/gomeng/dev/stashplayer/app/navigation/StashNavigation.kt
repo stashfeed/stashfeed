@@ -33,7 +33,6 @@ sealed interface StashDestination : NavKey {
     @Serializable data object Library : StashDestination { override val route: String get() = "library" }
     @Serializable data object Downloads : StashDestination { override val route: String get() = "downloads" }
     @Serializable data object Galleries : StashDestination { override val route: String get() = "gallery" }
-    @Serializable data object LegacyHome : StashDestination { override val route: String get() = "home/dashboard" }
     @Serializable data object PerformerReview : StashDestination { override val route: String get() = "performer-review" }
     @Serializable data object Queue : StashDestination { override val route: String get() = "queue" }
     @Serializable data object Settings : StashDestination { override val route: String get() = SettingsDestinations.Root }
@@ -71,7 +70,7 @@ sealed interface StashDestination : NavKey {
         fun forRoute(route: String): StashDestination? = when {
             route == SettingsDestinations.Root -> Settings
             else -> SettingsSection.entries.firstOrNull { it.route == route }?.let(::SettingsDetail)
-                ?: listOf(Home, ForYou, Explore, Performers, Library, Downloads, Galleries, LegacyHome, PerformerReview, Queue)
+                ?: listOf(Home, ForYou, Explore, Performers, Library, Downloads, Galleries, PerformerReview, Queue)
                     .firstOrNull { it.route == route }
         }
     }
@@ -83,6 +82,7 @@ enum class StashTab(val root: StashDestination) {
     ForYou(StashDestination.ForYou),
     Explore(StashDestination.Explore),
     Performers(StashDestination.Performers),
+    Du(StashDestination.Library),
 }
 
 /**
@@ -178,13 +178,15 @@ fun rememberStashNavigator(startDestination: StashDestination): StashNavigator {
     val forYou = rememberNavBackStack(StashDestination.ForYou)
     val explore = rememberNavBackStack(StashDestination.Explore)
     val performers = rememberNavBackStack(StashDestination.Performers)
-    return remember(home, forYou, explore, performers) {
+    val du = rememberNavBackStack(StashDestination.Library)
+    return remember(home, forYou, explore, performers, du) {
         StashNavigator(
             stacks = mapOf(
                 StashTab.Home to home,
                 StashTab.ForYou to forYou,
                 StashTab.Explore to explore,
                 StashTab.Performers to performers,
+                StashTab.Du to du,
             ),
             currentTab = savedTab,
             onTabChange = { savedTab = it },

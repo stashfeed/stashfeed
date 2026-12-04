@@ -25,7 +25,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
+import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.PlayCircleOutline
@@ -59,21 +61,21 @@ import gomeng.dev.stashplayer.core.ui.designsystem.stashPressScale
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 import gomeng.dev.stashplayer.feature.settings.SettingsListCopy
 import gomeng.dev.stashplayer.feature.settings.SettingsSection
+import gomeng.dev.stashplayer.feature.review.rememberPerformerReviewPending
 
 /**
- * The "You" page behind the avatar: who you're connected as, your on-device lists as tiles, and every settings
- * section as plain grouped rows, so nothing needs a tab of its own.
+ * The "You" tab: who you're connected as, favorites and history, your lists, the tools (performer review, server
+ * tasks) and every settings section as plain grouped rows.
  */
 @Composable
 fun LibraryRoute(
     isFoldLikeLayout: Boolean,
     hasAvailableUpdate: Boolean,
+    stashBaseUrl: String?,
     onOpenQueue: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onOpenDashboard: () -> Unit = {},
-    onBack: () -> Unit = {},
-    onOpenSettingsSection: (String) -> Unit = { onOpenSettings() },
+    onOpenSettingsSection: (String) -> Unit,
     onOpenDownloads: () -> Unit = {},
+    onOpenReview: () -> Unit = {},
     onOpenScene: (sceneId: String, scenes: List<SceneCardModel>) -> Unit = { _, _ -> },
 ) {
     val viewModel: LibraryViewModel = hiltViewModel()
@@ -84,14 +86,7 @@ fun LibraryRoute(
     val horizontalPadding = if (isFoldLikeLayout) StashSpacing.ScreenHorizontalExpanded else StashSpacing.ScreenHorizontalCompact
 
     Column(modifier = Modifier.fillMaxSize()) {
-        StashTopBar(
-            title = stashString(R.string.library_you_title),
-            navigation = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stashString(R.string.performer_back))
-                }
-            },
-        )
+        StashTopBar(title = stashString(R.string.library_you_title))
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -151,12 +146,6 @@ fun LibraryRoute(
                     onClick = onOpenQueue,
                 )
                 StashListRow(
-                    title = stashString(R.string.library_dashboard_title),
-                    supporting = stashString(R.string.library_dashboard_subtitle),
-                    icon = Icons.Outlined.PlayCircleOutline,
-                    onClick = onOpenDashboard,
-                )
-                StashListRow(
                     title = stashString(R.string.downloads_title),
                     supporting = stashString(R.string.downloads_library_subtitle),
                     icon = Icons.Outlined.Download,
@@ -165,8 +154,33 @@ fun LibraryRoute(
                 )
             }
 
+            // Tools: the review only when the review service answers on this server (as on the performer list).
+            val reviewPending = rememberPerformerReviewPending(stashBaseUrl)
+            StashListGroup(title = stashString(R.string.library_tools_title)) {
+                if (reviewPending != null) {
+                    StashListRow(
+                        title = stashString(R.string.review_banner_open),
+                        supporting = when {
+                            reviewPending < 0 -> stashString(R.string.review_banner_connect)
+                            reviewPending == 0 -> stashString(R.string.review_banner_none)
+                            else -> androidx.compose.ui.res.pluralStringResource(R.plurals.review_banner_count, reviewPending, reviewPending)
+                        },
+                        icon = Icons.Outlined.Face,
+                        showBadge = reviewPending > 0,
+                        onClick = onOpenReview,
+                    )
+                }
+                StashListRow(
+                    title = stringResource(SettingsSection.Tasks.title),
+                    supporting = stringResource(SettingsSection.Tasks.description),
+                    icon = Icons.Outlined.Dns,
+                    showDivider = false,
+                    onClick = { onOpenSettingsSection(SettingsSection.Tasks.route) },
+                )
+            }
+
             StashListGroup(title = stashString(R.string.navigation_settings_label)) {
-                val sections = SettingsListCopy.sections
+                val sections = SettingsListCopy.sections.filter { it != SettingsSection.Tasks }
                 sections.forEachIndexed { index, section ->
                     StashListRow(
                         title = stringResource(section.title),

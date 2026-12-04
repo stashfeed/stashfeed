@@ -109,7 +109,6 @@ import gomeng.dev.stashplayer.core.model.SceneCardModel
 import gomeng.dev.stashplayer.core.network.StashServerProfile
 import gomeng.dev.stashplayer.core.network.StashSettingsRepository
 import gomeng.dev.stashplayer.core.player.ratingStepForStashRating100
-import gomeng.dev.stashplayer.core.ui.components.StashAvatarButton
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import gomeng.dev.stashplayer.core.ui.components.StashFeedSound
@@ -647,7 +646,6 @@ private fun HomeFeedHeader(
             IconButton(onClick = onOpenSettings) {
                 Icon(Icons.Outlined.Settings, contentDescription = stashString(R.string.home_feed_settings))
             }
-            StashAvatarButton()
         },
     )
 }

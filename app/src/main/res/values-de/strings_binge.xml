@@ -10,12 +10,11 @@
     <string name="saved_filters_from_stash_hint">In der Stash-Weboberfläche gespeicherte Filter.</string>
     <string name="navigation_for_you_label">Für dich</string>
     <string name="navigation_performers_label">Performer</string>
-    <string name="navigation_library_label">Bibliothek</string>
+    <string name="navigation_library_label">Du</string>
+    <string name="library_tools_title">Werkzeuge</string>
     <string name="explore_segment_videos">Videos</string>
     <string name="explore_segment_photos">Fotos</string>
     <string name="explore_segment_galleries">Galerien</string>
-    <string name="library_dashboard_title">Weiterschauen</string>
-    <string name="library_dashboard_subtitle">Fortsetzen, Neues und Stash-Bereiche</string>
     <string name="library_queue_title">Als Nächstes</string>
     <string name="library_watch_later_title">Später ansehen</string>
     <string name="library_favorites_title">Favoriten</string>
