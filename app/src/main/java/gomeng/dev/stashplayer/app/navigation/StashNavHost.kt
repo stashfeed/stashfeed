@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.app.navigation
 
+import androidx.compose.foundation.background
 import gomeng.dev.stashplayer.feature.feed.FeedFullscreenState
 import gomeng.dev.stashplayer.feature.shorts.ForYouImmersive
 import gomeng.dev.stashplayer.feature.review.PerformerReviewRoute
@@ -634,6 +635,10 @@ fun StashNavHost(
 
                 SharedTransitionLayout(modifier = navHostModifier) {
                 CompositionLocalProvider(LocalStashSharedTransitionScope provides this) {
+                // On wide screens (tablet, unfolded) a list and the screen opened from it sit side by side.
+                val twoPane = LocalConfiguration.current.screenWidthDp >= STASH_TWO_PANE_MIN_WIDTH_DP
+                val listDetailStrategy = remember(twoPane) { StashListDetailStrategy<NavKey>(twoPane) { DetailPanePlaceholder() } }
+                val listPaneMetadata = StashPanes.list
                 val entryProvider = entryProvider<NavKey> {
                     entry<StashDestination.Setup> {
                         ServerSetupRoute(
@@ -662,7 +667,7 @@ fun StashNavHost(
                             },
                         )
                     }
-                    entry<StashDestination.Explore> {
+                    entry<StashDestination.Explore>(metadata = listPaneMetadata) {
                         var segment by rememberSaveable { mutableStateOf(ExploreSegment.Videos) }
                         // "See all" from the search shows the matching list; the list itself takes the query.
                         val handoff by ExploreHandoffs.pending.collectAsState()
@@ -749,7 +754,7 @@ fun StashNavHost(
                             },
                         )
                     }
-                    entry<StashDestination.Performers> {
+                    entry<StashDestination.Performers>(metadata = listPaneMetadata) {
                         CompositionLocalProvider(LocalStashNavAnimatedScope provides LocalNavAnimatedContentScope.current) {
                             PerformersRoute(
                                 isFoldLikeLayout = isFoldLikeLayout,
@@ -760,7 +765,7 @@ fun StashNavHost(
                             )
                         }
                     }
-                    entry<StashDestination.PerformerProfile> { key ->
+                    entry<StashDestination.PerformerProfile>(metadata = StashPanes.detail) { key ->
                       CompositionLocalProvider(LocalStashNavAnimatedScope provides LocalNavAnimatedContentScope.current) {
                         PerformerProfileRoute(
                             performerId = key.performerId,
@@ -785,7 +790,7 @@ fun StashNavHost(
                         )
                       }
                     }
-                    entry<StashDestination.Library> {
+                    entry<StashDestination.Library>(metadata = listPaneMetadata) {
                         LibraryRoute(
                             isFoldLikeLayout = isFoldLikeLayout,
                             hasAvailableUpdate = availableUpdateNotice != null,
@@ -805,7 +810,7 @@ fun StashNavHost(
                             onOpenGallery = { galleryId -> navigator.navigate(StashDestination.GalleryDetail(galleryId)) },
                         )
                     }
-                    entry<StashDestination.Galleries> {
+                    entry<StashDestination.Galleries>(metadata = listPaneMetadata) {
                         GalleryRoute(
                             isFoldLikeLayout = isFoldLikeLayout,
                             onOpenGallery = { galleryId ->
@@ -820,7 +825,7 @@ fun StashNavHost(
                             onOpenSettings = { navigateSecondary(SettingsDestinations.Root) },
                         )
                     }
-                    entry<StashDestination.GalleryDetail> { key ->
+                    entry<StashDestination.GalleryDetail>(metadata = StashPanes.detail) { key ->
                         GalleryDetailRoute(
                             galleryId = key.galleryId,
                             isFoldLikeLayout = isFoldLikeLayout,
@@ -878,7 +883,7 @@ fun StashNavHost(
                             onNavigateBack = { if (!navigator.pop()) navigateTopLevel(TopLevelDestination.Home) },
                         )
                     }
-                    entry<StashDestination.Settings> {
+                    entry<StashDestination.Settings>(metadata = listPaneMetadata) {
                         SettingsRoute(
                             isFoldLikeLayout = isFoldLikeLayout,
                             hasAvailableUpdate = availableUpdateNotice != null,
@@ -886,7 +891,7 @@ fun StashNavHost(
                             onNavigateBack = { if (!navigator.pop()) navigateTopLevel(TopLevelDestination.Home) },
                         )
                     }
-                    entry<StashDestination.SettingsDetail> { key ->
+                    entry<StashDestination.SettingsDetail>(metadata = StashPanes.detail) { key ->
                         SettingsDetailRoute(
                             section = key.section,
                             isFoldLikeLayout = isFoldLikeLayout,
@@ -919,6 +924,7 @@ fun StashNavHost(
                 NavDisplay(
                     entries = entries,
                     modifier = Modifier.fillMaxSize(),
+                    sceneStrategies = listOf(listDetailStrategy),
                     onBack = { navigator.pop() },
                     transitionSpec = {
                         if (navigator.lastChangeWasTabSwitch) {
@@ -1054,6 +1060,18 @@ fun StashNavHost(
             }
         }
     }
+    }
+}
+
+/** The empty right-hand pane on wide screens until something is opened from the list. */
+@Composable
+private fun DetailPanePlaceholder() {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLowest), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        Text(
+            stringResource(R.string.detail_pane_placeholder),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

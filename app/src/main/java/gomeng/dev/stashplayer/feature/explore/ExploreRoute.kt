@@ -54,7 +54,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -725,7 +724,7 @@ private fun ExploreContent(
     val viewMode by layoutRepository.exploreLayout.collectAsState(initial = StashScenesViewMode.Grid)
     val preview = rememberScenePreviewController(serverProfile)
     val holdScope = rememberCoroutineScope()
-    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val screenWidthDp = gomeng.dev.stashplayer.core.ui.components.stashAvailableWidthDp()
     val largeThumbnailHeight = ((screenWidthDp - horizontalPadding.value * 2) * 9f / 16f).dp
     var deleteConfirmation by remember { mutableStateOf(SceneBulkDeleteConfirmationState.Hidden) }
     var previousVisibleResultIds by remember { mutableStateOf(visibleResultIds) }

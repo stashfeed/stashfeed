@@ -83,7 +83,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.blur
 import gomeng.dev.stashplayer.core.ui.components.stashSharedElement
 import androidx.compose.material3.Surface
-import androidx.compose.ui.platform.LocalConfiguration
 import gomeng.dev.stashplayer.core.model.FeedGallery
 import gomeng.dev.stashplayer.core.model.FeedScene
 import gomeng.dev.stashplayer.core.model.HomeFeedItem
@@ -180,7 +179,7 @@ fun PerformerProfileRoute(
         isFoldLikeLayout -> 3
         else -> 4
     }
-    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val screenWidthDp = gomeng.dev.stashplayer.core.ui.components.stashAvailableWidthDp()
     val largeSceneThumbnailHeight = ((screenWidthDp - horizontalPadding.value * 2) * 9f / 16f).dp
     var ratingTarget by remember { mutableStateOf<SceneCardModel?>(null) }
     var filterOpen by rememberSaveable { mutableStateOf(false) }

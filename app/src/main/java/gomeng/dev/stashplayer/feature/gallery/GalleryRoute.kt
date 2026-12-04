@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -1478,7 +1477,7 @@ internal fun GalleryContent(
 
     val displayMode = if (isImageMode) imagePageState.displayMode else pageState.displayMode
     val isLarge = displayMode == StashGalleryDisplayMode.List
-    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val screenWidthDp = gomeng.dev.stashplayer.core.ui.components.stashAvailableWidthDp()
     val visibleCount = if (isImageMode) images.size else galleries.size
     val totalCount = if (isImageMode) imagePageState.totalCount else pageState.totalCount
     val chips = if (isImageMode) {

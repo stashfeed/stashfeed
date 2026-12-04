@@ -218,4 +218,5 @@
     <string name="home_feed_older_retry">Ältere Beiträge nicht geladen. Nochmal versuchen</string>
     <string name="home_feed_older_end">Das war alles.</string>
     <string name="performer_feed_photos_title">Fotos · %1$s</string>
+    <string name="detail_pane_placeholder">Wähle links etwas aus.</string>
 </resources>
