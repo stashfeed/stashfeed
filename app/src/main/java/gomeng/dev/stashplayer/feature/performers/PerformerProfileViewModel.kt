@@ -33,7 +33,7 @@ private const val PROFILE_FEED_PAGE_SIZE = 20
 private const val PROFILE_SCENES_PAGE_SIZE = 30
 private const val PROFILE_PHOTOS_PAGE_SIZE = 60
 
-enum class PerformerProfileTab { Feed, Scenes, Photos }
+enum class PerformerProfileTab { Feed, Scenes, Photos, Info }
 
 sealed interface PerformerDetailState {
     data object Loading : PerformerDetailState

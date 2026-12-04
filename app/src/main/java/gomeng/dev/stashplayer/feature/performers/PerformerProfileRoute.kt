@@ -1,5 +1,8 @@
 package gomeng.dev.stashplayer.feature.performers
 
+import gomeng.dev.stashplayer.core.ui.designsystem.stashPressable
+import androidx.compose.animation.animateContentSize
+import androidx.compose.runtime.derivedStateOf
 import gomeng.dev.stashplayer.feature.edit.QuickIdentifySheet
 import gomeng.dev.stashplayer.feature.edit.IdentifyTarget
 import gomeng.dev.stashplayer.core.network.EditableKind
@@ -11,7 +14,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -46,7 +48,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -132,15 +133,12 @@ import gomeng.dev.stashplayer.core.ui.designsystem.StashErrorState
 import gomeng.dev.stashplayer.core.ui.designsystem.StashErrorStateModel
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadii
 import gomeng.dev.stashplayer.core.ui.designsystem.StashSpacing
-import gomeng.dev.stashplayer.core.ui.designsystem.StashTagChip
-import gomeng.dev.stashplayer.core.ui.designsystem.StashTagChipModel
 import gomeng.dev.stashplayer.core.ui.i18n.stashString
 import kotlinx.coroutines.launch
 
 /** The grid has 12 lanes so feed posts, scene cards and photo tiles can use different column counts. */
 private const val PROFILE_GRID_LANES = 12
 private const val PROFILE_LOAD_MORE_THRESHOLD = 6
-private const val PROFILE_VISIBLE_TAGS = 10
 
 @Composable
 fun PerformerProfileRoute(
@@ -208,6 +206,7 @@ fun PerformerProfileRoute(
         PerformerProfileTab.Feed -> feedItems.size
         PerformerProfileTab.Scenes -> sceneState.items.size
         PerformerProfileTab.Photos -> photoState.items.size
+        PerformerProfileTab.Info -> 0
     }
 
     LaunchedEffect(gridState, viewModel.tab, activeItemCount) {
@@ -220,6 +219,7 @@ fun PerformerProfileRoute(
                 PerformerProfileTab.Feed -> viewModel.loadMoreFeed()
                 PerformerProfileTab.Scenes -> viewModel.scenes.loadNext()
                 PerformerProfileTab.Photos -> viewModel.photos.loadNext()
+                PerformerProfileTab.Info -> Unit
             }
         }
     }
@@ -353,6 +353,7 @@ fun PerformerProfileRoute(
                             // The hero runs edge to edge whatever padding the tab's grid uses.
                             heroBleed = horizontalPadding,
                             serverProfile = profile,
+                            onOpenTab = { viewModel.tab = it },
                             isUpdatingFollow = viewModel.isUpdatingFollow,
                             onToggleFollow = {
                                 viewModel.toggleFollow { message ->
@@ -366,22 +367,51 @@ fun PerformerProfileRoute(
                 }
             }
 
-            item(key = "tabs", span = fullSpan) {
-                TabRow(selectedTabIndex = viewModel.tab.ordinal, modifier = itemPadding) {
-                    PerformerProfileTab.entries.forEach { entry ->
-                        Tab(
-                            selected = viewModel.tab == entry,
-                            onClick = { viewModel.tab = entry },
-                            text = {
-                                Text(
-                                    when (entry) {
-                                        PerformerProfileTab.Feed -> stashString(R.string.performer_tab_feed)
-                                        PerformerProfileTab.Scenes -> stashString(R.string.performer_tab_scenes)
-                                        PerformerProfileTab.Photos -> stashString(R.string.performer_tab_photos)
-                                    },
-                                )
-                            },
-                        )
+            // The tabs stay at the top while you scroll; once the hero is gone, back and the name join them.
+            stickyHeader(key = "tabs") {
+                val collapsed by remember { derivedStateOf { gridState.firstVisibleItemIndex > 0 } }
+                val name = (viewModel.detailState as? PerformerDetailState.Ready)?.detail?.card?.name
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .bleedHorizontally(if (isFeed) 0.dp else horizontalPadding)
+                        .background(MaterialTheme.colorScheme.background)
+                        .animateContentSize(),
+                ) {
+                    if (collapsed && name != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(48.dp)) {
+                            IconButton(onClick = onNavigateBack) {
+                                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stashString(R.string.performer_back))
+                            }
+                            Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    TabRow(
+                        selectedTabIndex = viewModel.tab.ordinal,
+                        modifier = Modifier.padding(horizontal = horizontalPadding),
+                        containerColor = MaterialTheme.colorScheme.background,
+                    ) {
+                        PerformerProfileTab.entries.forEach { entry ->
+                            Tab(
+                                selected = viewModel.tab == entry,
+                                onClick = {
+                                    viewModel.tab = entry
+                                    // From far down another tab, start the new one at its top (tabs pinned).
+                                    if (gridState.firstVisibleItemIndex > 1) scope.launch { gridState.scrollToItem(1) }
+                                },
+                                text = {
+                                    Text(
+                                        when (entry) {
+                                            PerformerProfileTab.Feed -> stashString(R.string.performer_tab_feed)
+                                            PerformerProfileTab.Scenes -> stashString(R.string.performer_tab_scenes)
+                                            PerformerProfileTab.Photos -> stashString(R.string.performer_tab_photos)
+                                            PerformerProfileTab.Info -> stashString(R.string.performer_tab_info)
+                                        },
+                                        maxLines = 1,
+                                    )
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -507,6 +537,13 @@ fun PerformerProfileRoute(
                     )
                 }
 
+                PerformerProfileTab.Info -> item(key = "info", span = fullSpan) {
+                    when (val detail = viewModel.detailState) {
+                        is PerformerDetailState.Ready -> PerformerInfo(detail = detail.detail)
+                        else -> Unit
+                    }
+                }
+
                 PerformerProfileTab.Photos -> {
                     item(key = "photo_controls", span = fullSpan) {
                         StashBrowseFilterRow(
@@ -629,11 +666,11 @@ private fun PerformerHeader(
     onNavigateBack: () -> Unit,
     heroBleed: Dp,
     serverProfile: StashServerProfile?,
+    onOpenTab: (PerformerProfileTab) -> Unit,
     isUpdatingFollow: Boolean,
     onToggleFollow: () -> Unit,
 ) {
     val card = detail.card
-    var detailsExpanded by rememberSaveable(card.id) { mutableStateOf(false) }
     val heroModel = rememberStashThumbnailModel(card.imageUrl, serverProfile)
     val background = MaterialTheme.colorScheme.background
     Column(verticalArrangement = Arrangement.spacedBy(StashSpacing.CardGap)) {
@@ -720,48 +757,24 @@ private fun PerformerHeader(
                 }
             }
         }
-        if (detail.aliases.isNotEmpty()) {
-            Text(
-                text = stashString(R.string.performer_aliases, detail.aliases.joinToString(", ")),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        // Aliases, details, tags and links live on the Info tab; the numbers jump to their tab.
         Row(horizontalArrangement = Arrangement.spacedBy(StashSpacing.CardGap)) {
-            PerformerStat(card.sceneCount, stashString(R.string.performer_stat_scenes), Modifier.weight(1f))
-            PerformerStat(card.galleryCount, stashString(R.string.performer_stat_galleries), Modifier.weight(1f))
-            PerformerStat(card.imageCount, stashString(R.string.performer_stat_images), Modifier.weight(1f))
+            PerformerStat(card.sceneCount, stashString(R.string.performer_stat_scenes), Modifier.weight(1f)) { onOpenTab(PerformerProfileTab.Scenes) }
+            PerformerStat(card.galleryCount, stashString(R.string.performer_stat_galleries), Modifier.weight(1f)) { onOpenTab(PerformerProfileTab.Feed) }
+            PerformerStat(card.imageCount, stashString(R.string.performer_stat_images), Modifier.weight(1f)) { onOpenTab(PerformerProfileTab.Photos) }
             PerformerStat(card.oCounter ?: 0, stashString(R.string.performer_stat_o), Modifier.weight(1f))
-        }
-        detail.details?.let { text ->
-            Column {
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = if (detailsExpanded) Int.MAX_VALUE else 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                TextButton(onClick = { detailsExpanded = !detailsExpanded }) {
-                    Text(stashString(if (detailsExpanded) R.string.performer_details_less else R.string.performer_details_more))
-                }
-            }
-        }
-        if (detail.tags.isNotEmpty()) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
-                verticalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
-            ) {
-                detail.tags.take(PROFILE_VISIBLE_TAGS).forEach { tag -> StashTagChip(tag = StashTagChipModel(label = tag.label)) }
-            }
         }
     }
 }
 
 @Composable
-private fun PerformerStat(value: Int, label: String, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+private fun PerformerStat(value: Int, label: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    Column(
+        modifier = modifier
+            .then(if (onClick != null) Modifier.stashPressable(onClick = onClick) else Modifier)
+            .padding(vertical = StashSpace.XS),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Text(value.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

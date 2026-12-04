@@ -220,4 +220,16 @@
     <string name="feed_sound_off">Mute</string>
     <string name="setup_welcome_title">Welcome to Stashfeed</string>
     <string name="setup_welcome_message">Connect your Stash server to see your feed, performers and library.</string>
+    <string name="performer_tab_info">Info</string>
+    <string name="performer_info_empty">Stash has no further info about this performer.</string>
+    <string name="performer_info_born">Born</string>
+    <string name="performer_info_country">Country</string>
+    <string name="performer_info_ethnicity">Ethnicity</string>
+    <string name="performer_info_height">Height</string>
+    <string name="performer_info_hair">Hair</string>
+    <string name="performer_info_eyes">Eyes</string>
+    <string name="performer_info_aliases">Also known as</string>
+    <string name="performer_info_about">About</string>
+    <string name="performer_info_tags">Tags</string>
+    <string name="performer_info_links">Links</string>
 </resources>

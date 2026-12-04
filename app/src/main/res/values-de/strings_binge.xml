@@ -204,4 +204,16 @@
     <string name="feed_sound_off">Stumm</string>
     <string name="setup_welcome_title">Willkommen bei Stashfeed</string>
     <string name="setup_welcome_message">Verbinde deinen Stash-Server, um Feed, Performer und Bibliothek zu sehen.</string>
+    <string name="performer_tab_info">Infos</string>
+    <string name="performer_info_empty">Stash hat keine weiteren Infos zu diesem Performer.</string>
+    <string name="performer_info_born">Geboren</string>
+    <string name="performer_info_country">Land</string>
+    <string name="performer_info_ethnicity">Herkunft</string>
+    <string name="performer_info_height">Größe</string>
+    <string name="performer_info_hair">Haare</string>
+    <string name="performer_info_eyes">Augen</string>
+    <string name="performer_info_aliases">Auch bekannt als</string>
+    <string name="performer_info_about">Über</string>
+    <string name="performer_info_tags">Tags</string>
+    <string name="performer_info_links">Links</string>
 </resources>
