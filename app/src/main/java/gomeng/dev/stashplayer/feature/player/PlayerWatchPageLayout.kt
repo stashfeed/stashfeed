@@ -318,20 +318,17 @@ internal fun WatchPageMoreSheet(
 internal fun WatchPageTagLine(labels: List<String>) {
     if (labels.isEmpty()) return
     var expanded by remember(labels) { mutableStateOf(false) }
-    if (expanded) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
-            verticalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
-        ) { labels.forEach { StashTagChip(tag = StashTagChipModel(label = it)) } }
-        return
-    }
+    // Collapsed: as many tags as roughly fit one line, then "+N". Decided up front (no layout measuring in
+    // composition, which crashed on videos with many tags).
+    val shown = if (expanded) labels.size else watchPageTagsOnOneLine(labels)
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
-        maxLines = 1,
-        overflow = androidx.compose.foundation.layout.FlowRowOverflow.expandIndicator {
-            val hidden = labels.size - shownItemCount
+        verticalArrangement = Arrangement.spacedBy(StashSpacing.ChipGap),
+    ) {
+        labels.take(shown).forEach { StashTagChip(tag = StashTagChipModel(label = it)) }
+        val hidden = labels.size - shown
+        if (hidden > 0) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(percent = 50))
@@ -340,6 +337,16 @@ internal fun WatchPageTagLine(labels: List<String>) {
             ) {
                 StashTagChip(tag = StashTagChipModel(label = "+$hidden"))
             }
-        },
-    ) { labels.forEach { StashTagChip(tag = StashTagChipModel(label = it)) } }
+        }
+    }
+}
+
+/** How many tags fit one phone-width line: by text length (chip padding counted), at least one. */
+internal fun watchPageTagsOnOneLine(labels: List<String>, budget: Int = 36): Int {
+    var used = 0
+    labels.forEachIndexed { index, label ->
+        used += label.length + 4
+        if (used > budget) return maxOf(1, index)
+    }
+    return labels.size
 }

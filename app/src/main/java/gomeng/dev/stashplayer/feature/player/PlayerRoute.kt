@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.player
 
+import gomeng.dev.stashplayer.core.player.StashPlaybackSessionHost
 import gomeng.dev.stashplayer.core.ui.designsystem.StashColors
 import androidx.compose.runtime.CompositionLocalProvider
 import android.app.Activity
@@ -500,11 +501,6 @@ internal fun RealPlayerRoute(
     LaunchedEffect(controller) {
         controller.setPlaybackSpeed(initialPlaybackSpeed)
     }
-    val mediaSession = remember(controller) {
-        MediaSession.Builder(context, controller.player)
-            .setId(nextPlayerMediaSessionId())
-            .build()
-    }
     val similarScenesRepository = remember(client, profile) {
         buildSimilarScenesRepository(
             graphQlClient = client,
@@ -865,24 +861,6 @@ internal fun RealPlayerRoute(
         )
     }
 
-    LaunchedEffect(backgroundPlaybackEnabled) {
-        if (backgroundPlaybackEnabled) {
-            ContextCompat.startForegroundService(
-                context,
-                Intent(context, StashPlaybackSessionService::class.java),
-            )
-        }
-    }
-
-    DisposableEffect(mediaSession) {
-        StashPlaybackSessionRegistry.register(mediaSession)
-        onDispose {
-            StashPlaybackSessionRegistry.unregister(mediaSession)
-            mediaSession.release()
-            context.stopService(Intent(context, StashPlaybackSessionService::class.java))
-        }
-    }
-
     LaunchedEffect(stream) {
         resumeSaveState = PlayerResumeSyncPolicy.resetSeekThrottleForStreamRefresh(resumeSaveState)
     }
@@ -1041,25 +1019,6 @@ internal fun RealPlayerRoute(
             controller.player.removeListener(autoAdvanceArmListener)
             requestResumeActivitySave(PlayerResumeSaveReason.Final)
             controller.release()
-        }
-    }
-
-    DisposableEffect(lifecycleOwner, controller, sceneId, backgroundPlaybackEnabled) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
-                requestResumeActivitySave(PlayerResumeSaveReason.Final)
-            }
-            if (
-                event == Lifecycle.Event.ON_STOP &&
-                shouldPausePlayerForLifecycleStop(backgroundPlaybackEnabled) &&
-                activity?.isInPictureInPictureMode != true
-            ) {
-                controller.pause()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
 
@@ -1812,32 +1771,16 @@ internal fun RealPlayerRoute(
         )
     }
 
-    DisposableEffect(pictureInPictureRequest, activity) {
-        StashPictureInPictureController.register(pictureInPictureRequest, activity)
-        onDispose {
-            StashPictureInPictureController.unregister(pictureInPictureRequest)
-        }
-    }
-
-    DisposableEffect(controller, previousPictureInPictureSceneId, nextTransportAction) {
-        val handler = object : StashPictureInPictureActionHandler {
-            override fun onPlayPause() {
-                controller.playPause()
-            }
-
-            override fun onPrevious() {
-                handlePreviousPictureInPicture()
-            }
-
-            override fun onNext() {
-                handleNextTransport()
-            }
-        }
-        StashPictureInPictureController.registerActionHandler(handler)
-        onDispose {
-            StashPictureInPictureController.unregisterActionHandler(handler)
-        }
-    }
+    PlayerSystemEffects(
+        controller = controller,
+        sceneId = sceneId,
+        backgroundPlaybackEnabled = backgroundPlaybackEnabled,
+        pictureInPictureRequest = pictureInPictureRequest,
+        transportKey = previousPictureInPictureSceneId to nextTransportAction,
+        onSaveResume = { requestResumeActivitySave(PlayerResumeSaveReason.Final) },
+        onPrevious = handlePreviousPictureInPicture,
+        onNext = handleNextTransport,
+    )
 
     val overlayState = PlayerOverlayState(
         title = buildPlayerOverlayTitle(

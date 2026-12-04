@@ -902,12 +902,13 @@ private fun SuggestionTile(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(
             Modifier
+                // Tapping toggles both ways: mark as wrong, tap again to un-mark.
+                .stashPressable(role = Role.Checkbox, onClick = onToggle)
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .then(if (wrong) Modifier.border(3.dp, MaterialTheme.colorScheme.error, shape) else Modifier
-                .stashPressable(role = Role.Checkbox, onClick = onToggle))
+                .then(if (wrong) Modifier.border(3.dp, MaterialTheme.colorScheme.error, shape) else Modifier)
                 .semantics { contentDescription = description },
         ) {
             AsyncImage(

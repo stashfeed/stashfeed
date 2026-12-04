@@ -36,4 +36,12 @@ class WatchPageLayoutTest {
         assertEquals("Studio · 2024-05-01 · 1080p · 24:13", watchPageMetaLine(listOf("Studio", "★ 4.5", "2024-05-01", " 1080p ", "24:13")))
         assertNull(watchPageMetaLine(listOf("★ 3")))
     }
+
+    @Test
+    fun tagLineKeepsWhatFitsAndAlwaysOne() {
+        assertEquals(3, watchPageTagsOnOneLine(listOf("Blonde", "Solo", "Outdoor")))
+        assertEquals(2, watchPageTagsOnOneLine(listOf("Blonde", "Solo", "Very long tag name here", "x")))
+        assertEquals(1, watchPageTagsOnOneLine(listOf("An extremely long single tag that never fits", "b")))
+        assertEquals(40, watchPageTagsOnOneLine(List(40) { "" }, budget = 1000))
+    }
 }

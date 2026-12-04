@@ -51,6 +51,9 @@ object StashPictureInPictureController {
         }
     }
 
+    /** The player's current transport actions (also used by the media notification for next/previous). */
+    fun currentActionHandler(): StashPictureInPictureActionHandler? = actionHandler
+
     fun registerActionHandler(handler: StashPictureInPictureActionHandler) {
         actionHandler = handler
     }
