@@ -1,5 +1,7 @@
 package gomeng.dev.stashplayer.core.network
 
+import gomeng.dev.stashplayer.graphql.DownloaderLibrariesQuery
+import gomeng.dev.stashplayer.graphql.DownloaderSceneByPathQuery
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -124,17 +126,9 @@ class StashDownloaderClient(
         admin.runPluginOperation(StashDownloaderPlugin.PLUGIN_ID, args.filterValues { it != null }) ?: JSONObject()
 
     private companion object {
-        val LIBRARIES_QUERY = """
-            query DownloaderLibraries { configuration { general { stashes { path excludeVideo excludeImage } } } }
-        """
+        val LIBRARIES_QUERY = DownloaderLibrariesQuery.OPERATION_DOCUMENT
 
-        val FIND_SCENE_BY_PATH_QUERY = """
-            query DownloaderSceneByPath(${'$'}path: String!) {
-              findScenes(scene_filter: { path: { value: ${'$'}path, modifier: EQUALS } }, filter: { per_page: 1 }) {
-                scenes { id }
-              }
-            }
-        """
+        val FIND_SCENE_BY_PATH_QUERY = DownloaderSceneByPathQuery.OPERATION_DOCUMENT
     }
 }
 

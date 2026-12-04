@@ -1,0 +1,21 @@
+mutation EditImagePerformers($input: BulkImageUpdateInput!) { bulkImageUpdate(input: $input) { id } }
+
+mutation RateImages($input: BulkImageUpdateInput!) { bulkImageUpdate(input: $input) { id } }
+
+query GalleryImagesForDelete($filter: FindFilterType, $imageFilter: ImageFilterType) {
+  findImages(filter: $filter, image_filter: $imageFilter) { images { id galleries { id } } }
+}
+
+mutation DeleteGallery($input: GalleryDestroyInput!) { galleryDestroy(input: $input) }
+
+mutation DeleteImages($input: ImagesDestroyInput!) { imagesDestroy(input: $input) }
+
+mutation AddImagePerformer($input: BulkImageUpdateInput!) { bulkImageUpdate(input: $input) { id } }
+
+query EditPerformerByStashId($endpoint: String!, $stashId: String!) {
+  findPerformers(performer_filter: { stash_id_endpoint: { endpoint: $endpoint, stash_id: $stashId, modifier: EQUALS } }, filter: { per_page: 1 }) {
+    performers { id }
+  }
+}
+
+mutation EditCreatePerformer($input: PerformerCreateInput!) { performerCreate(input: $input) { id } }

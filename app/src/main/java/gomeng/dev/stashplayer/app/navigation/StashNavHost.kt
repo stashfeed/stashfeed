@@ -3,8 +3,6 @@ package gomeng.dev.stashplayer.app.navigation
 import gomeng.dev.stashplayer.feature.feed.FeedFullscreenState
 import gomeng.dev.stashplayer.feature.shorts.ForYouImmersive
 import gomeng.dev.stashplayer.feature.review.PerformerReviewRoute
-import androidx.navigation.navArgument
-import androidx.navigation.NavType
 import gomeng.dev.stashplayer.core.network.StashSenseAvailability
 import android.app.Activity
 import android.content.Context
@@ -76,11 +74,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.local.StashLocalLibraryRepository
 import gomeng.dev.stashplayer.core.local.applyLocalFavoriteFilter
@@ -120,6 +113,15 @@ import gomeng.dev.stashplayer.core.ui.components.StashThumbnailFlightRegistry
 import gomeng.dev.stashplayer.core.ui.components.StashThumbnailFlight
 import gomeng.dev.stashplayer.core.ui.components.LocalStashThumbnailFlights
 import gomeng.dev.stashplayer.core.ui.components.LocalStashNavAnimatedScope
+import androidx.compose.animation.togetherWith
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import androidx.navigation3.ui.NavDisplay
 import gomeng.dev.stashplayer.core.ui.components.LocalStashSharedTransitionScope
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.statusBars
@@ -170,30 +172,27 @@ import kotlinx.coroutines.flow.first
 /** Height of the bottom navigation bar the mini player floats above (without the system inset). */
 private val MiniPlayerAboveNavigationBar = 80.dp
 
-private fun isTabSwitch(from: String?, to: String?): Boolean {
-    val tabs = TopLevelDestination.entries.map { it.route }
-    return from in tabs && to in tabs
-}
-
 private enum class TopLevelDestination(
-    val route: String,
+    val key: StashDestination,
+    val tab: StashTab?,
     val labelRes: Int,
     val icon: ImageVector,
     val selectedIcon: ImageVector,
 ) {
-    Home("home", topLevelDestinationLabelResource("home"), Icons.Outlined.Home, Icons.Filled.Home),
-    ForYou("shorts", topLevelDestinationLabelResource("shorts"), Icons.Outlined.PlayCircle, Icons.Filled.PlayCircle),
-    Explore("browse", topLevelDestinationLabelResource("browse"), Icons.Outlined.Explore, Icons.Filled.Explore),
-    Performers("performers", topLevelDestinationLabelResource("performers"), Icons.Outlined.People, Icons.Filled.People),
-    Library("library", topLevelDestinationLabelResource("library"), Icons.Outlined.VideoLibrary, Icons.Filled.VideoLibrary),
+    Home(StashDestination.Home, StashTab.Home, topLevelDestinationLabelResource("home"), Icons.Outlined.Home, Icons.Filled.Home),
+    ForYou(StashDestination.ForYou, StashTab.ForYou, topLevelDestinationLabelResource("shorts"), Icons.Outlined.PlayCircle, Icons.Filled.PlayCircle),
+    Explore(StashDestination.Explore, StashTab.Explore, topLevelDestinationLabelResource("browse"), Icons.Outlined.Explore, Icons.Filled.Explore),
+    Performers(StashDestination.Performers, StashTab.Performers, topLevelDestinationLabelResource("performers"), Icons.Outlined.People, Icons.Filled.People),
+    Library(StashDestination.Library, null, topLevelDestinationLabelResource("library"), Icons.Outlined.VideoLibrary, Icons.Filled.VideoLibrary),
+    ;
+
+    val route: String get() = key.route
 }
 
 /** Screens that used to be tabs; they now open from Explore or Library. */
-private const val GalleryRoutePath = "gallery"
-private const val QueueRoutePath = "queue"
-private const val PerformerReviewRoutePath = "performer-review"
-private const val DownloadsRoutePath = "downloads"
-private const val LegacyHomeRoutePath = "home/dashboard"
+private val GalleryRoutePath = StashDestination.Galleries.route
+private val QueueRoutePath = StashDestination.Queue.route
+private val LegacyHomeRoutePath = StashDestination.LegacyHome.route
 
 private data class ActiveGalleryPhotoViewer(
     val initialIndex: Int,
@@ -277,14 +276,12 @@ fun StashNavHost(
         initial = StashSettingsRepository.DEFAULT_PLAYBACK_ORIENTATION_MODE,
     )
     val favoriteSceneIds by localRepository.favoriteSceneIds.collectAsState(initial = emptySet())
-    val navController = rememberNavController()
+    val navigator = rememberStashNavigator(if (savedProfile != null) StashDestination.Home else StashDestination.Setup)
     val snackbarHostState = remember { SnackbarHostState() }
     val updateChecker = remember { AppUpdateChecker() }
     // Library and settings live behind the avatar in the top bars, so the bar keeps four tabs.
     val topLevelDestinations = TopLevelDestination.entries.filter { it != TopLevelDestination.Library }
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = navBackStackEntry?.destination
-    val currentRoute = currentDestination?.route
+    val currentRoute = navigator.current.route
     var playbackQueue by remember { mutableStateOf(PlayerPlaybackQueue.Empty) }
     var playbackQueueRestored by remember { mutableStateOf(false) }
     var playbackQueueContinuation by remember { mutableStateOf<PlayerPlaybackQueueContinuation?>(null) }
@@ -345,7 +342,7 @@ fun StashNavHost(
     val downloadsRequested by StashShareInbox.downloadsRequested.collectAsState()
     LaunchedEffect(sharedLinks, downloadsRequested, savedProfile) {
         if ((sharedLinks.isNotEmpty() || downloadsRequested) && savedProfile != null) {
-            if (currentRoute != DownloadsRoutePath) navController.navigate(DownloadsRoutePath) { launchSingleTop = true }
+            navigator.navigate(StashDestination.Downloads)
             StashShareInbox.downloadsShown()
         }
     }
@@ -359,10 +356,7 @@ fun StashNavHost(
 
     LaunchedEffect(savedProfile, currentRoute) {
         if (shouldRedirectSetupWithSavedProfile(savedProfile != null, currentRoute)) {
-            navController.navigate(TopLevelDestination.Home.route) {
-                popUpTo(SetupRoute) { inclusive = true }
-                launchSingleTop = true
-            }
+            navigator.resetTo(StashDestination.Home)
         }
     }
 
@@ -499,18 +493,11 @@ fun StashNavHost(
     }
 
     fun navigateTopLevel(destination: TopLevelDestination) {
-        val statePolicy = resolveTopLevelNavigationStatePolicy(destination.route)
-        navController.navigate(destination.route) {
-            popUpTo(navController.graph.startDestinationId) {
-                saveState = statePolicy.saveState
-            }
-            launchSingleTop = true
-            restoreState = statePolicy.restoreState
-        }
+        destination.tab?.let(navigator::selectTab) ?: navigator.navigate(destination.key)
     }
 
     fun navigateSecondary(route: String) {
-        navController.navigate(route) { launchSingleTop = true }
+        StashDestination.forRoute(route)?.let(navigator::navigate)
     }
 
     fun replaceCurrentPlayerScene(sceneId: String) {
@@ -587,7 +574,7 @@ fun StashNavHost(
                         ) {
                             topLevelDestinations.forEach { destination ->
                                 val destinationLabel = stringResource(destination.labelRes)
-                                val selected = isTopLevelDestinationSelected(currentRoute, currentDestination?.hierarchy?.map { it.route }, destination)
+                                val selected = isTopLevelDestinationSelected(currentRoute, sequenceOf(currentRoute), destination)
                                 NavigationBarItem(
                                     selected = selected,
                                     onClick = {
@@ -631,7 +618,7 @@ fun StashNavHost(
                     ) {
                         topLevelDestinations.forEach { destination ->
                             val destinationLabel = stringResource(destination.labelRes)
-                            val selected = isTopLevelDestinationSelected(currentRoute, currentDestination?.hierarchy?.map { it.route }, destination)
+                            val selected = isTopLevelDestinationSelected(currentRoute, sequenceOf(currentRoute), destination)
                             NavigationRailItem(
                                 selected = selected,
                                 onClick = {
@@ -655,62 +642,36 @@ fun StashNavHost(
 
                 SharedTransitionLayout(modifier = navHostModifier) {
                 CompositionLocalProvider(LocalStashSharedTransitionScope provides this) {
-                NavHost(
-                    navController = navController,
-                    startDestination = resolveStashStartDestination(savedProfile != null),
-                    modifier = Modifier.fillMaxSize(),
-                    // Tabs cross-fade; pushed screens slide in a little and settle on a spring. The same
-                    // transitions drive the predictive back preview.
-                    enterTransition = {
-                        if (isTabSwitch(initialState.destination.route, targetState.destination.route)) {
-                            fadeIn(tween(200))
-                        } else {
-                            fadeIn(tween(220)) + slideInHorizontally(stashSpring()) { it / 10 }
-                        }
-                    },
-                    exitTransition = { fadeOut(tween(160)) },
-                    popEnterTransition = { fadeIn(tween(220)) },
-                    popExitTransition = {
-                        if (isTabSwitch(initialState.destination.route, targetState.destination.route)) {
-                            fadeOut(tween(160))
-                        } else {
-                            fadeOut(tween(180)) + slideOutHorizontally(stashSpring()) { it / 10 }
-                        }
-                    },
-                ) {
-                    composable(SetupRoute) {
+                val entryProvider = entryProvider<NavKey> {
+                    entry<StashDestination.Setup> {
                         ServerSetupRoute(
                             isFoldLikeLayout = isFoldLikeLayout,
                             onContinue = {
-                                navController.navigate(TopLevelDestination.Home.route) {
-                                    popUpTo(SetupRoute) { inclusive = true }
-                                }
+                                navigator.resetTo(StashDestination.Home)
                             },
                         )
                     }
-                    composable(SetupResetRoute) {
+                    entry<StashDestination.SetupReset> {
                         ServerSetupRoute(
                             isFoldLikeLayout = isFoldLikeLayout,
                             onContinue = {
-                                navController.navigate(TopLevelDestination.Home.route) {
-                                    popUpTo(SetupResetRoute) { inclusive = true }
-                                }
+                                navigator.resetTo(StashDestination.Home)
                             },
                         )
                     }
-                    composable(TopLevelDestination.Home.route) {
+                    entry<StashDestination.Home> {
                         HomeFeedRoute(
                             isFoldLikeLayout = isFoldLikeLayout,
                             onOpenLightbox = { request -> activeFeedLightbox = request },
                             onOpenScene = { sceneId, scenes -> openPlaybackQueueScene(sceneId = sceneId, scenes = scenes) },
-                            onOpenGallery = { galleryId -> navController.navigate(galleryDetailRouteForGallery(galleryId)) },
+                            onOpenGallery = { galleryId -> navigator.navigate(StashDestination.GalleryDetail(galleryId)) },
                             onOpenPerformer = { performerId ->
-                                navController.navigate(performerProfileRouteForPerformer(performerId))
+                                navigator.navigate(StashDestination.PerformerProfile(performerId))
                             },
                         )
                     }
                     // The original dashboard-style home stays reachable for its resume / queue shortcuts.
-                    composable(LegacyHomeRoutePath) {
+                    entry<StashDestination.LegacyHome> {
                         HomeRoute(
                             isFoldLikeLayout = isFoldLikeLayout,
                             onOpenScene = { sceneId, scenes, randomShuffle ->
@@ -734,7 +695,7 @@ fun StashNavHost(
                             onOpenShorts = { navigateTopLevel(TopLevelDestination.ForYou) },
                         )
                     }
-                    composable(TopLevelDestination.Explore.route) {
+                    entry<StashDestination.Explore> {
                         var segment by rememberSaveable { mutableStateOf(ExploreSegment.Videos) }
                         val segmentTabs: @Composable () -> Unit = {
                             ExploreSegmentRow(
@@ -763,7 +724,7 @@ fun StashNavHost(
                                     -> GalleryRoute(
                                         isFoldLikeLayout = isFoldLikeLayout,
                                         onOpenGallery = { galleryId ->
-                                            navController.navigate(galleryDetailRouteForGallery(galleryId))
+                                            navigator.navigate(StashDestination.GalleryDetail(galleryId))
                                         },
                                         onOpenPhoto = { index, images ->
                                             activeGalleryPhotoViewer = ActiveGalleryPhotoViewer(
@@ -782,43 +743,43 @@ fun StashNavHost(
                               }
                         }
                     }
-                    composable(TopLevelDestination.ForYou.route) {
+                    entry<StashDestination.ForYou> {
                         ShortsRoute(
                             isFoldLikeLayout = isFoldLikeLayout,
                             onOpenPerformer = { performerId ->
-                                navController.navigate(performerProfileRouteForPerformer(performerId))
+                                navigator.navigate(StashDestination.PerformerProfile(performerId))
                             },
                             onOpenSceneInPlayer = { sceneId, scenes ->
                                 openPlaybackQueueScene(sceneId = sceneId, scenes = scenes)
                             },
                         )
                     }
-                    composable(TopLevelDestination.Performers.route) {
-                        CompositionLocalProvider(LocalStashNavAnimatedScope provides this) {
+                    entry<StashDestination.Performers> {
+                        CompositionLocalProvider(LocalStashNavAnimatedScope provides LocalNavAnimatedContentScope.current) {
                             PerformersRoute(
                                 isFoldLikeLayout = isFoldLikeLayout,
                                 onOpenPerformer = { performerId ->
-                                    navController.navigate(performerProfileRouteForPerformer(performerId))
+                                    navigator.navigate(StashDestination.PerformerProfile(performerId))
                                 },
-                                onOpenReview = { navController.navigate(PerformerReviewRoutePath) },
+                                onOpenReview = { navigator.navigate(StashDestination.PerformerReview) },
                             )
                         }
                     }
-                    composable(PerformerProfileRoutePattern) { backStackEntry ->
-                      CompositionLocalProvider(LocalStashNavAnimatedScope provides this) {
+                    entry<StashDestination.PerformerProfile> { key ->
+                      CompositionLocalProvider(LocalStashNavAnimatedScope provides LocalNavAnimatedContentScope.current) {
                         PerformerProfileRoute(
-                            performerId = backStackEntry.arguments?.getString("performerId").orEmpty(),
+                            performerId = key.performerId,
                             isFoldLikeLayout = isFoldLikeLayout,
                             onOpenLightbox = { request -> activeFeedLightbox = request },
-                            onOpenPerformer = { id -> navController.navigate(performerProfileRouteForPerformer(id)) },
+                            onOpenPerformer = { id -> navigator.navigate(StashDestination.PerformerProfile(id)) },
                             onNavigateBack = {
-                                if (!navController.popBackStack()) navigateTopLevel(TopLevelDestination.Performers)
+                                if (!navigator.pop()) navigateTopLevel(TopLevelDestination.Performers)
                             },
                             onOpenScene = { sceneId, scenes, shuffle ->
                                 openPlaybackQueueScene(sceneId = sceneId, scenes = scenes, randomShuffle = shuffle)
                             },
                             onOpenGallery = { galleryId ->
-                                navController.navigate(galleryDetailRouteForGallery(galleryId))
+                                navigator.navigate(StashDestination.GalleryDetail(galleryId))
                             },
                             onOpenPhoto = { index, images ->
                                 activeGalleryPhotoViewer = ActiveGalleryPhotoViewer(
@@ -829,32 +790,32 @@ fun StashNavHost(
                         )
                       }
                     }
-                    composable(TopLevelDestination.Library.route) {
+                    entry<StashDestination.Library> {
                         LibraryRoute(
                             isFoldLikeLayout = isFoldLikeLayout,
                             hasAvailableUpdate = availableUpdateNotice != null,
                             onOpenQueue = { navigateSecondary(QueueRoutePath) },
                             onOpenSettings = { navigateSecondary(SettingsDestinations.Root) },
                             onOpenDashboard = { navigateSecondary(LegacyHomeRoutePath) },
-                            onBack = { if (!navController.popBackStack()) navigateTopLevel(TopLevelDestination.Home) },
+                            onBack = { if (!navigator.pop()) navigateTopLevel(TopLevelDestination.Home) },
                             onOpenSettingsSection = { route -> navigateSecondary(route) },
-                            onOpenDownloads = { navigateSecondary(DownloadsRoutePath) },
+                            onOpenDownloads = { navigator.navigate(StashDestination.Downloads) },
                             onOpenScene = { sceneId, scenes -> openPlaybackQueueScene(sceneId = sceneId, scenes = scenes) },
                         )
                     }
-                    composable(DownloadsRoutePath) {
+                    entry<StashDestination.Downloads> {
                         DownloadsRoute(
                             isFoldLikeLayout = isFoldLikeLayout,
-                            onBack = { if (!navController.popBackStack()) navigateTopLevel(TopLevelDestination.Home) },
+                            onBack = { if (!navigator.pop()) navigateTopLevel(TopLevelDestination.Home) },
                             onOpenScene = ::showPlayer,
-                            onOpenGallery = { galleryId -> navController.navigate(galleryDetailRouteForGallery(galleryId)) },
+                            onOpenGallery = { galleryId -> navigator.navigate(StashDestination.GalleryDetail(galleryId)) },
                         )
                     }
-                    composable(GalleryRoutePath) {
+                    entry<StashDestination.Galleries> {
                         GalleryRoute(
                             isFoldLikeLayout = isFoldLikeLayout,
                             onOpenGallery = { galleryId ->
-                                navController.navigate(galleryDetailRouteForGallery(galleryId))
+                                navigator.navigate(StashDestination.GalleryDetail(galleryId))
                             },
                             onOpenPhoto = { index, images ->
                                 activeGalleryPhotoViewer = ActiveGalleryPhotoViewer(
@@ -865,12 +826,12 @@ fun StashNavHost(
                             onOpenSettings = { navigateSecondary(SettingsDestinations.Root) },
                         )
                     }
-                    composable("gallery/{galleryId}") { backStackEntry ->
+                    entry<StashDestination.GalleryDetail> { key ->
                         GalleryDetailRoute(
-                            galleryId = backStackEntry.arguments?.getString("galleryId") ?: "",
+                            galleryId = key.galleryId,
                             isFoldLikeLayout = isFoldLikeLayout,
                             onNavigateBack = {
-                                if (!navController.popBackStack()) {
+                                if (!navigator.pop()) {
                                     navigateTopLevel(TopLevelDestination.Explore)
                                 }
                             },
@@ -885,36 +846,29 @@ fun StashNavHost(
                                 playerLandscapeAutoFullscreen = false
                                 showPlayer(sceneId)
                             },
-                            onOpenGallery = { linkedGalleryId -> navController.navigate(galleryDetailRouteForGallery(linkedGalleryId)) },
+                            onOpenGallery = { linkedGalleryId -> navigator.navigate(StashDestination.GalleryDetail(linkedGalleryId)) },
                             onOpenSettings = { navigateSecondary(SettingsDestinations.Root) },
-                            onEditGallery = { editedGalleryId -> navController.navigate(editItemRoute(EditableKind.Gallery, editedGalleryId)) },
-                            onIdentifyGallery = { galleryToIdentify -> navController.navigate(editItemRoute(EditableKind.Gallery, galleryToIdentify, identify = true)) },
+                            onEditGallery = { editedGalleryId -> navigator.navigate(StashDestination.EditItem(EditableKind.Gallery, editedGalleryId)) },
+                            onIdentifyGallery = { galleryToIdentify -> navigator.navigate(StashDestination.EditItem(EditableKind.Gallery, galleryToIdentify, identify = true)) },
                         )
                     }
-                    composable(
-                        EditItemRoutePattern,
-                        arguments = listOf(navArgument("identify") { type = NavType.BoolType; defaultValue = false }),
-                    ) { backStackEntry ->
-                        val kind = backStackEntry.arguments?.getString("kind")?.let { name -> EditableKind.entries.firstOrNull { it.name == name } }
-                        val itemId = backStackEntry.arguments?.getString("itemId").orEmpty()
-                        if (kind != null && itemId.isNotEmpty()) {
-                            EditItemRoute(
-                                kind = kind,
-                                id = itemId,
-                                isFoldLikeLayout = isFoldLikeLayout,
-                                startIdentify = backStackEntry.arguments?.getBoolean("identify") == true,
-                                onBack = { if (!navController.popBackStack()) navigateTopLevel(TopLevelDestination.Home) },
-                            )
-                        }
+                    entry<StashDestination.EditItem> { key ->
+                        EditItemRoute(
+                            kind = key.kind,
+                            id = key.itemId,
+                            isFoldLikeLayout = isFoldLikeLayout,
+                            startIdentify = key.identify,
+                            onBack = { if (!navigator.pop()) navigateTopLevel(TopLevelDestination.Home) },
+                        )
                     }
-                    composable(PerformerReviewRoutePath) {
+                    entry<StashDestination.PerformerReview> {
                         PerformerReviewRoute(
-                            onBack = { if (!navController.popBackStack()) navigateTopLevel(TopLevelDestination.Performers) },
+                            onBack = { if (!navigator.pop()) navigateTopLevel(TopLevelDestination.Performers) },
                             onOpenScene = { sceneId -> openPlaybackQueueScene(sceneId = sceneId, scenes = emptyList()) },
-                            onOpenPerformer = { id -> navController.navigate(performerProfileRouteForPerformer(id)) },
+                            onOpenPerformer = { id -> navigator.navigate(StashDestination.PerformerProfile(id)) },
                         )
                     }
-                    composable(QueueRoutePath) {
+                    entry<StashDestination.Queue> {
                         QueueRoute(
                             isFoldLikeLayout = isFoldLikeLayout,
                             currentSceneId = playbackQueue.currentSceneId,
@@ -927,37 +881,69 @@ fun StashNavHost(
                             },
                             onOpenBrowse = { navigateTopLevel(TopLevelDestination.Explore) },
                             onOpenExplore = { navigateTopLevel(TopLevelDestination.Explore) },
-                            onNavigateBack = { if (!navController.popBackStack()) navigateTopLevel(TopLevelDestination.Home) },
+                            onNavigateBack = { if (!navigator.pop()) navigateTopLevel(TopLevelDestination.Home) },
                         )
                     }
-                    composable(SettingsDestinations.Root) {
+                    entry<StashDestination.Settings> {
                         SettingsRoute(
                             isFoldLikeLayout = isFoldLikeLayout,
                             hasAvailableUpdate = availableUpdateNotice != null,
-                            onOpenSection = { route -> navController.navigate(route) },
-                            onNavigateBack = { if (!navController.popBackStack()) navigateTopLevel(TopLevelDestination.Home) },
+                            onOpenSection = { route -> navigateSecondary(route) },
+                            onNavigateBack = { if (!navigator.pop()) navigateTopLevel(TopLevelDestination.Home) },
                         )
                     }
-                    SettingsSection.entries.forEach { section ->
-                        composable(section.route) {
-                            SettingsDetailRoute(
-                                section = section,
-                                isFoldLikeLayout = isFoldLikeLayout,
-                                availableUpdateNotice = availableUpdateNotice,
-                                onUpdateNoticeChange = { availableUpdateNotice = it },
-                                onNavigateBack = {
-                                    if (!navController.popBackStack()) {
-                                        navController.navigate(SettingsDestinations.Root) {
-                                            launchSingleTop = true
-                                        }
-                                    }
-                                },
-                                onOpenOnboarding = { navController.navigate(SetupResetRoute) },
-                                onOpenDownloads = { navController.navigate(DownloadsRoutePath) { launchSingleTop = true } },
-                            )
-                        }
+                    entry<StashDestination.SettingsDetail> { key ->
+                        SettingsDetailRoute(
+                            section = key.section,
+                            isFoldLikeLayout = isFoldLikeLayout,
+                            availableUpdateNotice = availableUpdateNotice,
+                            onUpdateNoticeChange = { availableUpdateNotice = it },
+                            onNavigateBack = {
+                                if (!navigator.pop()) {
+                                    navigator.navigate(StashDestination.Settings)
+                                }
+                            },
+                            onOpenOnboarding = { navigator.navigate(StashDestination.SetupReset) },
+                            onOpenDownloads = { navigator.navigate(StashDestination.Downloads) },
+                        )
                     }
                 }
+                // Each tab keeps its own entries (saved state, view models) while another tab is shown.
+                val decoratedByTab = StashTab.entries.associateWith { tab ->
+                    key(tab) {
+                        rememberDecoratedNavEntries(
+                            navigator.stacks.getValue(tab),
+                            listOf(rememberSaveableStateHolderNavEntryDecorator<NavKey>(), rememberViewModelStoreNavEntryDecorator()),
+                            entryProvider,
+                        )
+                    }
+                }
+                val homeEntries = decoratedByTab.getValue(StashTab.Home)
+                val entries = if (navigator.currentTab == StashTab.Home) homeEntries else listOf(homeEntries.first()) + decoratedByTab.getValue(navigator.currentTab)
+                // Tabs cross-fade; pushed screens slide in a little and settle on a spring. The same
+                // transitions drive the predictive back preview.
+                NavDisplay(
+                    entries = entries,
+                    modifier = Modifier.fillMaxSize(),
+                    onBack = { navigator.pop() },
+                    transitionSpec = {
+                        if (navigator.lastChangeWasTabSwitch) {
+                            fadeIn(tween(200)) togetherWith fadeOut(tween(160))
+                        } else {
+                            (fadeIn(tween(220)) + slideInHorizontally(stashSpring()) { it / 10 }) togetherWith fadeOut(tween(160))
+                        }
+                    },
+                    popTransitionSpec = {
+                        if (navigator.lastChangeWasTabSwitch) {
+                            fadeIn(tween(220)) togetherWith fadeOut(tween(160))
+                        } else {
+                            fadeIn(tween(220)) togetherWith (fadeOut(tween(180)) + slideOutHorizontally(stashSpring()) { it / 10 })
+                        }
+                    },
+                    predictivePopTransitionSpec = {
+                        fadeIn(tween(220)) togetherWith (fadeOut(tween(180)) + slideOutHorizontally(stashSpring()) { it / 10 })
+                    },
+                )
                 }
                 }
             }
@@ -989,19 +975,19 @@ fun StashNavHost(
                         onOpenScene = { nextSceneId -> replaceCurrentPlayerScene(nextSceneId) },
                         onOpenSettings = {
                             playerMinimized = true
-                            navController.navigate(SettingsDestinations.Root)
+                            navigator.navigate(StashDestination.Settings)
                         },
                         onEditScene = { editedSceneId ->
                             playerMinimized = true
-                            navController.navigate(editItemRoute(EditableKind.Scene, editedSceneId))
+                            navigator.navigate(StashDestination.EditItem(EditableKind.Scene, editedSceneId))
                         },
                         onIdentifyScene = { sceneToIdentify ->
                             playerMinimized = true
-                            navController.navigate(editItemRoute(EditableKind.Scene, sceneToIdentify, identify = true))
+                            navigator.navigate(StashDestination.EditItem(EditableKind.Scene, sceneToIdentify, identify = true))
                         },
                         onOpenPerformer = { performerId ->
                             playerMinimized = true
-                            navController.navigate(performerProfileRouteForPerformer(performerId))
+                            navigator.navigate(StashDestination.PerformerProfile(performerId))
                         },
                         onExitPlayer = ::exitPlayer,
                         onPlaylistDrawerOpen = ::ensurePlaylistTrailingItems,
@@ -1042,11 +1028,11 @@ fun StashNavHost(
                     onClosed = request.onClosed,
                     onOpenLinkedGallery = { galleryId ->
                         activeFeedLightbox = null
-                        navController.navigate(galleryDetailRouteForGallery(galleryId))
+                        navigator.navigate(StashDestination.GalleryDetail(galleryId))
                     },
                     onEditImage = { imageId ->
                         activeFeedLightbox = null
-                        navController.navigate(editItemRoute(EditableKind.Image, imageId))
+                        navigator.navigate(StashDestination.EditItem(EditableKind.Image, imageId))
                     },
                 )
             }
@@ -1059,15 +1045,15 @@ fun StashNavHost(
                     modifier = Modifier.fillMaxSize(),
                     onOpenLinkedGallery = { galleryId ->
                         activeGalleryPhotoViewer = null
-                        navController.navigate(galleryDetailRouteForGallery(galleryId))
+                        navigator.navigate(StashDestination.GalleryDetail(galleryId))
                     },
                     onEditImage = { imageId ->
                         activeGalleryPhotoViewer = null
-                        navController.navigate(editItemRoute(EditableKind.Image, imageId))
+                        navigator.navigate(StashDestination.EditItem(EditableKind.Image, imageId))
                     },
                     onIdentifyImage = { imageId ->
                         activeGalleryPhotoViewer = null
-                        navController.navigate(editItemRoute(EditableKind.Image, imageId, identify = true))
+                        navigator.navigate(StashDestination.EditItem(EditableKind.Image, imageId, identify = true))
                     },
                 )
             }

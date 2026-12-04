@@ -1,0 +1,41 @@
+fragment PerformerCardFields on Performer {
+  id
+  name
+  image_path
+  favorite
+  gender
+  scene_count
+  image_count
+  gallery_count
+  rating100
+  o_counter
+}
+
+query FindPerformerCards($perPage: Int!, $page: Int!, $q: String, $sort: String!, $direction: SortDirectionEnum!, $performerFilter: PerformerFilterType) {
+  findPerformers(filter: { per_page: $perPage, page: $page, q: $q, sort: $sort, direction: $direction }, performer_filter: $performerFilter) {
+    count
+    performers {
+      ...PerformerCardFields
+    }
+  }
+}
+
+query FindPerformerDetail($id: ID!) {
+  findPerformer(id: $id) {
+    ...PerformerCardFields
+    alias_list
+    details
+    birthdate
+    country
+    ethnicity
+    height_cm
+    hair_color
+    eye_color
+    urls
+    tags { id name }
+  }
+}
+
+mutation PerformerSetFavorite($id: ID!, $favorite: Boolean!) {
+  performerUpdate(input: { id: $id, favorite: $favorite }) { id favorite }
+}

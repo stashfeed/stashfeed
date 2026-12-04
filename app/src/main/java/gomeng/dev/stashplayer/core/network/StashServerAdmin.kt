@@ -1,5 +1,18 @@
 package gomeng.dev.stashplayer.core.network
 
+import gomeng.dev.stashplayer.graphql.AdminAutoTagMutation
+import gomeng.dev.stashplayer.graphql.AdminCleanMutation
+import gomeng.dev.stashplayer.graphql.AdminGenerateMutation
+import gomeng.dev.stashplayer.graphql.AdminPluginsQuery
+import gomeng.dev.stashplayer.graphql.AdminRunPluginOperationMutation
+import gomeng.dev.stashplayer.graphql.ConfigurePluginMutation
+import gomeng.dev.stashplayer.graphql.GenerateDefaultsQuery
+import gomeng.dev.stashplayer.graphql.PluginSettingsQuery
+import gomeng.dev.stashplayer.graphql.ReloadPluginsMutation
+import gomeng.dev.stashplayer.graphql.RunPluginTaskMutation
+import gomeng.dev.stashplayer.graphql.RunPluginTaskWithArgsMutation
+import gomeng.dev.stashplayer.graphql.SetPluginsEnabledMutation
+import gomeng.dev.stashplayer.graphql.StopJobMutation
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -105,97 +118,31 @@ class StashServerAdminClient(private val client: StashGraphQlClient) {
     }
 
     private companion object {
-        val PLUGINS_QUERY = """
-            query AdminPlugins {
-              plugins {
-                id
-                name
-                version
-                description
-                enabled
-                tasks { name description }
-              }
-            }
-        """
+        val PLUGINS_QUERY = AdminPluginsQuery.OPERATION_DOCUMENT
 
-        val SET_PLUGINS_ENABLED_MUTATION = """
-            mutation SetPluginsEnabled(${'$'}map: BoolMap!) {
-              setPluginsEnabled(enabledMap: ${'$'}map)
-            }
-        """
+        val SET_PLUGINS_ENABLED_MUTATION = SetPluginsEnabledMutation.OPERATION_DOCUMENT
 
-        val RELOAD_PLUGINS_MUTATION = """
-            mutation ReloadPlugins { reloadPlugins }
-        """
+        val RELOAD_PLUGINS_MUTATION = ReloadPluginsMutation.OPERATION_DOCUMENT
 
-        val RUN_PLUGIN_TASK_MUTATION = """
-            mutation RunPluginTask(${'$'}pluginId: ID!, ${'$'}taskName: String!) {
-              runPluginTask(plugin_id: ${'$'}pluginId, task_name: ${'$'}taskName)
-            }
-        """
+        val RUN_PLUGIN_TASK_MUTATION = RunPluginTaskMutation.OPERATION_DOCUMENT
 
-        val RUN_PLUGIN_TASK_WITH_ARGS_MUTATION = """
-            mutation RunPluginTaskWithArgs(${'$'}pluginId: ID!, ${'$'}taskName: String!, ${'$'}args: Map) {
-              runPluginTask(plugin_id: ${'$'}pluginId, task_name: ${'$'}taskName, args_map: ${'$'}args)
-            }
-        """
+        val RUN_PLUGIN_TASK_WITH_ARGS_MUTATION = RunPluginTaskWithArgsMutation.OPERATION_DOCUMENT
 
-        val RUN_PLUGIN_OPERATION_MUTATION = """
-            mutation AdminRunPluginOperation(${'$'}pluginId: ID!, ${'$'}args: Map!) {
-              runPluginOperation(plugin_id: ${'$'}pluginId, args: ${'$'}args)
-            }
-        """
+        val RUN_PLUGIN_OPERATION_MUTATION = AdminRunPluginOperationMutation.OPERATION_DOCUMENT
 
-        val PLUGIN_SETTINGS_QUERY = """
-            query PluginSettings { configuration { plugins } }
-        """
+        val PLUGIN_SETTINGS_QUERY = PluginSettingsQuery.OPERATION_DOCUMENT
 
-        val CONFIGURE_PLUGIN_MUTATION = """
-            mutation ConfigurePlugin(${'$'}pluginId: ID!, ${'$'}input: Map!) {
-              configurePlugin(plugin_id: ${'$'}pluginId, input: ${'$'}input)
-            }
-        """
+        val CONFIGURE_PLUGIN_MUTATION = ConfigurePluginMutation.OPERATION_DOCUMENT
 
-        val GENERATE_DEFAULTS_QUERY = """
-            query GenerateDefaults {
-              configuration {
-                defaults {
-                  generate {
-                    covers
-                    previews
-                    imagePreviews
-                    sprites
-                    phashes
-                    markers
-                    imageThumbnails
-                    clipPreviews
-                  }
-                }
-              }
-            }
-        """
+        val GENERATE_DEFAULTS_QUERY = GenerateDefaultsQuery.OPERATION_DOCUMENT
 
-        val GENERATE_MUTATION = """
-            mutation AdminGenerate(${'$'}input: GenerateMetadataInput!) {
-              metadataGenerate(input: ${'$'}input)
-            }
-        """
+        val GENERATE_MUTATION = AdminGenerateMutation.OPERATION_DOCUMENT
 
-        val AUTO_TAG_MUTATION = """
-            mutation AdminAutoTag(${'$'}input: AutoTagMetadataInput!) {
-              metadataAutoTag(input: ${'$'}input)
-            }
-        """
+        val AUTO_TAG_MUTATION = AdminAutoTagMutation.OPERATION_DOCUMENT
 
-        val CLEAN_MUTATION = """
-            mutation AdminClean(${'$'}input: CleanMetadataInput!) {
-              metadataClean(input: ${'$'}input)
-            }
-        """
+        val CLEAN_MUTATION = AdminCleanMutation.OPERATION_DOCUMENT
 
-        val STOP_JOB_MUTATION = """
-            mutation StopJob(${'$'}id: ID!) { stopJob(job_id: ${'$'}id) }
-        """
+        val STOP_JOB_MUTATION = StopJobMutation.OPERATION_DOCUMENT
     }
 }
 

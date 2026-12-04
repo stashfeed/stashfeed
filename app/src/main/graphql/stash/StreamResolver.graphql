@@ -1,0 +1,303 @@
+query Version { version { version } }
+
+query ServerLibrarySettings {
+  configuration {
+    general {
+      createGalleriesFromFolders
+      stashes { path }
+    }
+    defaults {
+      scan {
+        rescan
+        scanGenerateCovers
+        scanGeneratePreviews
+        scanGenerateImagePreviews
+        scanGenerateSprites
+        scanGeneratePhashes
+        scanGenerateThumbnails
+        scanGenerateImagePhashes
+        scanGenerateClipPreviews
+      }
+    }
+    ui
+  }
+}
+
+mutation ConfigureGeneral($input: ConfigGeneralInput!) {
+  configureGeneral(input: $input) {
+    createGalleriesFromFolders
+  }
+}
+
+mutation MetadataScan($input: ScanMetadataInput!) {
+  metadataScan(input: $input)
+}
+
+mutation ConfigureUISetting($key: String!, $value: Any) {
+  configureUISetting(key: $key, value: $value)
+}
+
+query Directory($path: String!) {
+  directory(path: $path) {
+    path
+    parent
+    directories
+  }
+}
+
+mutation MetadataGenerate($input: GenerateMetadataInput!) {
+  metadataGenerate(input: $input)
+}
+
+query FindJob($input: FindJobInput!) {
+  findJob(input: $input) {
+    id
+    status
+  }
+}
+
+query JobQueue {
+  jobQueue {
+    id
+    status
+    description
+    progress
+    subTasks
+    error
+  }
+}
+
+query FindScenes($perPage: Int!, $page: Int!, $q: String, $sort: String!, $direction: SortDirectionEnum!, $sceneFilter: SceneFilterType) {
+  findScenes(filter: { per_page: $perPage, page: $page, sort: $sort, direction: $direction, q: $q }, scene_filter: $sceneFilter) {
+    count
+    scenes {
+      id
+      title
+      resume_time
+      play_count
+      o_counter
+      rating100
+      date
+      created_at
+      studio { name }
+      performers { id name }
+      files {
+        ... on VideoFile {
+          duration
+          width
+          height
+          path
+          basename
+        }
+      }
+      paths { screenshot preview webp sprite }
+      tags { id name }
+    }
+  }
+}
+
+query FindGalleries($perPage: Int!, $page: Int!, $q: String, $sort: String!, $direction: SortDirectionEnum!, $galleryFilter: GalleryFilterType) {
+  findGalleries(filter: { per_page: $perPage, page: $page, q: $q, sort: $sort, direction: $direction }, gallery_filter: $galleryFilter) {
+    count
+    galleries {
+      id
+      title
+      date
+      created_at
+      rating100
+      image_count
+      details
+      organized
+      studio { name }
+      tags { id name }
+      performers { id name }
+      scenes { id title }
+      folder { path basename }
+      files {
+        path
+        basename
+        size
+      }
+      paths { cover preview }
+    }
+  }
+}
+
+query FindGalleryImages($perPage: Int!, $page: Int!, $q: String, $sort: String!, $direction: SortDirectionEnum!, $imageFilter: ImageFilterType) {
+  findImages(filter: { per_page: $perPage, page: $page, q: $q, sort: $sort, direction: $direction }, image_filter: $imageFilter) {
+    count
+    images {
+      id
+      title
+      date
+      rating100
+      details
+      photographer
+      organized
+      o_counter
+      paths { thumbnail preview image }
+      visual_files {
+        ... on ImageFile {
+          path
+          basename
+          width
+          height
+          size
+        }
+      }
+      studio { name }
+      tags { id name }
+      performers { id name }
+      galleries { id title }
+    }
+  }
+}
+
+query FindGalleryDetail($id: ID!) {
+  findGallery(id: $id) {
+    id
+    title
+    date
+    rating100
+    image_count
+    details
+    code
+    photographer
+    organized
+    studio { name }
+    tags { id name }
+    performers { id name }
+    scenes { id title }
+    folder { path basename }
+    files {
+      path
+      basename
+      size
+    }
+    chapters {
+      id
+      title
+      image_index
+    }
+    paths { cover preview }
+  }
+}
+
+query FindScene($id: ID!) {
+  findScene(id: $id) {
+    id
+    title
+    rating100
+    resume_time
+    play_count
+    o_counter
+    studio { name }
+    files {
+      ... on VideoFile {
+        duration
+        width
+        height
+        path
+        basename
+      }
+    }
+    paths { stream screenshot vtt sprite caption }
+    captions { language_code caption_type }
+    tags { id name }
+    sceneStreams { url mime_type label }
+  }
+}
+
+query FindTags($perPage: Int!, $page: Int!, $q: String, $sort: String!, $direction: SortDirectionEnum!) {
+  findTags(filter: { per_page: $perPage, page: $page, q: $q, sort: $sort, direction: $direction }) {
+    count
+    tags {
+      id
+      name
+    }
+  }
+}
+
+query FindStudios($perPage: Int!, $page: Int!, $q: String, $sort: String!, $direction: SortDirectionEnum!) {
+  findStudios(filter: { per_page: $perPage, page: $page, q: $q, sort: $sort, direction: $direction }) {
+    count
+    studios {
+      id
+      name
+    }
+  }
+}
+
+query FindPerformers($perPage: Int!, $page: Int!, $q: String, $sort: String!, $direction: SortDirectionEnum!) {
+  findPerformers(filter: { per_page: $perPage, page: $page, q: $q, sort: $sort, direction: $direction }) {
+    count
+    performers {
+      id
+      name
+    }
+  }
+}
+
+query AllTags {
+  allTags {
+    id
+    name
+    aliases
+  }
+}
+
+mutation TagCreate($input: TagCreateInput!) {
+  tagCreate(input: $input) { id name }
+}
+
+mutation SceneTagsUpdate($input: SceneUpdateInput!) {
+  sceneUpdate(input: $input) { id tags { id name } }
+}
+
+query Plugins {
+  plugins {
+    id
+    name
+    enabled
+  }
+}
+
+mutation RunPluginOperation($pluginId: ID!, $args: Map!) {
+  runPluginOperation(plugin_id: $pluginId, args: $args)
+}
+
+mutation SceneSaveActivity($id: ID!, $resume_time: Float, $playDuration: Float) {
+  sceneSaveActivity(id: $id, resume_time: $resume_time, playDuration: $playDuration)
+}
+
+mutation SceneAddPlay($id: ID!, $times: [Timestamp!]) {
+  sceneAddPlay(id: $id, times: $times) { count history }
+}
+
+mutation SceneAddO($id: ID!) {
+  sceneAddO(id: $id) { count history }
+}
+
+mutation SceneUpdate($input: SceneUpdateInput!) {
+  sceneUpdate(input: $input) { id rating100 o_counter }
+}
+
+mutation ImageUpdate($input: ImageUpdateInput!) {
+  imageUpdate(input: $input) { id rating100 o_counter }
+}
+
+mutation ImageIncrementO($id: ID!) {
+  imageIncrementO(id: $id)
+}
+
+mutation ImageDecrementO($id: ID!) {
+  imageDecrementO(id: $id)
+}
+
+mutation ImageResetO($id: ID!) {
+  imageResetO(id: $id)
+}
+
+mutation ScenesDestroy($input: ScenesDestroyInput!) {
+  scenesDestroy(input: $input)
+}

@@ -1,0 +1,7 @@
+query DownloaderLibraries { configuration { general { stashes { path excludeVideo excludeImage } } } }
+
+query DownloaderSceneByPath($path: String!) {
+  findScenes(scene_filter: { path: { value: $path, modifier: EQUALS } }, filter: { per_page: 1 }) {
+    scenes { id }
+  }
+}

@@ -1,0 +1,77 @@
+fragment FeedPerformer on Performer { id name image_path gender favorite }
+
+query HomeFeedScenes($perPage: Int!, $sort: String!, $sceneFilter: SceneFilterType) {
+  findScenes(filter: { per_page: $perPage, page: 1, sort: $sort, direction: DESC }, scene_filter: $sceneFilter) {
+    scenes {
+      id
+      title
+      date
+      created_at
+      resume_time
+      play_count
+      o_counter
+      rating100
+      studio { name }
+      files { ... on VideoFile { duration width height basename } }
+      paths { screenshot preview webp }
+      tags { id name }
+      performers { ...FeedPerformer }
+    }
+  }
+}
+
+query HomeFeedGalleries($perPage: Int!, $sort: String!, $galleryFilter: GalleryFilterType) {
+  findGalleries(filter: { per_page: $perPage, page: 1, sort: $sort, direction: DESC }, gallery_filter: $galleryFilter) {
+    galleries {
+      id
+      title
+      date
+      created_at
+      image_count
+      studio { name }
+      folder { path basename }
+      files { path basename }
+      paths { cover }
+      performers { ...FeedPerformer }
+    }
+  }
+}
+
+query FeedScenesPage($perPage: Int!, $page: Int!, $sort: String!, $sceneFilter: SceneFilterType) {
+  findScenes(filter: { per_page: $perPage, page: $page, sort: $sort, direction: DESC }, scene_filter: $sceneFilter) {
+    count
+    scenes {
+      id
+      title
+      date
+      created_at
+      resume_time
+      play_count
+      o_counter
+      rating100
+      studio { name }
+      files { ... on VideoFile { duration width height basename } }
+      paths { screenshot preview webp }
+      tags { id name }
+      performers { ...FeedPerformer }
+    }
+  }
+}
+
+query FeedGalleriesPage($perPage: Int!, $page: Int!, $sort: String!, $galleryFilter: GalleryFilterType) {
+  findGalleries(filter: { per_page: $perPage, page: $page, sort: $sort, direction: DESC }, gallery_filter: $galleryFilter) {
+    count
+    galleries {
+      id
+      title
+      date
+      created_at
+      image_count
+      studio { name }
+      folder { path basename }
+      files { path basename }
+      paths { cover }
+      performers { ...FeedPerformer }
+    }
+  }
+}

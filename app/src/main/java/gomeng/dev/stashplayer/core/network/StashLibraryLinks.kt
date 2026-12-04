@@ -1,5 +1,23 @@
 package gomeng.dev.stashplayer.core.network
 
+import gomeng.dev.stashplayer.graphql.LinksAddGalleryImagesMutation
+import gomeng.dev.stashplayer.graphql.LinksBulkImageUpdateMutation
+import gomeng.dev.stashplayer.graphql.LinksGalleriesByPathQuery
+import gomeng.dev.stashplayer.graphql.LinksGalleriesByUrlQuery
+import gomeng.dev.stashplayer.graphql.LinksGalleryCreateMutation
+import gomeng.dev.stashplayer.graphql.LinksGalleryUpdateMutation
+import gomeng.dev.stashplayer.graphql.LinksImageUpdateMutation
+import gomeng.dev.stashplayer.graphql.LinksImagesByPathQuery
+import gomeng.dev.stashplayer.graphql.LinksImagesByUrlQuery
+import gomeng.dev.stashplayer.graphql.LinksPerformerCreateMutation
+import gomeng.dev.stashplayer.graphql.LinksPerformersByNameQuery
+import gomeng.dev.stashplayer.graphql.LinksPerformersByUrlQuery
+import gomeng.dev.stashplayer.graphql.LinksSceneUpdateMutation
+import gomeng.dev.stashplayer.graphql.LinksScenesByUrlQuery
+import gomeng.dev.stashplayer.graphql.LinksStudioCreateMutation
+import gomeng.dev.stashplayer.graphql.LinksStudiosByNameQuery
+import gomeng.dev.stashplayer.graphql.LinksTagCreateMutation
+import gomeng.dev.stashplayer.graphql.LinksTagsByNameQuery
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -104,80 +122,24 @@ class StashLibraryLinks(private val client: StashGraphQlClient) {
     }
 
     private companion object {
-        val FIND_SCENES_BY_URL = """
-            query LinksScenesByUrl(${'$'}url: String!) {
-              findScenes(scene_filter: { url: { value: ${'$'}url, modifier: INCLUDES } }, filter: { per_page: 1 }) { scenes { id } }
-            }
-        """
-        val FIND_GALLERIES_BY_URL = """
-            query LinksGalleriesByUrl(${'$'}url: String!) {
-              findGalleries(gallery_filter: { url: { value: ${'$'}url, modifier: INCLUDES } }, filter: { per_page: 1 }) { galleries { id } }
-            }
-        """
-        val FIND_IMAGES_BY_URL = """
-            query LinksImagesByUrl(${'$'}url: String!) {
-              findImages(image_filter: { url: { value: ${'$'}url, modifier: INCLUDES } }, filter: { per_page: 1 }) { images { id } }
-            }
-        """
-        val FIND_IMAGES_BY_PATH = """
-            query LinksImagesByPath(${'$'}path: String!, ${'$'}modifier: CriterionModifier!, ${'$'}perPage: Int!) {
-              findImages(image_filter: { path: { value: ${'$'}path, modifier: ${'$'}modifier } }, filter: { per_page: ${'$'}perPage, sort: "path", direction: ASC }) {
-                images { id }
-              }
-            }
-        """
-        val FIND_GALLERIES_BY_PATH = """
-            query LinksGalleriesByPath(${'$'}path: String!) {
-              findGalleries(gallery_filter: { path: { value: ${'$'}path, modifier: EQUALS } }, filter: { per_page: 1 }) { galleries { id } }
-            }
-        """
-        val FIND_PERFORMERS_BY_URL = """
-            query LinksPerformersByUrl(${'$'}url: String!) {
-              findPerformers(performer_filter: { url: { value: ${'$'}url, modifier: INCLUDES } }, filter: { per_page: 1 }) { performers { id } }
-            }
-        """
-        val FIND_PERFORMERS_BY_NAME = """
-            query LinksPerformersByName(${'$'}q: String!) {
-              findPerformers(filter: { q: ${'$'}q, per_page: 25 }) { performers { id name alias_list } }
-            }
-        """
-        val FIND_TAGS_BY_NAME = """
-            query LinksTagsByName(${'$'}q: String!) {
-              findTags(filter: { q: ${'$'}q, per_page: 25 }) { tags { id name aliases } }
-            }
-        """
-        val FIND_STUDIOS_BY_NAME = """
-            query LinksStudiosByName(${'$'}q: String!) {
-              findStudios(filter: { q: ${'$'}q, per_page: 25 }) { studios { id name aliases } }
-            }
-        """
-        val CREATE_PERFORMER = """
-            mutation LinksPerformerCreate(${'$'}name: String!) { performerCreate(input: { name: ${'$'}name }) { id } }
-        """
-        val CREATE_TAG = """
-            mutation LinksTagCreate(${'$'}name: String!) { tagCreate(input: { name: ${'$'}name }) { id } }
-        """
-        val CREATE_STUDIO = """
-            mutation LinksStudioCreate(${'$'}name: String!) { studioCreate(input: { name: ${'$'}name }) { id } }
-        """
-        val SCENE_UPDATE = """
-            mutation LinksSceneUpdate(${'$'}input: SceneUpdateInput!) { sceneUpdate(input: ${'$'}input) { id } }
-        """
-        val IMAGE_UPDATE = """
-            mutation LinksImageUpdate(${'$'}input: ImageUpdateInput!) { imageUpdate(input: ${'$'}input) { id } }
-        """
-        val GALLERY_UPDATE = """
-            mutation LinksGalleryUpdate(${'$'}input: GalleryUpdateInput!) { galleryUpdate(input: ${'$'}input) { id } }
-        """
-        val GALLERY_CREATE = """
-            mutation LinksGalleryCreate(${'$'}input: GalleryCreateInput!) { galleryCreate(input: ${'$'}input) { id } }
-        """
-        val BULK_IMAGE_UPDATE = """
-            mutation LinksBulkImageUpdate(${'$'}input: BulkImageUpdateInput!) { bulkImageUpdate(input: ${'$'}input) { id } }
-        """
-        val ADD_GALLERY_IMAGES = """
-            mutation LinksAddGalleryImages(${'$'}input: GalleryAddInput!) { addGalleryImages(input: ${'$'}input) }
-        """
+        val FIND_SCENES_BY_URL = LinksScenesByUrlQuery.OPERATION_DOCUMENT
+        val FIND_GALLERIES_BY_URL = LinksGalleriesByUrlQuery.OPERATION_DOCUMENT
+        val FIND_IMAGES_BY_URL = LinksImagesByUrlQuery.OPERATION_DOCUMENT
+        val FIND_IMAGES_BY_PATH = LinksImagesByPathQuery.OPERATION_DOCUMENT
+        val FIND_GALLERIES_BY_PATH = LinksGalleriesByPathQuery.OPERATION_DOCUMENT
+        val FIND_PERFORMERS_BY_URL = LinksPerformersByUrlQuery.OPERATION_DOCUMENT
+        val FIND_PERFORMERS_BY_NAME = LinksPerformersByNameQuery.OPERATION_DOCUMENT
+        val FIND_TAGS_BY_NAME = LinksTagsByNameQuery.OPERATION_DOCUMENT
+        val FIND_STUDIOS_BY_NAME = LinksStudiosByNameQuery.OPERATION_DOCUMENT
+        val CREATE_PERFORMER = LinksPerformerCreateMutation.OPERATION_DOCUMENT
+        val CREATE_TAG = LinksTagCreateMutation.OPERATION_DOCUMENT
+        val CREATE_STUDIO = LinksStudioCreateMutation.OPERATION_DOCUMENT
+        val SCENE_UPDATE = LinksSceneUpdateMutation.OPERATION_DOCUMENT
+        val IMAGE_UPDATE = LinksImageUpdateMutation.OPERATION_DOCUMENT
+        val GALLERY_UPDATE = LinksGalleryUpdateMutation.OPERATION_DOCUMENT
+        val GALLERY_CREATE = LinksGalleryCreateMutation.OPERATION_DOCUMENT
+        val BULK_IMAGE_UPDATE = LinksBulkImageUpdateMutation.OPERATION_DOCUMENT
+        val ADD_GALLERY_IMAGES = LinksAddGalleryImagesMutation.OPERATION_DOCUMENT
     }
 }
 

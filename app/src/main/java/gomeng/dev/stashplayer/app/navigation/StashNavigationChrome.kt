@@ -1,12 +1,10 @@
 package gomeng.dev.stashplayer.app.navigation
 
-import gomeng.dev.stashplayer.core.network.EditableKind
 import androidx.annotation.StringRes
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.player.PlaybackOrientationMode
 import gomeng.dev.stashplayer.core.player.PlayerPresentationMode
 import gomeng.dev.stashplayer.core.ui.designsystem.StashTouch
-import java.net.URLEncoder
 
 internal val PlayerRoutePattern = "player/{sceneId}"
 
@@ -36,11 +34,6 @@ internal data class StashNavigationChromeVisualPolicy(
     val bottomBarUsesSystemNavigationInsets: Boolean,
 )
 
-internal data class TopLevelNavigationStatePolicy(
-    val saveState: Boolean,
-    val restoreState: Boolean,
-)
-
 internal enum class AppOrientationRequest {
     Portrait,
     Landscape,
@@ -68,23 +61,11 @@ internal fun stashNavigationChromeVisualPolicy(): StashNavigationChromeVisualPol
 
 internal fun isPlayerRoute(route: String?): Boolean = route == PlayerRoutePattern || route?.startsWith("player/") == true
 
-internal fun playerRouteForScene(sceneId: String): String =
-    "player/${sceneId.encodePlayerRouteSegment()}"
-
-internal fun galleryDetailRouteForGallery(galleryId: String): String =
-    "gallery/${galleryId.encodeRouteSegment()}"
-
 /** The editor for a scene, gallery or image. */
 internal const val EditItemRoutePattern = "edit/{kind}/{itemId}?identify={identify}"
 
 /** [identify]: open Stash Sense's performer search right away (the Identify shortcut). */
-internal fun editItemRoute(kind: EditableKind, id: String, identify: Boolean = false): String =
-    "edit/${kind.name}/${id.encodeRouteSegment()}?identify=$identify"
-
 internal const val PerformerProfileRoutePattern = "performer/{performerId}"
-
-internal fun performerProfileRouteForPerformer(performerId: String): String =
-    "performer/${performerId.encodeRouteSegment()}"
 
 internal fun shouldShowBottomNavigation(
     route: String?,
@@ -132,17 +113,8 @@ internal fun resolvePlayerPresentationLaunchStateForOpenedScene(
     PlayerPresentationLaunchState(PlayerPresentationMode.WatchPage, landscapeAutoFullscreen = false)
 }
 
-internal fun resolveTopLevelNavigationStatePolicy(destinationRoute: String): TopLevelNavigationStatePolicy =
-    if (destinationRoute == "settings") {
-        TopLevelNavigationStatePolicy(saveState = true, restoreState = false)
-    } else {
-        TopLevelNavigationStatePolicy(saveState = true, restoreState = true)
-    }
-
 internal const val SetupRoute = "setup"
 internal const val SetupResetRoute = "setup/reset"
-
-internal fun resolveStashStartDestination(hasSavedProfile: Boolean): String = if (hasSavedProfile) "home" else SetupRoute
 
 internal fun shouldRedirectSetupWithSavedProfile(hasSavedProfile: Boolean, route: String?): Boolean =
     hasSavedProfile && route == SetupRoute
@@ -159,9 +131,3 @@ internal fun topLevelDestinationLabelResourcesByRoute(): Map<String, Int> = TopL
 
 @StringRes
 internal fun topLevelDestinationLabelResource(route: String): Int = TopLevelDestinationLabelResourcesByRoute.getValue(route)
-
-private fun String.encodePlayerRouteSegment(): String =
-    encodeRouteSegment()
-
-private fun String.encodeRouteSegment(): String =
-    URLEncoder.encode(this, Charsets.UTF_8.name()).replace("+", "%20")

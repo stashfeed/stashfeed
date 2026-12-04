@@ -49,4 +49,8 @@ Stashfeed's typeface. The font is bundled unchanged; its license is in
 Built with [Jetpack Compose](https://developer.android.com/compose) and Material 3,
 [Media3 / ExoPlayer](https://github.com/androidx/media), [Coil](https://github.com/coil-kt/coil),
 [Room](https://developer.android.com/jetpack/androidx/releases/room), [OkHttp](https://github.com/square/okhttp) and
-[Moshi](https://github.com/square/moshi), each under its own license (mostly Apache 2.0).
+[Moshi](https://github.com/square/moshi), [Apollo Kotlin](https://github.com/apollographql/apollo-kotlin) and
+[Navigation 3](https://developer.android.com/guide/navigation/navigation-3), each under its own license (mostly Apache 2.0).
+
+`app/src/main/graphql/stash/schema.graphqls` is the GraphQL schema of [Stash](https://github.com/stashapp/stash)
+(AGPL-3.0), used at build time to check the app's queries.

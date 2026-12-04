@@ -1,5 +1,8 @@
 package gomeng.dev.stashplayer.core.network
 
+import gomeng.dev.stashplayer.graphql.FindPerformerCardsQuery
+import gomeng.dev.stashplayer.graphql.FindPerformerDetailQuery
+import gomeng.dev.stashplayer.graphql.PerformerSetFavoriteMutation
 import gomeng.dev.stashplayer.core.model.PerformerCardModel
 import gomeng.dev.stashplayer.core.model.PerformerDetailModel
 import gomeng.dev.stashplayer.core.model.PerformerListScope
@@ -11,53 +14,11 @@ import gomeng.dev.stashplayer.core.model.normalizeStashRandomSortSeed
 import org.json.JSONArray
 import org.json.JSONObject
 
-private const val PERFORMER_CARD_FIELDS = """
-    id
-    name
-    image_path
-    favorite
-    gender
-    scene_count
-    image_count
-    gallery_count
-    rating100
-    o_counter
-"""
+internal val FIND_PERFORMER_CARDS_QUERY = FindPerformerCardsQuery.OPERATION_DOCUMENT
 
-internal val FIND_PERFORMER_CARDS_QUERY = """
-    query FindPerformerCards(${'$'}perPage: Int!, ${'$'}page: Int!, ${'$'}q: String, ${'$'}sort: String!, ${'$'}direction: SortDirectionEnum!, ${'$'}performerFilter: PerformerFilterType) {
-      findPerformers(filter: { per_page: ${'$'}perPage, page: ${'$'}page, q: ${'$'}q, sort: ${'$'}sort, direction: ${'$'}direction }, performer_filter: ${'$'}performerFilter) {
-        count
-        performers {
-          $PERFORMER_CARD_FIELDS
-        }
-      }
-    }
-"""
+internal val FIND_PERFORMER_DETAIL_QUERY = FindPerformerDetailQuery.OPERATION_DOCUMENT
 
-internal val FIND_PERFORMER_DETAIL_QUERY = """
-    query FindPerformerDetail(${'$'}id: ID!) {
-      findPerformer(id: ${'$'}id) {
-        $PERFORMER_CARD_FIELDS
-        alias_list
-        details
-        birthdate
-        country
-        ethnicity
-        height_cm
-        hair_color
-        eye_color
-        urls
-        tags { id name }
-      }
-    }
-"""
-
-internal val PERFORMER_SET_FAVORITE_MUTATION = """
-    mutation PerformerSetFavorite(${'$'}id: ID!, ${'$'}favorite: Boolean!) {
-      performerUpdate(input: { id: ${'$'}id, favorite: ${'$'}favorite }) { id favorite }
-    }
-"""
+internal val PERFORMER_SET_FAVORITE_MUTATION = PerformerSetFavoriteMutation.OPERATION_DOCUMENT
 
 internal fun buildFindPerformerCardsVariables(
     perPage: Int,

@@ -1,5 +1,8 @@
 package gomeng.dev.stashplayer.core.network
 
+import gomeng.dev.stashplayer.graphql.SenseImageSizeQuery
+import gomeng.dev.stashplayer.graphql.SenseLocalPerformerQuery
+import gomeng.dev.stashplayer.graphql.SenseStashBoxesQuery
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -155,21 +158,9 @@ class StashSenseClient(private val profile: StashServerProfile) {
     }
 
     private companion object {
-        val IMAGE_SIZE_QUERY = """
-            query SenseImageSize(${'$'}id: ID!) {
-              findImage(id: ${'$'}id) { visual_files { ... on ImageFile { width height } ... on VideoFile { width height } } }
-            }
-        """
-        val STASH_BOXES_QUERY = """
-            query SenseStashBoxes { configuration { general { stashBoxes { endpoint name } } } }
-        """
-        val FIND_BY_STASH_ID = """
-            query SenseLocalPerformer(${'$'}endpoint: String!, ${'$'}stashId: String!) {
-              findPerformers(performer_filter: { stash_id_endpoint: { endpoint: ${'$'}endpoint, stash_id: ${'$'}stashId, modifier: EQUALS } }, filter: { per_page: 1 }) {
-                performers { id }
-              }
-            }
-        """
+        val IMAGE_SIZE_QUERY = SenseImageSizeQuery.OPERATION_DOCUMENT
+        val STASH_BOXES_QUERY = SenseStashBoxesQuery.OPERATION_DOCUMENT
+        val FIND_BY_STASH_ID = SenseLocalPerformerQuery.OPERATION_DOCUMENT
     }
 }
 

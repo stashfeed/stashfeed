@@ -8,6 +8,8 @@ plugins {
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
     id("io.github.takahirom.roborazzi")
+    id("com.apollographql.apollo")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 // Release signing secrets live outside the repo: ~/.stashfeed/keystore.properties (or the file named by
@@ -70,8 +72,8 @@ android {
         applicationId = "app.stashfeed"
         minSdk = 29
         targetSdk = 35
-        versionCode = 14
-        versionName = "1.8.0"
+        versionCode = 15
+        versionName = "1.9.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -136,6 +138,21 @@ android {
     }
 }
 
+// Typed GraphQL: operations in src/main/graphql/stash are checked against the Stash schema at build time.
+apollo {
+    service("stash") {
+        packageName.set("gomeng.dev.stashplayer.graphql")
+        srcDir("src/main/graphql/stash")
+        mapScalar("Int64", "kotlin.Long", "com.apollographql.apollo.api.LongAdapter")
+        mapScalarToKotlinString("Time")
+        mapScalarToKotlinString("Timestamp")
+        mapScalar("Map", "kotlin.Any", "com.apollographql.apollo.api.AnyAdapter")
+        mapScalar("Any", "kotlin.Any", "com.apollographql.apollo.api.AnyAdapter")
+        mapScalar("BoolMap", "kotlin.Any", "com.apollographql.apollo.api.AnyAdapter")
+        mapScalar("PluginConfigMap", "kotlin.Any", "com.apollographql.apollo.api.AnyAdapter")
+    }
+}
+
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2026.02.00")
 
@@ -145,17 +162,21 @@ dependencies {
     implementation("androidx.core:core-ktx:1.17.0")
     // Installs the baseline profile (src/main/baseline-prof.txt) on sideloaded APKs too.
     implementation("androidx.profileinstaller:profileinstaller:1.3.1")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
-    implementation("androidx.activity:activity-compose:1.11.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
+    implementation("androidx.activity:activity-compose:1.12.0")
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.navigation:navigation-compose:2.9.5")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
+    // Navigation 3: the back stack is plain state the app owns (app/navigation/StashNavigation.kt).
+    implementation("androidx.navigation3:navigation3-runtime:1.1.0")
+    implementation("androidx.navigation3:navigation3-ui:1.1.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-navigation3:2.10.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.9.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
     implementation("androidx.compose.material:material-icons-extended")
 
     implementation("androidx.media3:media3-exoplayer:1.9.0")
@@ -173,11 +194,12 @@ dependencies {
     ksp("androidx.room:room-compiler:2.8.4")
     implementation("com.google.dagger:hilt-android:2.57.1")
     ksp("com.google.dagger:hilt-compiler:2.57.1")
-    implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
+    implementation("androidx.hilt:hilt-lifecycle-viewmodel-compose:1.3.0")
 
     implementation("androidx.datastore:datastore-preferences:1.1.7")
 
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
+    implementation("com.apollographql.apollo:apollo-api:5.2.0")
     implementation("com.squareup.okhttp3:okhttp:5.1.0")
     implementation("com.squareup.okhttp3:logging-interceptor:5.1.0")
     implementation("com.squareup.retrofit2:converter-moshi:2.11.0")
@@ -192,6 +214,7 @@ dependencies {
     testImplementation(composeBom)
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("org.json:json:20240303")
+    testImplementation("com.apollographql.apollo:apollo-ast:5.2.0")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")

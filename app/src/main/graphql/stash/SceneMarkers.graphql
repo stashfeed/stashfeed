@@ -1,0 +1,3 @@
+query SceneMarkers($id: ID!) {
+  findScene(id: $id) { scene_markers { id title seconds end_seconds screenshot primary_tag { name } } }
+}

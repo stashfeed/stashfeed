@@ -1,0 +1,11 @@
+query FavoritesGroup($f: GroupFilterType) {
+  findGroups(group_filter: $f) { groups { id name } }
+}
+
+mutation CreateFavoritesGroup($input: GroupCreateInput!) {
+  groupCreate(input: $input) { id }
+}
+
+mutation SetFavorites($input: BulkSceneUpdateInput!) {
+  bulkSceneUpdate(input: $input) { id }
+}

@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.performers
 
+import gomeng.dev.stashplayer.graphql.RecentPerformersQuery
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -129,11 +130,7 @@ data class RecentPerformer(val id: String, val name: String, val imageUrl: Strin
 
 /** Performers whose scenes you played most recently (needs a Stash version that sorts by last play). */
 suspend fun StashGraphQlClient.recentlyPlayedPerformers(limit: Int = 15): List<RecentPerformer> {
-    val gql = """
-        query RecentPerformers(${'$'}filter: FindFilterType, ${'$'}pf: PerformerFilterType) {
-          findPerformers(filter: ${'$'}filter, performer_filter: ${'$'}pf) { performers { id name image_path } }
-        }
-    """
+    val gql = RecentPerformersQuery.OPERATION_DOCUMENT
     val vars = mapOf(
         "filter" to mapOf("per_page" to limit, "sort" to "last_played_at", "direction" to "DESC"),
         "pf" to mapOf("play_count" to mapOf("value" to 0, "modifier" to "GREATER_THAN")),

@@ -1,0 +1,11 @@
+query SenseImageSize($id: ID!) {
+  findImage(id: $id) { visual_files { ... on ImageFile { width height } ... on VideoFile { width height } } }
+}
+
+query SenseStashBoxes { configuration { general { stashBoxes { endpoint name } } } }
+
+query SenseLocalPerformer($endpoint: String!, $stashId: String!) {
+  findPerformers(performer_filter: { stash_id_endpoint: { endpoint: $endpoint, stash_id: $stashId, modifier: EQUALS } }, filter: { per_page: 1 }) {
+    performers { id }
+  }
+}

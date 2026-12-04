@@ -1,5 +1,7 @@
 package gomeng.dev.stashplayer.core.network
 
+import gomeng.dev.stashplayer.graphql.StashfeedSavedFiltersQuery
+import gomeng.dev.stashplayer.graphql.StashfeedUiConfigQuery
 import gomeng.dev.stashplayer.core.model.StashSavedFilterMode
 import gomeng.dev.stashplayer.core.model.StashServerSavedFilter
 import gomeng.dev.stashplayer.core.model.convertSavedObjectFilter
@@ -10,11 +12,7 @@ import org.json.JSONObject
  * Stash's UI configuration is a free-form JSON object the web UI keeps its own settings in. Stashfeed stores its
  * synced state under the `stashfeed` key there, so it follows the user across devices without a server plugin.
  */
-internal val UI_CONFIG_QUERY = """
-    query StashfeedUiConfig {
-      configuration { ui }
-    }
-"""
+internal val UI_CONFIG_QUERY = StashfeedUiConfigQuery.OPERATION_DOCUMENT
 
 /** Key of Stashfeed's seen Home-feed posts inside the UI configuration. */
 internal const val UI_KEY_SEEN_FEED_POSTS = "stashfeed.seenFeedPosts"
@@ -44,16 +42,7 @@ fun parseJsonObjectToMap(json: String): Map<String, Any?> {
     return JSONObject(json).jsonToKotlin() as Map<String, Any?>
 }
 
-internal val FIND_SAVED_FILTERS_QUERY = """
-    query StashfeedSavedFilters(${'$'}mode: FilterMode!) {
-      findSavedFilters(mode: ${'$'}mode) {
-        id
-        name
-        find_filter { q sort direction }
-        object_filter
-      }
-    }
-"""
+internal val FIND_SAVED_FILTERS_QUERY = StashfeedSavedFiltersQuery.OPERATION_DOCUMENT
 
 internal fun parseSavedFiltersResponse(json: String): List<StashServerSavedFilter> {
     val filters = parseGraphQlData(json).optJSONArray("findSavedFilters") ?: return emptyList()

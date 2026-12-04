@@ -1,5 +1,13 @@
 package gomeng.dev.stashplayer.core.network
 
+import gomeng.dev.stashplayer.graphql.AddImagePerformerMutation
+import gomeng.dev.stashplayer.graphql.DeleteGalleryMutation
+import gomeng.dev.stashplayer.graphql.DeleteImagesMutation
+import gomeng.dev.stashplayer.graphql.EditCreatePerformerMutation
+import gomeng.dev.stashplayer.graphql.EditImagePerformersMutation
+import gomeng.dev.stashplayer.graphql.EditPerformerByStashIdQuery
+import gomeng.dev.stashplayer.graphql.GalleryImagesForDeleteQuery
+import gomeng.dev.stashplayer.graphql.RateImagesMutation
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -105,16 +113,10 @@ class StashItemEditing(private val client: StashGraphQlClient) {
             put("tag_ids", tagIds.distinct())
             if (item.kind == EditableKind.Scene) item.coverImage?.let { put("cover_image", it) }
         }
-        val mutation = """
-            mutation Edit${item.kind.capitalized()}(${'$'}input: ${item.kind.updateInput}!) {
-              ${item.kind.field}Update(input: ${'$'}input) { id }
-            }
-        """
+        val mutation = editMutation(item.kind)
         graphQlData(client.executeRaw(mutation, mapOf("input" to JSONObject(input.mapValues { (_, value) -> value ?: JSONObject.NULL }))))
         item.imagePerformerLinks.filter { it.imageIds.isNotEmpty() }.forEach { link ->
-            val bulk = """
-                mutation EditImagePerformers(${'$'}input: BulkImageUpdateInput!) { bulkImageUpdate(input: ${'$'}input) { id } }
-            """
+            val bulk = EditImagePerformersMutation.OPERATION_DOCUMENT
             val input = mapOf("ids" to link.imageIds, "performer_ids" to mapOf("ids" to listOf(performerId(link.performer)), "mode" to "ADD"))
             graphQlData(client.executeRaw(bulk, mapOf("input" to input)))
         }
@@ -123,9 +125,7 @@ class StashItemEditing(private val client: StashGraphQlClient) {
     /** Sets the same rating (0–100, or none) on several images at once. */
     suspend fun rateImages(imageIds: List<String>, rating100: Int?) {
         if (imageIds.isEmpty()) return
-        val bulk = """
-            mutation RateImages(${'$'}input: BulkImageUpdateInput!) { bulkImageUpdate(input: ${'$'}input) { id } }
-        """
+        val bulk = RateImagesMutation.OPERATION_DOCUMENT
         graphQlData(client.executeRaw(bulk, mapOf("input" to mapOf("ids" to imageIds, "rating100" to (rating100 ?: JSONObject.NULL)))))
     }
 
@@ -136,11 +136,7 @@ class StashItemEditing(private val client: StashGraphQlClient) {
      */
     suspend fun deleteGallery(galleryId: String, withContents: Boolean) {
         if (withContents) {
-            val find = """
-                query GalleryImagesForDelete(${'$'}filter: FindFilterType, ${'$'}imageFilter: ImageFilterType) {
-                  findImages(filter: ${'$'}filter, image_filter: ${'$'}imageFilter) { images { id galleries { id } } }
-                }
-            """
+            val find = GalleryImagesForDeleteQuery.OPERATION_DOCUMENT
             val vars = mapOf(
                 "filter" to mapOf("per_page" to -1),
                 "imageFilter" to mapOf("galleries" to mapOf("value" to listOf(galleryId), "modifier" to "INCLUDES")),
@@ -152,9 +148,7 @@ class StashItemEditing(private val client: StashGraphQlClient) {
             }.mapNotNull { it.optNullableString("id") }
             deleteImages(onlyHere, deleteFile = true)
         }
-        val destroy = """
-            mutation DeleteGallery(${'$'}input: GalleryDestroyInput!) { galleryDestroy(input: ${'$'}input) }
-        """
+        val destroy = DeleteGalleryMutation.OPERATION_DOCUMENT
         graphQlData(
             client.executeRaw(
                 destroy,
@@ -166,9 +160,7 @@ class StashItemEditing(private val client: StashGraphQlClient) {
     /** Deletes images in Stash; with [deleteFile] the files on the server go too (completely gone). */
     suspend fun deleteImages(imageIds: List<String>, deleteFile: Boolean) {
         if (imageIds.isEmpty()) return
-        val gql = """
-            mutation DeleteImages(${'$'}input: ImagesDestroyInput!) { imagesDestroy(input: ${'$'}input) }
-        """
+        val gql = DeleteImagesMutation.OPERATION_DOCUMENT
         graphQlData(client.executeRaw(gql, mapOf("input" to mapOf("ids" to imageIds, "delete_file" to deleteFile, "delete_generated" to true))))
     }
 
@@ -176,9 +168,7 @@ class StashItemEditing(private val client: StashGraphQlClient) {
     suspend fun addPerformerToImages(imageIds: List<String>, performer: EditableRef) {
         if (imageIds.isEmpty()) return
         val id = performer.id ?: createPerformer(performer)
-        val bulk = """
-            mutation AddImagePerformer(${'$'}input: BulkImageUpdateInput!) { bulkImageUpdate(input: ${'$'}input) { id } }
-        """
+        val bulk = AddImagePerformerMutation.OPERATION_DOCUMENT
         graphQlData(client.executeRaw(bulk, mapOf("input" to mapOf("ids" to imageIds, "performer_ids" to mapOf("ids" to listOf(id), "mode" to "ADD")))))
     }
 
@@ -186,19 +176,11 @@ class StashItemEditing(private val client: StashGraphQlClient) {
     private suspend fun createPerformer(ref: EditableRef): String {
         val box = ref.stashBox ?: return create("performerCreate", "PerformerCreateInput", ref.name)
         // Added, undone and added again: the first one is already in the library with this stash-box ID.
-        val existing = """
-            query EditPerformerByStashId(${'$'}endpoint: String!, ${'$'}stashId: String!) {
-              findPerformers(performer_filter: { stash_id_endpoint: { endpoint: ${'$'}endpoint, stash_id: ${'$'}stashId, modifier: EQUALS } }, filter: { per_page: 1 }) {
-                performers { id }
-              }
-            }
-        """
+        val existing = EditPerformerByStashIdQuery.OPERATION_DOCUMENT
         graphQlData(client.executeRaw(existing, mapOf("endpoint" to box.endpoint, "stashId" to box.stashId)))
             .optJSONObject("findPerformers")?.optJSONArray("performers")?.optJSONObject(0)?.optNullableString("id")
             ?.let { return it }
-        val gql = """
-            mutation EditCreatePerformer(${'$'}input: PerformerCreateInput!) { performerCreate(input: ${'$'}input) { id } }
-        """
+        val gql = EditCreatePerformerMutation.OPERATION_DOCUMENT
         val input = buildMap<String, Any?> {
             put("name", ref.name.trim())
             put("stash_ids", listOf(mapOf("endpoint" to box.endpoint, "stash_id" to box.stashId)))
@@ -210,11 +192,7 @@ class StashItemEditing(private val client: StashGraphQlClient) {
 
     /** The performers on a scene, gallery or image with their picture, for the player and the image viewer. */
     suspend fun performers(kind: EditableKind, id: String): List<ItemPerformer> {
-        val gql = """
-            query ItemPerformers(${'$'}id: ID!) {
-              find${kind.capitalized()}(id: ${'$'}id) { performers { id name image_path } }
-            }
-        """
+        val gql = itemPerformersQuery(kind)
         val list = graphQlData(client.executeRaw(gql, mapOf("id" to id))).optJSONObject("find${kind.capitalized()}")
             ?.optJSONArray("performers") ?: JSONArray()
         return (0 until list.length()).mapNotNull { list.optJSONObject(it) }.mapNotNull { performer ->
@@ -242,12 +220,9 @@ class StashItemEditing(private val client: StashGraphQlClient) {
     suspend fun scrape(item: EditableItem, scraper: StashScraper?, method: ScrapeMethod, query: String? = null, url: String? = null): List<ScrapedItem> {
         val kind = item.kind
         val name = kind.capitalized()
-        val fields = scrapedFields(kind)
         if (method == ScrapeMethod.Url) {
             val target = url?.trim()?.takeIf { it.isNotBlank() } ?: error("No URL to scrape")
-            val query = """
-                query ScrapeUrl(${'$'}url: String!) { scrape${name}URL(url: ${'$'}url) { $fields } }
-            """
+            val query = scrapeUrlQuery(kind)
             val result = graphQlData(client.executeRaw(query, mapOf("url" to target))).optJSONObject("scrape${name}URL")
             return listOfNotNull(result?.let { parseScrapedItem(kind, it) })
         }
@@ -257,30 +232,19 @@ class StashItemEditing(private val client: StashGraphQlClient) {
             ScrapeMethod.Name -> mapOf("query" to (query?.trim()?.takeIf { it.isNotBlank() } ?: error("Enter something to search for")))
             else -> mapOf("${kind.field}_id" to item.id)
         }
-        val inputType = "ScrapeSingle${name}Input"
-        val gql = """
-            query ScrapeSingle(${'$'}source: ScraperSourceInput!, ${'$'}input: $inputType!) {
-              scrapeSingle$name(source: ${'$'}source, input: ${'$'}input) { $fields }
-            }
-        """
+        val gql = scrapeSingleQuery(kind)
         val results = graphQlData(client.executeRaw(gql, mapOf("source" to source, "input" to input))).optJSONArray("scrapeSingle$name") ?: JSONArray()
         return (0 until results.length()).mapNotNull { results.optJSONObject(it)?.let { json -> parseScrapedItem(kind, json) } }
     }
 
     private suspend fun search(field: String, listField: String, detailField: String?, query: String): List<EditableRef> {
-        val gql = """
-            query EditSearch(${'$'}q: String!) {
-              $field(filter: { q: ${'$'}q, per_page: 25, sort: "name", direction: ASC }) { $listField { id name ${detailField.orEmpty()} } }
-            }
-        """
+        val gql = editSearchQuery(field, listField, detailField)
         val items = graphQlData(client.executeRaw(gql, mapOf("q" to query.trim()))).optJSONObject(field)?.optJSONArray(listField) ?: JSONArray()
         return (0 until items.length()).mapNotNull { items.optJSONObject(it)?.toRef(detailField) }
     }
 
     private suspend fun create(mutation: String, inputType: String, name: String): String {
-        val gql = """
-            mutation EditCreate(${'$'}input: $inputType!) { $mutation(input: ${'$'}input) { id } }
-        """
+        val gql = editCreateMutation(mutation, inputType)
         return graphQlData(client.executeRaw(gql, mapOf("input" to mapOf("name" to name.trim()))))
             .optJSONObject(mutation)?.optNullableString("id") ?: error("Stash did not create \"$name\"")
     }
@@ -288,7 +252,45 @@ class StashItemEditing(private val client: StashGraphQlClient) {
 
 private fun EditableKind.capitalized(): String = field.replaceFirstChar(Char::uppercase)
 
-private fun findQuery(kind: EditableKind): String {
+// The editor's queries depend on the item kind, so they are built here instead of living in a .graphql file.
+// StashItemEditingQueriesTest checks every variant against the Stash schema.
+
+internal fun editMutation(kind: EditableKind): String = """
+    mutation Edit${kind.capitalized()}(${'$'}input: ${kind.updateInput}!) {
+      ${kind.field}Update(input: ${'$'}input) { id }
+    }
+"""
+
+internal fun itemPerformersQuery(kind: EditableKind): String = """
+    query ItemPerformers(${'$'}id: ID!) {
+      find${kind.capitalized()}(id: ${'$'}id) { performers { id name image_path } }
+    }
+"""
+
+internal fun scrapeUrlQuery(kind: EditableKind): String = """
+    query ScrapeUrl(${'$'}url: String!) { scrape${kind.capitalized()}URL(url: ${'$'}url) { ${scrapedFields(kind)} } }
+"""
+
+internal fun scrapeSingleQuery(kind: EditableKind): String {
+    val name = kind.capitalized()
+    return """
+        query ScrapeSingle(${'$'}source: ScraperSourceInput!, ${'$'}input: ScrapeSingle${name}Input!) {
+          scrapeSingle$name(source: ${'$'}source, input: ${'$'}input) { ${scrapedFields(kind)} }
+        }
+    """
+}
+
+internal fun editSearchQuery(field: String, listField: String, detailField: String?): String = """
+    query EditSearch(${'$'}q: String!) {
+      $field(filter: { q: ${'$'}q, per_page: 25, sort: "name", direction: ASC }) { $listField { id name ${detailField.orEmpty()} } }
+    }
+"""
+
+internal fun editCreateMutation(mutation: String, inputType: String): String = """
+    mutation EditCreate(${'$'}input: $inputType!) { $mutation(input: ${'$'}input) { id } }
+"""
+
+internal fun findQuery(kind: EditableKind): String {
     val creator = if (kind == EditableKind.Scene) "director" else "photographer"
     val file = when (kind) {
         EditableKind.Scene -> "files { basename }"
@@ -308,7 +310,7 @@ private fun findQuery(kind: EditableKind): String {
     """
 }
 
-private fun scrapersQuery(kind: EditableKind): String = """
+internal fun scrapersQuery(kind: EditableKind): String = """
     query EditScrapers {
       listScrapers(types: [${kind.name.uppercase()}]) { id name ${kind.field} { urls supported_scrapes } }
       configuration { general { stashBoxes { endpoint name } } }

@@ -1,0 +1,65 @@
+query AdminPlugins {
+  plugins {
+    id
+    name
+    version
+    description
+    enabled
+    tasks { name description }
+  }
+}
+
+mutation SetPluginsEnabled($map: BoolMap!) {
+  setPluginsEnabled(enabledMap: $map)
+}
+
+mutation ReloadPlugins { reloadPlugins }
+
+mutation RunPluginTask($pluginId: ID!, $taskName: String!) {
+  runPluginTask(plugin_id: $pluginId, task_name: $taskName)
+}
+
+mutation RunPluginTaskWithArgs($pluginId: ID!, $taskName: String!, $args: Map) {
+  runPluginTask(plugin_id: $pluginId, task_name: $taskName, args_map: $args)
+}
+
+mutation AdminRunPluginOperation($pluginId: ID!, $args: Map!) {
+  runPluginOperation(plugin_id: $pluginId, args: $args)
+}
+
+query PluginSettings { configuration { plugins } }
+
+mutation ConfigurePlugin($pluginId: ID!, $input: Map!) {
+  configurePlugin(plugin_id: $pluginId, input: $input)
+}
+
+query GenerateDefaults {
+  configuration {
+    defaults {
+      generate {
+        covers
+        previews
+        imagePreviews
+        sprites
+        phashes
+        markers
+        imageThumbnails
+        clipPreviews
+      }
+    }
+  }
+}
+
+mutation AdminGenerate($input: GenerateMetadataInput!) {
+  metadataGenerate(input: $input)
+}
+
+mutation AdminAutoTag($input: AutoTagMetadataInput!) {
+  metadataAutoTag(input: $input)
+}
+
+mutation AdminClean($input: CleanMetadataInput!) {
+  metadataClean(input: $input)
+}
+
+mutation StopJob($id: ID!) { stopJob(job_id: $id) }

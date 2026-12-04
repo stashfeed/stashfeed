@@ -145,7 +145,7 @@ fun PerformerReviewRoute(
     onOpenPerformer: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
-    val viewModel: PerformerReviewViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+    val viewModel: PerformerReviewViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     val reviewSettings = viewModel.reviewSettings
     val stashSettings = viewModel.stashSettings
     val profile by stashSettings.serverProfile.collectAsState(initial = null)

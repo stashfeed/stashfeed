@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.core.network
 
+import gomeng.dev.stashplayer.graphql.SceneMarkersQuery
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -15,11 +16,7 @@ data class StashSceneMarker(
 }
 
 suspend fun StashGraphQlClient.sceneMarkers(sceneId: String): List<StashSceneMarker> {
-    val gql = """
-        query SceneMarkers(${'$'}id: ID!) {
-          findScene(id: ${'$'}id) { scene_markers { id title seconds end_seconds screenshot primary_tag { name } } }
-        }
-    """
+    val gql = SceneMarkersQuery.OPERATION_DOCUMENT
     return parseSceneMarkers(graphQlData(executeRaw(gql, mapOf("id" to sceneId))).optJSONObject("findScene")?.optJSONArray("scene_markers"))
 }
 

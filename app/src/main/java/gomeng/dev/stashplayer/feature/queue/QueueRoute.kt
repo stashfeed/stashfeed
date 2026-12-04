@@ -1,6 +1,6 @@
 package gomeng.dev.stashplayer.feature.queue
 
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import gomeng.dev.stashplayer.core.ui.designsystem.StashSpacing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row

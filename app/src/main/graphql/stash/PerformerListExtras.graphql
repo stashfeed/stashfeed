@@ -1,0 +1,3 @@
+query RecentPerformers($filter: FindFilterType, $pf: PerformerFilterType) {
+  findPerformers(filter: $filter, performer_filter: $pf) { performers { id name image_path } }
+}
