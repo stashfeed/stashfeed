@@ -1,0 +1,15 @@
+# Photos of a performer that aren't in one of her galleries (those already show as gallery posts), newest first.
+query PerformerLoosePhotos($perPage: Int!, $page: Int!, $filter: ImageFilterType) {
+  findImages(filter: { per_page: $perPage, page: $page, sort: "created_at", direction: DESC }, image_filter: $filter) {
+    count
+    images {
+      id
+      title
+      created_at
+      paths { thumbnail preview image }
+      visual_files { ... on ImageFile { basename width height } ... on VideoFile { basename width height } }
+      galleries { id title performers { id } }
+      performers { id name image_path favorite }
+    }
+  }
+}

@@ -1,5 +1,7 @@
 package gomeng.dev.stashplayer.feature.performers
 
+import gomeng.dev.stashplayer.feature.feed.FeedGalleryImages
+import gomeng.dev.stashplayer.core.model.GalleryCardModel
 import gomeng.dev.stashplayer.core.ui.designsystem.stashPressable
 import androidx.compose.animation.animateContentSize
 import androidx.compose.runtime.derivedStateOf
@@ -446,6 +448,41 @@ fun PerformerProfileRoute(
                                         } else null,
                                     )
                                 }
+                                is PerformerFeedItem.Photos -> {
+                                    // Shown like a gallery post, with exactly these photos.
+                                    val first = item.images.first()
+                                    val title = item.galleryTitle ?: stashString(R.string.performer_feed_photos_title, item.createdAt.take(10))
+                                    val feedGallery = FeedGallery(
+                                        gallery = GalleryCardModel(id = item.key, title = title, coverUrl = first.thumbnailUrl, imageCount = item.images.size),
+                                        performers = item.performers,
+                                        createdAt = item.createdAt,
+                                    )
+                                    GalleryPost(
+                                        post = HomeFeedItem.GalleryPost(feedGallery),
+                                        images = FeedGalleryImages(images = item.images, hasMore = false),
+                                        serverProfile = profile,
+                                        tokens = tokens,
+                                        onNeedImages = {},
+                                        onNeedMoreImages = {},
+                                        onOpenPhoto = { index, onClosed ->
+                                            onOpenLightbox(
+                                                FeedLightboxRequest(
+                                                    title = title,
+                                                    startIndex = index,
+                                                    totalCount = item.images.size,
+                                                    images = { item.images },
+                                                    onNeedMore = {},
+                                                    onClosed = onClosed,
+                                                ),
+                                            )
+                                        },
+                                        onOpenGallery = { item.galleryId?.let(onOpenGallery) },
+                                        onOpenPerformer = { id -> if (id != performerId) onOpenPerformer(id) },
+                                        onIdentify = if (senseInstalled == true) {
+                                            { imageId -> identifyTarget = IdentifyTarget(EditableKind.Image, imageId ?: first.id) }
+                                        } else null,
+                                    )
+                                }
                                 is PerformerFeedItem.Gallery -> {
                                     val feedGallery = item.feed ?: FeedGallery(gallery = item.gallery, performers = emptyList(), createdAt = item.createdAt)
                                     val galleryId = item.gallery.id
@@ -578,11 +615,24 @@ fun PerformerProfileRoute(
                         contentType = { _, _ -> "photo" },
                     ) { index, image ->
                         val serverProfile = profile
+                        // Full screen, the photos page up and down like the feed and keep loading.
+                        val openStream = {
+                            onOpenLightbox(
+                                FeedLightboxRequest(
+                                    title = "",
+                                    startIndex = index,
+                                    totalCount = viewModel.photos.state.totalCount,
+                                    images = { viewModel.photos.state.items },
+                                    onNeedMore = viewModel.photos::loadNext,
+                                    vertical = true,
+                                ),
+                            )
+                        }
                         if (serverProfile != null) {
                             if (photoLarge) {
-                                GalleryPhotoLargeCard(image = image, serverProfile = serverProfile, onClick = { onOpenPhoto(index, photoState.items) })
+                                GalleryPhotoLargeCard(image = image, serverProfile = serverProfile, onClick = openStream)
                             } else {
-                                GalleryPhotoTile(image = image, serverProfile = serverProfile, onClick = { onOpenPhoto(index, photoState.items) })
+                                GalleryPhotoTile(image = image, serverProfile = serverProfile, onClick = openStream)
                             }
                         }
                     }

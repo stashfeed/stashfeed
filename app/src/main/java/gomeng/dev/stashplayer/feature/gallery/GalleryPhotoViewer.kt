@@ -249,6 +249,8 @@ fun GalleryPhotoViewerOverlay(
     onNeedMore: (() -> Unit)? = null,
     /** The photo on screen when the viewer closes, so the caller can show the same one. */
     onClosed: (Int) -> Unit = {},
+    /** Up and down move between photos (like the full-screen feed) instead of left and right. */
+    vertical: Boolean = false,
 ) {
     val identifyAvailable by StashSenseAvailability.installed.collectAsState()
     val context = LocalContext.current
@@ -572,9 +574,7 @@ fun GalleryPhotoViewerOverlay(
                 color = Color.White,
             )
         } else {
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier
+            val pagerModifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
                         translationY = dismissOffset.value
@@ -582,8 +582,9 @@ fun GalleryPhotoViewerOverlay(
                         scaleX = scale
                         scaleY = scale
                     }
-                    .pointerInput(activeZoomState.scale <= 1.01f) {
-                        if (activeZoomState.scale > 1.01f) return@pointerInput
+                    .pointerInput(activeZoomState.scale <= 1.01f, vertical) {
+                        // Vertical paging uses up/down for the next photo; close with back or ✕ there.
+                        if (vertical || activeZoomState.scale > 1.01f) return@pointerInput
                         detectVerticalDragGestures(
                             onVerticalDrag = { change, amount ->
                                 change.consume()
@@ -598,10 +599,9 @@ fun GalleryPhotoViewerOverlay(
                             },
                             onDragCancel = { scope.launch { dismissOffset.animateTo(0f, tween(180)) } },
                         )
-                    },
-                userScrollEnabled = pagerSwipeEnabled,
-                key = { page -> viewerImages.getOrNull(page)?.id ?: page },
-            ) { page ->
+                    }
+            val pageKey: (Int) -> Any = { page -> viewerImages.getOrNull(page)?.id ?: page }
+            val pageContent: @Composable androidx.compose.foundation.pager.PagerScope.(Int) -> Unit = { page ->
                 val image = viewerImages[page]
                 val viewerModel = rememberStashThumbnailModel(image.bestViewerImageUrl, serverProfile)
                 var viewportSize by remember(image.id) { mutableStateOf(IntSize.Zero) }
@@ -785,6 +785,11 @@ fun GalleryPhotoViewerOverlay(
                         )
                     }
                 }
+            }
+            if (vertical) {
+                androidx.compose.foundation.pager.VerticalPager(state = pagerState, modifier = pagerModifier, userScrollEnabled = pagerSwipeEnabled, key = pageKey, pageContent = pageContent)
+            } else {
+                HorizontalPager(state = pagerState, modifier = pagerModifier, userScrollEnabled = pagerSwipeEnabled, key = pageKey, pageContent = pageContent)
             }
         }
 

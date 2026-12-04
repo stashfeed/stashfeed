@@ -590,37 +590,36 @@ class StashGraphQlClient(
         parseConfigureUiSettingResponse(execute(CONFIGURE_UI_SETTING_MUTATION, mapOf("key" to key, "value" to value)))
     }
 
+    /** Every scene added (or released) after [since], newest first, fetched page by page. */
     suspend fun findHomeFeedScenes(
         field: HomeFeedWindowField,
         since: String,
         extraFilter: Map<String, Any?> = emptyMap(),
-    ): List<FeedScene> = parseHomeFeedScenesResponse(
-        execute(HOME_FEED_SCENES_QUERY, buildHomeFeedScenesVariables(field, since, extraFilter)),
-        resolveUrl = profile::authenticatedUrl,
-    )
+    ): List<FeedScene> = collectAllFeedPages { page ->
+        findFeedScenesPage(HOME_FEED_PAGE_SIZE, page, extraFilter + homeFeedWindowCriterion(field, since), sort = field.graphQlField)
+    }
 
     suspend fun findHomeFeedGalleries(
         field: HomeFeedWindowField,
         since: String,
         extraFilter: Map<String, Any?> = emptyMap(),
-    ): List<FeedGallery> = parseHomeFeedGalleriesResponse(
-        execute(HOME_FEED_GALLERIES_QUERY, buildHomeFeedGalleriesVariables(field, since, extraFilter)),
-        resolveUrl = profile::authenticatedUrl,
-    )
+    ): List<FeedGallery> = collectAllFeedPages { page ->
+        findFeedGalleriesPage(HOME_FEED_PAGE_SIZE, page, extraFilter + homeFeedWindowCriterion(field, since), sort = field.graphQlField)
+    }
 
     /** A page of feed scenes (newest added first) matching [sceneFilter]; used by a performer's profile feed. */
-    suspend fun findFeedScenesPage(perPage: Int, page: Int, sceneFilter: Map<String, Any?>): FeedPage<FeedScene> {
+    suspend fun findFeedScenesPage(perPage: Int, page: Int, sceneFilter: Map<String, Any?>, sort: String = "created_at"): FeedPage<FeedScene> {
         val json = execute(
             FEED_SCENES_PAGE_QUERY,
-            mapOf("perPage" to perPage, "page" to page, "sort" to "created_at", "sceneFilter" to sceneFilter),
+            mapOf("perPage" to perPage, "page" to page, "sort" to sort, "sceneFilter" to sceneFilter),
         )
         return FeedPage(parseHomeFeedScenesResponse(json, resolveUrl = profile::authenticatedUrl), parseFeedPageCount(json, "findScenes"))
     }
 
-    suspend fun findFeedGalleriesPage(perPage: Int, page: Int, galleryFilter: Map<String, Any?>): FeedPage<FeedGallery> {
+    suspend fun findFeedGalleriesPage(perPage: Int, page: Int, galleryFilter: Map<String, Any?>, sort: String = "created_at"): FeedPage<FeedGallery> {
         val json = execute(
             FEED_GALLERIES_PAGE_QUERY,
-            mapOf("perPage" to perPage, "page" to page, "sort" to "created_at", "galleryFilter" to galleryFilter),
+            mapOf("perPage" to perPage, "page" to page, "sort" to sort, "galleryFilter" to galleryFilter),
         )
         return FeedPage(parseHomeFeedGalleriesResponse(json, resolveUrl = profile::authenticatedUrl), parseFeedPageCount(json, "findGalleries"))
     }

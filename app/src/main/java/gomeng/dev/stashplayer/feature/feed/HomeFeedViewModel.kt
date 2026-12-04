@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.feature.feed
 
+import gomeng.dev.stashplayer.core.network.homeFeedWindowCriterion
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -69,7 +70,18 @@ internal class HomeFeedViewModel : ViewModel() {
     /** Post keys that were seen before the last load / refresh; only these move below the divider. */
     var seenSnapshot by mutableStateOf<Set<String>>(emptySet())
         private set
-    var showSeenPosts by mutableStateOf(false)
+
+    /** Below the new posts: added before the window, loaded while scrolling (see [loadMoreOlder]). */
+    var olderItems by mutableStateOf<List<HomeFeedItem>>(emptyList())
+        private set
+    var olderLoading by mutableStateOf(false)
+        private set
+    var olderError by mutableStateOf<String?>(null)
+        private set
+    var olderHasMore by mutableStateOf(true)
+        private set
+    private var olderPager: OlderFeedPager? = null
+    private var olderJob: Job? = null
 
     /** Key of the post you were on, so coming back to Home lands there again. */
     var anchorKey: String? = null
@@ -110,6 +122,7 @@ internal class HomeFeedViewModel : ViewModel() {
         val key = listOf(profile, newSettings.lookbackDays, filter)
         if (!force && key == sourceKey) {
             source?.let { state = HomeFeedState.Ready(it.toFeed()) }
+            rebuildOlder()
             return
         }
         sourceKey = key
@@ -153,7 +166,7 @@ internal class HomeFeedViewModel : ViewModel() {
             result.onSuccess { loaded ->
                 source = loaded
                 seenSnapshot = seenPosts.keys.toSet()
-                showSeenPosts = false
+                startOlder(profile, sinceTimestamp, criteria)
                 state = HomeFeedState.Ready(loaded.toFeed())
             }.onFailure { throwable ->
                 // A load replaced by a newer one is not an error.
@@ -167,8 +180,63 @@ internal class HomeFeedViewModel : ViewModel() {
 
     private fun HomeFeedSource.toFeed(): HomeFeed = buildHomeFeed(scenes, galleries, settings, windowStartDate)
 
-    /** Every scene in feed order, so the player can continue through the feed. */
-    fun playableScenes(): List<SceneCardModel> = (state as? HomeFeedState.Ready)?.feed?.items.orEmpty().flatMap { item ->
+    /** Starts the older timeline over: everything added before the window, newest first. */
+    private fun startOlder(profile: StashServerProfile, before: String, criteria: Map<String, Any?>) {
+        olderJob?.cancel()
+        val client = StashGraphQlClient(profile)
+        val sceneFilter = criteria + homeFeedWindowCriterion(HomeFeedWindowField.CreatedAt, before, newer = false)
+        olderPager = OlderFeedPager(
+            scenes = FeedStream(HOME_FEED_OLDER_PAGE_SIZE, FeedScene::createdAt) { page ->
+                client.findFeedScenesPage(HOME_FEED_OLDER_PAGE_SIZE, page, sceneFilter)
+            },
+            galleries = FeedStream(HOME_FEED_OLDER_PAGE_SIZE, FeedGallery::createdAt) { page ->
+                client.findFeedGalleriesPage(HOME_FEED_OLDER_PAGE_SIZE, page, sceneFilter)
+            },
+        )
+        olderItems = emptyList()
+        olderError = null
+        olderLoading = false
+        olderHasMore = true
+    }
+
+    /** Loads the next older posts; called when the list nears its end. */
+    fun loadMoreOlder() {
+        val pager = olderPager ?: return
+        if (olderLoading || !olderHasMore || olderError != null) return
+        olderLoading = true
+        olderJob = viewModelScope.launch {
+            val result = runCatching { pager.loadMore() }
+            if (pager !== olderPager) return@launch
+            result.onFailure { throwable ->
+                if (throwable is kotlinx.coroutines.CancellationException) throw throwable
+                olderError = redactStashCredentialText(throwable.message ?: throwable::class.simpleName.orEmpty())
+            }
+            rebuildOlder()
+            olderHasMore = pager.hasMore
+            olderLoading = false
+        }
+    }
+
+    fun retryOlder() {
+        olderError = null
+        loadMoreOlder()
+    }
+
+    /** Older posts go through the same settings (hidden kinds, ignored folders); none of them is a repost. */
+    private fun rebuildOlder() {
+        val pager = olderPager ?: return
+        val (scenes, galleries) = pager.shown()
+        val inWindow = source?.let { loaded -> loaded.scenes.map { it.scene.id }.toSet() + loaded.galleries.map { it.gallery.id } }.orEmpty()
+        olderItems = buildHomeFeed(
+            scenes = scenes.filterNot { it.scene.id in inWindow },
+            galleries = galleries.filterNot { it.gallery.id in inWindow },
+            settings = settings,
+            windowStartDate = "",
+        ).items
+    }
+
+    /** Every scene in feed order (new, then older), so the player can continue through the feed. */
+    fun playableScenes(): List<SceneCardModel> = ((state as? HomeFeedState.Ready)?.feed?.items.orEmpty() + olderItems).flatMap { item ->
         when (item) {
             is HomeFeedItem.Post -> listOf(item.scene.scene)
             is HomeFeedItem.GalleryPost -> emptyList()
@@ -224,7 +292,8 @@ internal class HomeFeedViewModel : ViewModel() {
     }
 
     fun removeO(sceneId: String) {
-        val current = source?.scenes?.firstOrNull { it.scene.id == sceneId }?.scene?.oCounter ?: 0
+        val current = (source?.scenes?.firstOrNull { it.scene.id == sceneId }?.scene
+            ?: olderItems.filterIsInstance<HomeFeedItem.Post>().firstOrNull { it.scene.scene.id == sceneId }?.scene?.scene)?.oCounter ?: 0
         if (current <= 0) return
         updateScene(sceneId) { it.copy(oCounter = current - 1) }
         runSceneAction { client -> client.deleteO(sceneId).also { count -> updateScene(sceneId) { it.copy(oCounter = count) } } }
@@ -239,6 +308,10 @@ internal class HomeFeedViewModel : ViewModel() {
             },
         )
         source?.let { state = HomeFeedState.Ready(it.toFeed()) }
+        olderPager?.updateScene(sceneId) { it.copy(scene = transform(it.scene)) }
+        olderItems = olderItems.map { item ->
+            if (item is HomeFeedItem.Post && item.scene.scene.id == sceneId) item.copy(scene = item.scene.copy(scene = transform(item.scene.scene))) else item
+        }
     }
 
     private fun runSceneAction(action: suspend (StashGraphQlClient) -> Unit) {

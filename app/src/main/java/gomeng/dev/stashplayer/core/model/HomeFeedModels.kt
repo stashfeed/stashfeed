@@ -227,6 +227,10 @@ data class HomeFeedSections(
     val seen: List<HomeFeedItem>,
 )
 
+/** New posts and the rest: with [hideSeen], the ones seen before the last refresh move below the line. */
+fun HomeFeed.sections(hideSeen: Boolean, seenKeys: Set<String>): HomeFeedSections =
+    if (hideSeen) splitBySeen(seenKeys) else HomeFeedSections(unseen = items, seen = emptyList())
+
 /** Splits the feed into posts not yet seen (in feed order) and the ones seen before the last refresh. */
 fun HomeFeed.splitBySeen(seenKeys: Set<String>): HomeFeedSections {
     val (seen, unseen) = items.partition { it.key in seenKeys }

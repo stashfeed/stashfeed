@@ -2,8 +2,6 @@ package gomeng.dev.stashplayer.core.network
 
 import gomeng.dev.stashplayer.graphql.FeedGalleriesPageQuery
 import gomeng.dev.stashplayer.graphql.FeedScenesPageQuery
-import gomeng.dev.stashplayer.graphql.HomeFeedGalleriesQuery
-import gomeng.dev.stashplayer.graphql.HomeFeedScenesQuery
 import gomeng.dev.stashplayer.core.model.FeedGallery
 import gomeng.dev.stashplayer.core.model.FeedPerformer
 import gomeng.dev.stashplayer.core.model.FeedScene
@@ -15,19 +13,17 @@ import gomeng.dev.stashplayer.core.player.formatPlayerPosition
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Upper bound per window query; a 90-day window on a busy library can otherwise return thousands. */
-const val HOME_FEED_MAX_SCENES_PER_QUERY = 400
-const val HOME_FEED_MAX_GALLERIES_PER_QUERY = 200
+/** Posts per request; the feed window is fetched page by page until it is complete. */
+const val HOME_FEED_PAGE_SIZE = 200
+
+/** Guard against a runaway loop: at most this many pages per window query (40,000 posts). */
+const val HOME_FEED_MAX_PAGES = 200
 
 /** Which timestamp the window applies to: when it was added (`created_at`) or released (`date`). */
 enum class HomeFeedWindowField(val graphQlField: String) {
     CreatedAt("created_at"),
     Date("date"),
 }
-
-internal val HOME_FEED_SCENES_QUERY = HomeFeedScenesQuery.OPERATION_DOCUMENT
-
-internal val HOME_FEED_GALLERIES_QUERY = HomeFeedGalleriesQuery.OPERATION_DOCUMENT
 
 /** Paged feed scenes (a performer's profile feed): same fields as the Home window query, plus the total. */
 internal val FEED_SCENES_PAGE_QUERY = FeedScenesPageQuery.OPERATION_DOCUMENT
@@ -40,29 +36,20 @@ data class FeedPage<T>(val items: List<T>, val totalCount: Int)
 internal fun parseFeedPageCount(json: String, root: String): Int =
     parseGraphQlData(json).optJSONObject(root)?.optInt("count") ?: 0
 
-/**
- * @param since ISO timestamp for [HomeFeedWindowField.CreatedAt], `yyyy-MM-dd` for [HomeFeedWindowField.Date].
- * @param extraFilter additional scene criteria (performers / tags / studios from the feed filter).
- */
-internal fun buildHomeFeedScenesVariables(
-    field: HomeFeedWindowField,
-    since: String,
-    extraFilter: Map<String, Any?> = emptyMap(),
-): Map<String, Any?> = mapOf(
-    "perPage" to HOME_FEED_MAX_SCENES_PER_QUERY,
-    "sort" to field.graphQlField,
-    "sceneFilter" to extraFilter + (field.graphQlField to mapOf("value" to since, "modifier" to "GREATER_THAN")),
-)
+/** The criterion that limits the feed to posts added (or released) after [since]; [newer] false: before it. */
+internal fun homeFeedWindowCriterion(field: HomeFeedWindowField, since: String, newer: Boolean = true): Pair<String, Any?> =
+    field.graphQlField to mapOf("value" to since, "modifier" to if (newer) "GREATER_THAN" else "LESS_THAN")
 
-internal fun buildHomeFeedGalleriesVariables(
-    field: HomeFeedWindowField,
-    since: String,
-    extraFilter: Map<String, Any?> = emptyMap(),
-): Map<String, Any?> = mapOf(
-    "perPage" to HOME_FEED_MAX_GALLERIES_PER_QUERY,
-    "sort" to field.graphQlField,
-    "galleryFilter" to extraFilter + (field.graphQlField to mapOf("value" to since, "modifier" to "GREATER_THAN")),
-)
+/** Fetches pages until the result is complete (fewer than a page, or the total reached). */
+internal suspend fun <T> collectAllFeedPages(fetch: suspend (page: Int) -> FeedPage<T>): List<T> {
+    val all = mutableListOf<T>()
+    for (page in 1..HOME_FEED_MAX_PAGES) {
+        val result = fetch(page)
+        all += result.items
+        if (result.items.size < HOME_FEED_PAGE_SIZE || all.size >= result.totalCount) break
+    }
+    return all
+}
 
 internal fun parseHomeFeedScenesResponse(json: String, resolveUrl: (String) -> String): List<FeedScene> =
     parseGraphQlData(json).optJSONObject("findScenes")?.optJSONArray("scenes").objects().mapNotNull { scene ->

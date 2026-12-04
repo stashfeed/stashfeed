@@ -50,9 +50,6 @@
     <string name="home_story_unmute">Ton an</string>
     <string name="home_story_watch_full">Ganze Szene ansehen</string>
     <string name="home_feed_caught_up_title">Du bist auf dem Laufenden</string>
-    <string name="home_feed_caught_up_message">Du hast alles Neue seit deinem letzten Besuch gesehen.</string>
-    <string name="home_feed_show_seen">%1$d gesehene Posts zeigen</string>
-    <string name="home_feed_hide_seen">Gesehene Posts ausblenden</string>
     <string name="home_feed_settings_hide_seen">Gesehene Posts ausblenden</string>
     <string name="home_feed_settings_hide_seen_hint">Posts, die du eine Sekunde angesehen hast, rutschen nach dem Aktualisieren unter „auf dem Laufenden“. Wird über deinen Stash-Server abgeglichen.</string>
     <string name="home_feed_open">Öffnen</string>
@@ -216,4 +213,9 @@
     <string name="performer_info_about">Über</string>
     <string name="performer_info_tags">Tags</string>
     <string name="performer_info_links">Links</string>
+    <string name="home_feed_nothing_new_title">Nichts Neues</string>
+    <string name="home_feed_older_below">Darunter: schon gesehene und ältere Beiträge.</string>
+    <string name="home_feed_older_retry">Ältere Beiträge nicht geladen. Nochmal versuchen</string>
+    <string name="home_feed_older_end">Das war alles.</string>
+    <string name="performer_feed_photos_title">Fotos · %1$s</string>
 </resources>

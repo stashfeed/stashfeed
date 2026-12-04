@@ -19,7 +19,7 @@ class PerformerFeedMergeStateTest {
 
     @Test
     fun `merges both sources newest first`() {
-        val state = PerformerFeedMergeState()
+        val state = PerformerFeedMergeState(photosExhausted = true)
             .withScenePage(PerformerFeedPage(listOf(scene("s1", "2024-05-03"), scene("s2", "2024-05-01")), totalCount = 2), perPage = 20)
             .withGalleryPage(PerformerFeedPage(listOf(gallery("g1", "2024-05-02")), totalCount = 1), perPage = 20)
             .merge()
@@ -30,7 +30,7 @@ class PerformerFeedMergeStateTest {
 
     @Test
     fun `stops merging when a source with more pages runs dry`() {
-        val state = PerformerFeedMergeState()
+        val state = PerformerFeedMergeState(photosExhausted = true)
             .withScenePage(PerformerFeedPage(listOf(scene("s1", "2024-05-03"), scene("s2", "2024-05-01")), totalCount = 2), perPage = 20)
             // One gallery loaded, but the server has 5: the next gallery might be newer than s2.
             .withGalleryPage(PerformerFeedPage(listOf(gallery("g1", "2024-05-02")), totalCount = 5), perPage = 1)
@@ -44,7 +44,7 @@ class PerformerFeedMergeStateTest {
 
     @Test
     fun `continues after the missing page arrives`() {
-        val state = PerformerFeedMergeState()
+        val state = PerformerFeedMergeState(photosExhausted = true)
             .withScenePage(PerformerFeedPage(listOf(scene("s1", "2024-05-03"), scene("s2", "2024-05-01")), totalCount = 2), perPage = 20)
             .withGalleryPage(PerformerFeedPage(listOf(gallery("g1", "2024-05-02")), totalCount = 2), perPage = 1)
             .merge()
@@ -57,12 +57,26 @@ class PerformerFeedMergeStateTest {
 
     @Test
     fun `empty sources complete without items`() {
-        val state = PerformerFeedMergeState()
+        val state = PerformerFeedMergeState(photosExhausted = true)
             .withScenePage(PerformerFeedPage(emptyList(), totalCount = 0), perPage = 20)
             .withGalleryPage(PerformerFeedPage(emptyList(), totalCount = 0), perPage = 20)
             .merge()
 
         assertTrue(state.emitted.isEmpty())
         assertTrue(state.isComplete)
+    }
+
+    @Test
+    fun loosePhotosJoinTheTimelineAndWaitForTheirSource() {
+        val photo = PerformerFeedItem.Photos(images = listOf(GalleryImageModel("i1", "i1")), createdAt = "2026-11-02T10:00:00Z")
+        var state = PerformerFeedMergeState()
+            .withScenePage(PerformerFeedPage(listOf(scene("s1", "2026-11-03T10:00:00Z"), scene("s2", "2026-11-01T10:00:00Z")), 2), perPage = 20)
+            .withGalleryPage(PerformerFeedPage(emptyList(), 0), perPage = 20)
+            .merge()
+        // Photos not fetched yet: nothing is certain.
+        assertEquals(emptyList<String>(), state.emitted.map { it.key })
+        state = state.withPhotoPage(listOf(photo), rawCount = 1, totalCount = 1, perPage = 40).merge()
+        assertEquals(listOf("scene:s1", "photos:i1", "scene:s2"), state.emitted.map { it.key })
+        assertEquals(true, state.isComplete)
     }
 }

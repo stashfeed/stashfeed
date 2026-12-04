@@ -1020,6 +1020,7 @@ fun StashNavHost(
                     totalCount = request.totalCount,
                     onNeedMore = request.onNeedMore,
                     onClosed = request.onClosed,
+                    vertical = request.vertical,
                     onOpenLinkedGallery = { galleryId ->
                         activeFeedLightbox = null
                         navigator.navigate(StashDestination.GalleryDetail(galleryId))

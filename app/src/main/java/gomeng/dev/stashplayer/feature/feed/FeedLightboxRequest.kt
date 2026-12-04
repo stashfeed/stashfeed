@@ -16,4 +16,6 @@ class FeedLightboxRequest(
     val onNeedMore: () -> Unit,
     /** Called with the photo shown when the viewer closes, so the carousel behind it can show the same one. */
     val onClosed: (Int) -> Unit = {},
+    /** Swipe up and down between the photos (a stream of photos rather than one post's carousel). */
+    val vertical: Boolean = false,
 )

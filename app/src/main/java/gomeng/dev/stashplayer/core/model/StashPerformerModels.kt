@@ -88,6 +88,20 @@ sealed interface PerformerFeedItem {
     ) : PerformerFeedItem {
         override val key: String get() = "gallery:${gallery.id}"
     }
+
+    /**
+     * Photos with the performer that aren't in one of her galleries (a single picture from someone else's
+     * gallery, say), grouped by gallery or by day.
+     */
+    data class Photos(
+        val images: List<GalleryImageModel>,
+        override val createdAt: String,
+        val galleryId: String? = null,
+        val galleryTitle: String? = null,
+        val performers: List<FeedPerformer> = emptyList(),
+    ) : PerformerFeedItem {
+        override val key: String get() = "photos:${images.first().id}"
+    }
 }
 
 data class PerformerFeedPage<T : PerformerFeedItem>(
@@ -105,16 +119,32 @@ data class PerformerFeedMergeState(
     val emitted: List<PerformerFeedItem> = emptyList(),
     val sceneBuffer: List<PerformerFeedItem.Scene> = emptyList(),
     val galleryBuffer: List<PerformerFeedItem.Gallery> = emptyList(),
+    val photoBuffer: List<PerformerFeedItem.Photos> = emptyList(),
     val nextScenePage: Int = 1,
     val nextGalleryPage: Int = 1,
+    val nextPhotoPage: Int = 1,
     val scenesExhausted: Boolean = false,
     val galleriesExhausted: Boolean = false,
+    /** Start exhausted to merge only scenes and galleries (as before loose photos existed). */
+    val photosExhausted: Boolean = false,
 ) {
     val isComplete: Boolean
-        get() = scenesExhausted && galleriesExhausted && sceneBuffer.isEmpty() && galleryBuffer.isEmpty()
+        get() = scenesExhausted && galleriesExhausted && photosExhausted &&
+            sceneBuffer.isEmpty() && galleryBuffer.isEmpty() && photoBuffer.isEmpty()
 
     val needsSceneFetch: Boolean get() = sceneBuffer.isEmpty() && !scenesExhausted
     val needsGalleryFetch: Boolean get() = galleryBuffer.isEmpty() && !galleriesExhausted
+    val needsPhotoFetch: Boolean get() = photoBuffer.isEmpty() && !photosExhausted
+
+    /** [rawCount]: images on the server page before grouping, which decides whether more pages exist. */
+    fun withPhotoPage(posts: List<PerformerFeedItem.Photos>, rawCount: Int, totalCount: Int, perPage: Int): PerformerFeedMergeState {
+        val loadedSoFar = (nextPhotoPage - 1) * perPage + rawCount
+        return copy(
+            photoBuffer = photoBuffer + posts,
+            nextPhotoPage = nextPhotoPage + 1,
+            photosExhausted = rawCount == 0 || loadedSoFar >= totalCount,
+        )
+    }
 
     fun withScenePage(page: PerformerFeedPage<PerformerFeedItem.Scene>, perPage: Int): PerformerFeedMergeState {
         val loadedSoFar = (nextScenePage - 1) * perPage + page.items.size
@@ -137,26 +167,17 @@ data class PerformerFeedMergeState(
     /** Moves every item whose position is already certain from the buffers into [emitted]. */
     fun merge(): PerformerFeedMergeState {
         val output = emitted.toMutableList()
-        var scenes = sceneBuffer
-        var galleries = galleryBuffer
+        val scenes = ArrayDeque(sceneBuffer)
+        val galleries = ArrayDeque(galleryBuffer)
+        val photos = ArrayDeque(photoBuffer)
+        val sources = listOf(scenes to scenesExhausted, galleries to galleriesExhausted, photos to photosExhausted)
         while (true) {
-            val sceneHead = scenes.firstOrNull()
-            val galleryHead = galleries.firstOrNull()
-            val canDecide = when {
-                sceneHead != null && galleryHead != null -> true
-                sceneHead != null -> galleriesExhausted
-                galleryHead != null -> scenesExhausted
-                else -> false
-            }
-            if (!canDecide) break
-            if (galleryHead == null || (sceneHead != null && sceneHead.createdAt >= galleryHead.createdAt)) {
-                output += sceneHead!!
-                scenes = scenes.drop(1)
-            } else {
-                output += galleryHead
-                galleries = galleries.drop(1)
-            }
+            // The newest head is certain only when every source either has a head or has nothing more.
+            if (sources.any { (buffer, exhausted) -> buffer.isEmpty() && !exhausted }) break
+            val next = sources.mapNotNull { (buffer, _) -> buffer.firstOrNull()?.let { buffer to it } }
+                .maxByOrNull { (_, item) -> item.createdAt } ?: break
+            output += next.first.removeFirst()
         }
-        return copy(emitted = output, sceneBuffer = scenes, galleryBuffer = galleries)
+        return copy(emitted = output, sceneBuffer = scenes.toList(), galleryBuffer = galleries.toList(), photoBuffer = photos.toList())
     }
 }

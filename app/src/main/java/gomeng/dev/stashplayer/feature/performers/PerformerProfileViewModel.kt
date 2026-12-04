@@ -30,6 +30,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
 private const val PROFILE_FEED_PAGE_SIZE = 20
+
+/** Loose photos come in bigger pages: they are grouped into fewer posts. */
+private const val PROFILE_PHOTO_FEED_PAGE_SIZE = 40
 private const val PROFILE_SCENES_PAGE_SIZE = 30
 private const val PROFILE_PHOTOS_PAGE_SIZE = 60
 
@@ -257,11 +260,19 @@ internal class PerformerProfileViewModel : ViewModel() {
                 do {
                     val sceneFetch = if (merge.needsSceneFetch) async { fetchFeedScenes(activeProfile, merge.nextScenePage) } else null
                     val galleryFetch = if (merge.needsGalleryFetch) async { fetchFeedGalleries(activeProfile, merge.nextGalleryPage) } else null
+                    val photoFetch = if (merge.needsPhotoFetch) {
+                        async { StashGraphQlClient(activeProfile).performerLoosePhotos(performerId, merge.nextPhotoPage, PROFILE_PHOTO_FEED_PAGE_SIZE) }
+                    } else {
+                        null
+                    }
                     sceneFetch?.await()?.let { merge = merge.withScenePage(it, PROFILE_FEED_PAGE_SIZE) }
                     galleryFetch?.await()?.let { merge = merge.withGalleryPage(it, PROFILE_FEED_PAGE_SIZE) }
+                    photoFetch?.await()?.let { page ->
+                        merge = merge.withPhotoPage(groupLoosePhotos(page.photos), page.rawCount, page.totalCount, PROFILE_PHOTO_FEED_PAGE_SIZE)
+                    }
                     val before = merge.emitted.size
                     merge = merge.merge()
-                } while (merge.emitted.size == before && !merge.isComplete && (merge.needsSceneFetch || merge.needsGalleryFetch))
+                } while (merge.emitted.size == before && !merge.isComplete && (merge.needsSceneFetch || merge.needsGalleryFetch || merge.needsPhotoFetch))
                 merge
             }
             if (requestedPerformer != performerId) return@launch

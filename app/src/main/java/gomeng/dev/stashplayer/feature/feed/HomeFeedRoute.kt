@@ -139,9 +139,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.DisposableEffect
 import gomeng.dev.stashplayer.core.model.SEEN_FEED_POST_DWELL_MS
 import gomeng.dev.stashplayer.core.model.SEEN_FEED_POST_MIN_VISIBLE_FRACTION
-import gomeng.dev.stashplayer.core.model.splitBySeen
+import gomeng.dev.stashplayer.core.model.sections
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/** Older posts start loading this many items before the end of the list. */
+private const val OLDER_LOAD_THRESHOLD = 6
 
 /** How often visible posts are checked for the "seen" dwell time. */
 private const val SEEN_POLL_MS = 250L
@@ -274,19 +277,17 @@ fun HomeFeedRoute(
 
     // Remember the post on screen, and come back to it after leaving Home or reloading the feed.
     val readyForPosition = viewModel.state as? HomeFeedState.Ready
-    val gridKeys = remember(readyForPosition, activeSettings.hideSeen, activeSettings.hiddenKinds, viewModel.seenSnapshot, viewModel.showSeenPosts) {
+    val gridKeys = remember(readyForPosition, activeSettings.hideSeen, activeSettings.hiddenKinds, viewModel.seenSnapshot, viewModel.olderItems) {
         readyForPosition?.feed?.let { feed ->
             buildList {
                 add("header")
                 if (feed.stories.isNotEmpty()) add("stories")
                 if (HomeFeedKind.Unidentified in activeSettings.hiddenKinds && feed.unidentifiedSceneCount > 0) add("unidentified")
                 if (feed.items.isEmpty()) add("empty")
-                val sections = if (activeSettings.hideSeen) feed.splitBySeen(viewModel.seenSnapshot) else null
-                addAll((sections?.unseen ?: feed.items).map { it.key })
-                if (sections != null && sections.seen.isNotEmpty()) {
-                    add("caught_up")
-                    if (viewModel.showSeenPosts) addAll(sections.seen.map { it.key })
-                }
+                val sections = feed.sections(activeSettings.hideSeen, viewModel.seenSnapshot)
+                addAll(sections.unseen.map { it.key })
+                add("caught_up")
+                addAll((sections.seen + viewModel.olderItems).map { it.key })
             }
         }.orEmpty()
     }
@@ -361,10 +362,10 @@ fun HomeFeedRoute(
                             )
                         }
                     }
-                    val sections = if (activeSettings.hideSeen) feed.splitBySeen(viewModel.seenSnapshot) else null
-                    val visibleItems = sections?.unseen ?: feed.items
+                    // New posts, then a line, then the ones already seen and everything older, loaded while scrolling.
+                    val sections = feed.sections(activeSettings.hideSeen, viewModel.seenSnapshot)
                     feedPostItems(
-                        items = visibleItems,
+                        items = sections.unseen,
                         viewModel = viewModel,
                         profile = profile,
                         tokens = tokens,
@@ -375,39 +376,53 @@ fun HomeFeedRoute(
                         onRate = { ratingTarget = it }, onIdentify = onIdentify,
                         inlineVideo = feedVideo,
                     )
-                    if (sections != null && sections.seen.isNotEmpty()) {
-                        item(key = "caught_up", span = { GridItemSpan(maxLineSpan) }, contentType = "caught_up") {
-                            CaughtUpDivider(
-                                seenCount = sections.seen.size,
-                                expanded = viewModel.showSeenPosts,
-                                onToggle = { viewModel.showSeenPosts = !viewModel.showSeenPosts },
-                            )
-                        }
-                        if (viewModel.showSeenPosts) {
-                            feedPostItems(
-                                items = sections.seen,
-                                viewModel = viewModel,
-                                profile = profile,
-                                tokens = tokens,
-                                onOpenScene = onOpenScene,
-                                onOpenGallery = onOpenGallery,
-                                onOpenPerformer = onOpenPerformer,
-                                onOpenLightbox = onOpenLightbox,
-                                onRate = { ratingTarget = it }, onIdentify = onIdentify,
-                                inlineVideo = feedVideo,
-                            )
-                        }
+                    item(key = "caught_up", span = { GridItemSpan(maxLineSpan) }, contentType = "caught_up") {
+                        CaughtUpDivider(hasNew = sections.unseen.isNotEmpty())
+                    }
+                    feedPostItems(
+                        items = sections.seen + viewModel.olderItems,
+                        viewModel = viewModel,
+                        profile = profile,
+                        tokens = tokens,
+                        onOpenScene = onOpenScene,
+                        onOpenGallery = onOpenGallery,
+                        onOpenPerformer = onOpenPerformer,
+                        onOpenLightbox = onOpenLightbox,
+                        onRate = { ratingTarget = it }, onIdentify = onIdentify,
+                        inlineVideo = feedVideo,
+                    )
+                    item(key = "older_footer", span = { GridItemSpan(maxLineSpan) }, contentType = "footer") {
+                        OlderFooter(
+                            isLoading = viewModel.olderLoading,
+                            error = viewModel.olderError,
+                            hasMore = viewModel.olderHasMore,
+                            onRetry = viewModel::retryOlder,
+                        )
                     }
                 }
+            }
+        }
+        // Near the end of the list, the next older posts load.
+        LaunchedEffect(gridState) {
+            snapshotFlow {
+                val layout = gridState.layoutInfo
+                layout.totalItemsCount > 0 && (layout.visibleItemsInfo.lastOrNull()?.index ?: 0) >= layout.totalItemsCount - OLDER_LOAD_THRESHOLD
+            }.collect { nearEnd -> if (nearEnd && viewModel.state is HomeFeedState.Ready) viewModel.loadMoreOlder() }
+        }
+        LaunchedEffect(viewModel.olderItems, viewModel.olderLoading) {
+            // A short page may not fill the screen; keep going while the end is still in view.
+            val layout = gridState.layoutInfo
+            if (!viewModel.olderLoading && (layout.visibleItemsInfo.lastOrNull()?.index ?: 0) >= layout.totalItemsCount - OLDER_LOAD_THRESHOLD) {
+                viewModel.loadMoreOlder()
             }
         }
 
         val fullscreenKey = FeedFullscreenState.openKey
         val fullscreenFeed = (viewModel.state as? HomeFeedState.Ready)?.feed
         if (fullscreenKey != null && fullscreenFeed != null) {
-            val sections = if (activeSettings.hideSeen) fullscreenFeed.splitBySeen(viewModel.seenSnapshot) else null
-            val posts = remember(fullscreenFeed, sections, viewModel.showSeenPosts) {
-                (sections?.unseen ?: fullscreenFeed.items) + (if (sections != null && viewModel.showSeenPosts) sections.seen else emptyList())
+            val posts = remember(fullscreenFeed, activeSettings.hideSeen, viewModel.seenSnapshot, viewModel.olderItems) {
+                val sections = fullscreenFeed.sections(activeSettings.hideSeen, viewModel.seenSnapshot)
+                sections.unseen + sections.seen + viewModel.olderItems
             }
             FeedFullscreen(
                 items = posts,
@@ -549,9 +564,9 @@ private fun LazyGridScope.feedPostItems(
     }
 }
 
-/** "You're all caught up" between new and already-seen posts; the seen ones stay folded until asked for. */
+/** The line between the new posts and the rest: seen ones and everything older, which keeps loading. */
 @Composable
-private fun CaughtUpDivider(seenCount: Int, expanded: Boolean, onToggle: () -> Unit) {
+private fun CaughtUpDivider(hasNew: Boolean) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -561,25 +576,36 @@ private fun CaughtUpDivider(seenCount: Int, expanded: Boolean, onToggle: () -> U
     ) {
         Box(
             modifier = Modifier
-                .size(56.dp)
-                .border(BorderStroke(2.5.dp, LocalStashStyleTokens.current.storyRing), CircleShape),
+                .size(48.dp)
+                .border(BorderStroke(2.dp, LocalStashStyleTokens.current.storyRing), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(28.dp))
+            Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(24.dp))
         }
-        Text(stashString(R.string.home_feed_caught_up_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(
-            stashString(R.string.home_feed_caught_up_message),
+            stashString(if (hasNew) R.string.home_feed_caught_up_title else R.string.home_feed_nothing_new_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            stashString(R.string.home_feed_older_below),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        TextButton(onClick = onToggle) {
-            Text(
-                if (expanded) {
-                    stashString(R.string.home_feed_hide_seen)
-                } else {
-                    stashString(R.string.home_feed_show_seen, seenCount)
-                },
+    }
+}
+
+/** Under the older posts: loading, a retry, or the end of the library. */
+@Composable
+private fun OlderFooter(isLoading: Boolean, error: String?, hasMore: Boolean, onRetry: () -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
+        when {
+            error != null -> TextButton(onClick = onRetry) { Text(stashString(R.string.home_feed_older_retry)) }
+            isLoading || hasMore -> androidx.compose.material3.CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            else -> Text(
+                stashString(R.string.home_feed_older_end),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
