@@ -70,6 +70,15 @@ class StashNavigatorTest {
     }
 
     @Test
+    fun seeAllFromSearchReturnsToExplore() {
+        val nav = stashNavigatorForTest()
+        nav.selectTab(StashTab.Explore)
+        nav.navigate(StashDestination.Search)
+        nav.popTo(StashDestination.Explore)
+        assertEquals(listOf(StashDestination.Home, StashDestination.Explore), nav.visible)
+    }
+
+    @Test
     fun setupIsReplacedByHome() {
         val nav = stashNavigatorForTest(StashDestination.Setup)
         assertEquals(SetupRoute, nav.current.route)

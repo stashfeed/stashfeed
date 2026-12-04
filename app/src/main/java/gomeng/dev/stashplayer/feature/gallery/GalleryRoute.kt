@@ -1,5 +1,7 @@
 package gomeng.dev.stashplayer.feature.gallery
 
+import gomeng.dev.stashplayer.feature.search.ExploreHandoff
+import gomeng.dev.stashplayer.feature.search.ExploreHandoffs
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import gomeng.dev.stashplayer.core.ui.designsystem.StashColors
@@ -758,6 +760,13 @@ fun GalleryRoute(
                 )
             }
         }
+    }
+
+    // "See all" from the search fills this list's search field.
+    val handoff by ExploreHandoffs.pending.collectAsState()
+    LaunchedEffect(handoff) {
+        ExploreHandoffs.take<ExploreHandoff.Galleries>()?.let { galleryInputText = it.query }
+        ExploreHandoffs.take<ExploreHandoff.Images>()?.let { imageInputText = it.query }
     }
 
     LaunchedEffect(galleryInputText) {

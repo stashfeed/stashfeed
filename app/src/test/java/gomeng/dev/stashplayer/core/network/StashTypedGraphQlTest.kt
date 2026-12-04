@@ -1,5 +1,6 @@
 package gomeng.dev.stashplayer.core.network
 
+import gomeng.dev.stashplayer.feature.search.globalSearch
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -51,6 +52,34 @@ class StashTypedGraphQlTest {
         assertEquals(listOf("1", "2"), update.getJSONArray("ids").let { a -> List(a.length()) { a.getString(it) } })
         assertEquals("ADD", update.getJSONObject("group_ids").getString("mode"))
         assertEquals("7", update.getJSONObject("group_ids").getJSONArray("ids").getString(0))
+    }
+
+    @Test
+    fun globalSearchMapsEveryKind() = runBlocking {
+        val client = client(
+            """{"data":{
+              "findScenes":{"count":31,"scenes":[{"id":"1","title":"","date":null,"studio":{"name":"Studio A"},
+                "files":[{"duration":125.0,"basename":"clip.mp4"}],"paths":{"screenshot":"https://stash.example/scene/1/screenshot","preview":null}}]},
+              "findGalleries":{"count":1,"galleries":[{"id":"2","title":null,"image_count":12,"folder":{"path":"/data/beach"},"files":[],"paths":{"cover":"https://stash.example/gallery/2/cover"}}]},
+              "findImages":{"count":0,"images":[]},
+              "findPerformers":{"count":1,"performers":[{"id":"3","name":"Jo","disambiguation":"","image_path":null,"scene_count":4}]},
+              "findStudios":{"count":0,"studios":[]},
+              "findTags":{"count":1,"tags":[{"id":"4","name":"Outdoor","image_path":null,"scene_count":9}]}
+            }}""",
+        )
+        val result = client.globalSearch("beach", 12)
+
+        val variables = sent.single().getJSONObject("variables")
+        assertEquals("beach", variables.getString("q"))
+        assertEquals(12, variables.getInt("perKind"))
+        val scene = result.scenes.single()
+        assertEquals("clip.mp4", scene.title)
+        assertEquals("Studio A", scene.studio)
+        assertTrue(scene.durationText.isNotBlank())
+        assertEquals("beach", result.galleries.single().title)
+        assertEquals(null, result.performers.single().subtitle)
+        assertEquals(31, result.counts[gomeng.dev.stashplayer.feature.search.SearchKind.Videos])
+        assertTrue(!result.isEmpty)
     }
 
     @Test

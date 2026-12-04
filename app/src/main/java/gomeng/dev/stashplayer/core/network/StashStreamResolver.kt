@@ -796,6 +796,9 @@ class StashGraphQlClient(
         )
     }
 
+    /** Makes a Stash media URL loadable with this server's credentials (as the parsers do). */
+    internal fun authenticatedUrl(url: String): String = profile.authenticatedUrl(url)
+
     /** Raw GraphQL for feature clients that keep their own queries, such as [StashServerAdminClient]. */
     internal suspend fun executeRaw(query: String, variables: Map<String, Any?> = emptyMap()): String = execute(query, variables)
 

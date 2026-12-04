@@ -35,6 +35,7 @@ sealed interface StashDestination : NavKey {
     @Serializable data object Galleries : StashDestination { override val route: String get() = "gallery" }
     @Serializable data object PerformerReview : StashDestination { override val route: String get() = "performer-review" }
     @Serializable data object Queue : StashDestination { override val route: String get() = "queue" }
+    @Serializable data object Search : StashDestination { override val route: String get() = "search" }
     @Serializable data object Settings : StashDestination { override val route: String get() = SettingsDestinations.Root }
 
     @Serializable
@@ -140,6 +141,15 @@ class StashNavigator internal constructor(
         val stack = currentStack
         if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex)
         if (destination in stack) navigate(destination) else stack.add(destination)
+    }
+
+    /** Pops the current tab's stack down to [destination] (kept); does nothing when it isn't there. */
+    fun popTo(destination: StashDestination) {
+        val stack = currentStack
+        val index = stack.lastIndexOf(destination)
+        if (index < 0) return
+        lastChangeWasTabSwitch = false
+        while (stack.size > index + 1) stack.removeAt(stack.lastIndex)
     }
 
     /** Back: pops the current tab's stack; from another tab's first screen it returns to Home. */

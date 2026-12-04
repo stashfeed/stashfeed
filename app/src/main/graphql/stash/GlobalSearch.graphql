@@ -1,0 +1,46 @@
+# One request for Explore's search across everything; each kind brings its total for "See all".
+query GlobalSearch($q: String!, $perKind: Int!) {
+  findScenes(filter: { q: $q, per_page: $perKind }) {
+    count
+    scenes {
+      id
+      title
+      date
+      studio { name }
+      files { duration basename }
+      paths { screenshot preview }
+    }
+  }
+  findGalleries(filter: { q: $q, per_page: $perKind }) {
+    count
+    galleries {
+      id
+      title
+      image_count
+      folder { path }
+      files { path }
+      paths { cover }
+    }
+  }
+  findImages(filter: { q: $q, per_page: $perKind }) {
+    count
+    images {
+      id
+      title
+      paths { thumbnail preview image }
+      visual_files { ... on ImageFile { basename width height } ... on VideoFile { basename width height } }
+    }
+  }
+  findPerformers(filter: { q: $q, per_page: $perKind }) {
+    count
+    performers { id name disambiguation image_path scene_count }
+  }
+  findStudios(filter: { q: $q, per_page: $perKind }) {
+    count
+    studios { id name image_path scene_count }
+  }
+  findTags(filter: { q: $q, per_page: $perKind }) {
+    count
+    tags { id name image_path scene_count }
+  }
+}

@@ -1,5 +1,8 @@
 package gomeng.dev.stashplayer.feature.explore
 
+import gomeng.dev.stashplayer.feature.search.ExploreHandoff
+import gomeng.dev.stashplayer.feature.search.ExploreHandoffs
+import gomeng.dev.stashplayer.core.model.StashSelectedTag
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.snapshotFlow
@@ -377,6 +380,20 @@ fun ExploreRoute(
             requestSerial += 1L
             pageState = pageState.withQuery(normalizedQuery)
         }
+    }
+
+    // "See all" from the search: its query, or one studio/tag, replaces search and filters here.
+    val handoff by ExploreHandoffs.pending.collectAsState()
+    LaunchedEffect(handoff, didApplyPersistedExploreState) {
+        if (!didApplyPersistedExploreState) return@LaunchedEffect
+        val videos = ExploreHandoffs.take<ExploreHandoff.Videos>() ?: return@LaunchedEffect
+        inputText = videos.query
+        val filter = StashVideoFilterState(
+            tags = listOfNotNull(videos.tag?.let { StashSelectedTag(it.id, it.title) }),
+            studios = listOfNotNull(videos.studio?.let { StashSelectedEntity(it.id, it.title) }),
+        )
+        requestSerial += 1L
+        pageState = pageState.withQuery(videos.query).withVideoFilter(filter)
     }
 
     LaunchedEffect(persistedExploreFilterState) {

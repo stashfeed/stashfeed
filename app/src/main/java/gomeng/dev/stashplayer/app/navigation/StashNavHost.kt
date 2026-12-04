@@ -158,6 +158,10 @@ import gomeng.dev.stashplayer.core.ui.designsystem.StashSpacing
 import gomeng.dev.stashplayer.feature.player.PlayerRoute
 import gomeng.dev.stashplayer.feature.queue.QueueRoute
 import gomeng.dev.stashplayer.feature.explore.ExploreRoute
+import gomeng.dev.stashplayer.feature.search.ExploreHandoff
+import gomeng.dev.stashplayer.feature.search.ExploreHandoffs
+import gomeng.dev.stashplayer.feature.search.GlobalSearchRoute
+import androidx.compose.material.icons.outlined.Search
 import gomeng.dev.stashplayer.feature.shorts.ShortsRoute
 import gomeng.dev.stashplayer.feature.settings.SettingsDestinations
 import gomeng.dev.stashplayer.feature.settings.SettingsDetailRoute
@@ -660,10 +664,21 @@ fun StashNavHost(
                     }
                     entry<StashDestination.Explore> {
                         var segment by rememberSaveable { mutableStateOf(ExploreSegment.Videos) }
+                        // "See all" from the search shows the matching list; the list itself takes the query.
+                        val handoff by ExploreHandoffs.pending.collectAsState()
+                        LaunchedEffect(handoff) {
+                            segment = when (handoff) {
+                                is ExploreHandoff.Videos -> ExploreSegment.Videos
+                                is ExploreHandoff.Galleries -> ExploreSegment.Galleries
+                                is ExploreHandoff.Images -> ExploreSegment.Photos
+                                null -> return@LaunchedEffect
+                            }
+                        }
                         val segmentTabs: @Composable () -> Unit = {
                             ExploreSegmentRow(
                                 selected = segment,
                                 onSelect = { segment = it },
+                                onSearch = { navigator.navigate(StashDestination.Search) },
                                 isFoldLikeLayout = isFoldLikeLayout,
                             )
                         }
@@ -705,6 +720,23 @@ fun StashNavHost(
                                 }
                               }
                         }
+                    }
+                    entry<StashDestination.Search> {
+                        GlobalSearchRoute(
+                            isFoldLikeLayout = isFoldLikeLayout,
+                            onBack = { if (!navigator.pop()) navigateTopLevel(TopLevelDestination.Explore) },
+                            onOpenScene = { sceneId, scenes -> openPlaybackQueueScene(sceneId = sceneId, scenes = scenes) },
+                            onOpenGallery = { galleryId -> navigator.navigate(StashDestination.GalleryDetail(galleryId)) },
+                            onOpenPhoto = { index, images ->
+                                activeGalleryPhotoViewer = ActiveGalleryPhotoViewer(initialIndex = index, images = images)
+                            },
+                            onOpenPerformer = { performerId -> navigator.navigate(StashDestination.PerformerProfile(performerId)) },
+                            onSeeAll = { handoff ->
+                                ExploreHandoffs.send(handoff)
+                                navigator.selectTab(StashTab.Explore)
+                                navigator.popTo(StashDestination.Explore)
+                            },
+                        )
                     }
                     entry<StashDestination.ForYou> {
                         ShortsRoute(
@@ -1115,16 +1147,25 @@ private enum class ExploreSegment(val labelRes: Int) {
 private fun ExploreSegmentRow(
     selected: ExploreSegment,
     onSelect: (ExploreSegment) -> Unit,
+    onSearch: () -> Unit,
     isFoldLikeLayout: Boolean,
 ) {
-    StashSegmentedTabs(
-        options = ExploreSegment.entries,
-        selected = selected,
-        label = { stringResource(it.labelRes) },
-        onSelect = onSelect,
-        contentPadding = if (isFoldLikeLayout) StashSpacing.ScreenHorizontalExpanded else StashSpacing.ScreenHorizontalCompact,
-        modifier = Modifier.padding(top = StashSpace.S),
-    )
+    androidx.compose.foundation.layout.Row(
+        modifier = Modifier.padding(top = StashSpace.S, end = StashSpace.XS),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        StashSegmentedTabs(
+            options = ExploreSegment.entries,
+            selected = selected,
+            label = { stringResource(it.labelRes) },
+            onSelect = onSelect,
+            contentPadding = if (isFoldLikeLayout) StashSpacing.ScreenHorizontalExpanded else StashSpacing.ScreenHorizontalCompact,
+            modifier = Modifier.weight(1f),
+        )
+        androidx.compose.material3.IconButton(onClick = onSearch) {
+            androidx.compose.material3.Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.search_open))
+        }
+    }
 }
 
 private fun PlayerPlaybackQueueContinuation.videoFilterState() = when (this) {

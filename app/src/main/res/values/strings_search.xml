@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_open">Search everything</string>
+    <string name="search_everything_placeholder">Videos, galleries, performers…</string>
+    <string name="search_hint">Search videos, galleries, photos, performers, studios and tags at once.</string>
+    <string name="search_kind_all">All</string>
+    <string name="search_kind_videos">Videos</string>
+    <string name="search_kind_galleries">Galleries</string>
+    <string name="search_kind_photos">Photos</string>
+    <string name="search_kind_performers">Performers</string>
+    <string name="search_kind_studios">Studios</string>
+    <string name="search_kind_tags">Tags</string>
+    <string name="search_see_all">See all</string>
+    <string name="search_recent">Recent searches</string>
+    <string name="search_clear_recent">Clear</string>
+    <string name="search_remove_recent">Remove</string>
+    <string name="search_no_results">Nothing found for “%1$s”</string>
+    <string name="search_error">Search failed: %1$s</string>
+    <string name="search_photo_count">%1$s photos</string>
+</resources>
