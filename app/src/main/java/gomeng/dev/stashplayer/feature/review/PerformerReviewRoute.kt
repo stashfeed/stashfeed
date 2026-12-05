@@ -285,6 +285,10 @@ fun PerformerReviewRoute(
                         advanceToNext()
                         reload += 1
                         scope.launch {
+                            if (decidedIds.isEmpty()) {
+                                snackbar.showSnackbar(message)
+                                return@launch
+                            }
                             val result = snackbar.showSnackbar(
                                 message,
                                 actionLabel = context.getString(R.string.review_undo),
@@ -544,9 +548,10 @@ private fun GroupRow(group: ReviewGroup, client: PerformerReviewClient, watch: B
             val range = stringResource(R.string.review_group_range, group.best, group.average)
             val videos = if (group.scenes > 0) " · " + pluralStringResource(R.plurals.review_group_videos, group.scenes, group.scenes) else ""
             Text(range + videos, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (group.isNew || group.conflicts > 0 || watch) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (group.isNew || group.conflicts > 0 || watch || group.penalty > 0) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (watch) Pill(stringResource(R.string.review_check_closely), warn = true)
+                    if (group.penalty > 0) Pill(stringResource(R.string.review_penalty, group.penalty), warn = true)
                     if (group.isNew) Pill(stringResource(R.string.review_new_from, reviewBoxName(group.stashBox?.domain)), accent = true)
                     if (group.conflicts > 0) Pill(pluralStringResource(R.plurals.review_unsure, group.conflicts, group.conflicts), warn = true)
                 }
@@ -601,6 +606,7 @@ private fun ReviewGroupScreen(
     var busy by remember(group.key) { mutableStateOf(false) }
     var confirmAllWrong by remember(group.key) { mutableStateOf(false) }
     var pickOther by remember(group.key) { mutableStateOf(false) }
+    var confirmNever by remember(group.key) { mutableStateOf(false) }
     var reassignTo by remember(group.key) { mutableStateOf<ReviewPerformerHit?>(null) }
     var attempt by remember(group.key) { mutableIntStateOf(0) }
 
@@ -643,6 +649,15 @@ private fun ReviewGroupScreen(
                     if (!closeGroup) attempt += 1
                     onReassigned(context.getString(R.string.review_reassigned, r.reassigned, r.name), r.approvedIds + r.rejectedIds, closeGroup)
                 }
+                .onFailure { busy = false; onError(it.message ?: it::class.simpleName.orEmpty()) }
+        }
+    }
+
+    fun neverSuggest() {
+        busy = true
+        scope.launch {
+            runCatching { client.neverSuggest(group.key) }
+                .onSuccess { r -> onDone(context.getString(R.string.review_never_done, r.name, r.dropped), emptyList()) }
                 .onFailure { busy = false; onError(it.message ?: it::class.simpleName.orEmpty()) }
         }
     }
@@ -720,6 +735,10 @@ private fun ReviewGroupScreen(
                 TextButton(onClick = { pickOther = true }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(pluralStringResource(R.plurals.review_other_person, wrong.size, wrong.size))
                 }
+            } else {
+                TextButton(onClick = { confirmNever = true }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.review_never))
+                }
             }
         }
         Row(
@@ -760,6 +779,19 @@ private fun ReviewGroupScreen(
                 TextButton(onClick = { reassignTo = null; reassign(target, list) }) { Text(stringResource(R.string.review_assign)) }
             },
             dismissButton = { TextButton(onClick = { reassignTo = null }) { Text(stringResource(R.string.review_cancel)) } },
+        )
+    }
+    if (confirmNever) {
+        AlertDialog(
+            onDismissRequest = { confirmNever = false },
+            title = { Text(stringResource(R.string.review_never_confirm_title, group.name)) },
+            text = { Text(stringResource(R.string.review_never_confirm)) },
+            confirmButton = {
+                TextButton(onClick = { confirmNever = false; neverSuggest() }) {
+                    Text(stringResource(R.string.review_never), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmNever = false }) { Text(stringResource(R.string.review_cancel)) } },
         )
     }
     if (confirmAllWrong) {
@@ -1070,6 +1102,13 @@ private fun ReviewCalibrationTab(
                 .onFailure { onError(it.message.orEmpty()) }
         }
     }
+    fun setReviewMin(percent: Int) {
+        scope.launch {
+            runCatching { client.setReviewMin(percent) }
+                .onSuccess { onSaved(); attempt += 1 }
+                .onFailure { onError(it.message.orEmpty()) }
+        }
+    }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1107,8 +1146,40 @@ private fun ReviewCalibrationTab(
                 }
             }
         }
+        d.reviewMinPercent?.let { current ->
+            Surface(shape = RoundedCornerShape(StashRadius.M), color = MaterialTheme.colorScheme.surfaceContainer) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(R.string.review_min_now, current),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Text(
+                        stringResource(R.string.review_min_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        REVIEW_MIN_CHOICES.forEach { value ->
+                            if (value == current) {
+                                Button(onClick = {}, modifier = Modifier.heightIn(min = 48.dp)) {
+                                    Text(stringResource(R.string.review_min_from, value))
+                                }
+                            } else {
+                                OutlinedButton(onClick = { setReviewMin(value) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                                    Text(stringResource(R.string.review_min_from, value))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
+
+/** Review thresholds offered in the app, as on the review page. */
+internal val REVIEW_MIN_CHOICES = listOf(65, 70, 75)
 
 @Composable
 private fun BucketTable(buckets: List<ReviewBucket>) {

@@ -226,4 +226,12 @@
         <item quantity="one">%1$d erledigt · %2$d Performer übrig</item>
         <item quantity="other">%1$d erledigt · %2$d Performer übrig</item>
     </plurals>
+    <string name="review_penalty">−%1$d %% Abschlag</string>
+    <string name="review_never">Nie vorschlagen</string>
+    <string name="review_never_confirm_title">%1$s nie wieder vorschlagen?</string>
+    <string name="review_never_confirm">Ihre offenen Vorschläge verschwinden, ihre Fotos fliegen beim nächsten Scan aus dem Index. In Stash ändert sich nichts; ist sie dort schon angelegt, lösch sie dort selbst.</string>
+    <string name="review_never_done">%1$s gesperrt, %2$d Vorschläge entfernt</string>
+    <string name="review_min_now">Im Review zeigen ab %1$d %%</string>
+    <string name="review_min_hint">Darunter wird nichts angezeigt; es bleibt gespeichert und kommt beim Senken wieder.</string>
+    <string name="review_min_from">ab %1$d %%</string>
 </resources>

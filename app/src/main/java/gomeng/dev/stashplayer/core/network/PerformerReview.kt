@@ -40,6 +40,8 @@ data class ReviewGroup(
     val scenes: Int,
     /** A face crop of one suggestion; the picture when the person has no Stash or StashDB image. */
     val crop: String? = null,
+    /** Points taken off because this performer is often rejected; never assigned automatically while > 0. */
+    val penalty: Int = 0,
 ) {
     /** Not in Stash yet: approving creates the performer from StashDB/ThePornDB first. */
     val isNew: Boolean get() = performerId == null
@@ -113,6 +115,8 @@ data class ReviewCalibration(
     val senseOnly: List<ReviewBucket>,
     val suggestedAutoPercent: Int?,
     val autoAssignPercent: Int?,
+    /** Suggestions below this are hidden from the review (kept, they come back when it is lowered). */
+    val reviewMinPercent: Int? = null,
     val targetRate: Double,
     val minDecisions: Int,
 )
@@ -178,6 +182,7 @@ data class ReviewRemoveResult(val removed: Int, val unassigned: Int)
 
 data class ReviewDecideResult(val approved: Int, val rejected: Int)
 data class ReviewCreatedPerformer(val name: String, val created: Boolean)
+data class ReviewNeverResult(val name: String, val dropped: Int)
 
 /** The service answered 401: no key, or a wrong one. */
 class ReviewAuthException : Exception("The review service needs its access key")
@@ -292,6 +297,15 @@ class PerformerReviewClient(baseUrl: String, private val token: String) {
 
     suspend fun calibration(): ReviewCalibration = parseReviewCalibration(get("/api/calibration"))
 
+    /** Blocks the person for good: never suggested, never created; her open suggestions are dropped. */
+    suspend fun neverSuggest(key: String): ReviewNeverResult =
+        post("/api/never", JSONObject().put("key", key)).let { ReviewNeverResult(it.optString("name"), it.optInt("dropped")) }
+
+    /** Show suggestions in the review from [percent] (the service accepts 60–80). */
+    suspend fun setReviewMin(percent: Int) {
+        post("/api/config", JSONObject().put("review_min_pct", percent))
+    }
+
     /** null goes back to the learning phase (nothing is assigned automatically). */
     suspend fun setAutoAssign(percent: Int?) {
         post("/api/config", JSONObject().put("auto_assign_pct", percent ?: JSONObject.NULL))
@@ -358,6 +372,7 @@ internal fun parseReviewSummary(json: JSONObject): ReviewSummary {
                 conflicts = g.optInt("conflicts"),
                 scenes = g.optInt("scenes"),
                 crop = g.optStringOrNull("crop"),
+                penalty = g.optInt("penalty"),
             )
         },
         waiting = json.optJSONObject("waiting").let { w ->
@@ -519,6 +534,7 @@ internal fun parseReviewCalibration(json: JSONObject): ReviewCalibration = Revie
     senseOnly = parseBuckets(json.optJSONObject("sense_only")?.optJSONArray("buckets")),
     suggestedAutoPercent = json.optIntOrNull("suggested_auto_pct"),
     autoAssignPercent = json.optIntOrNull("auto_assign_pct"),
+    reviewMinPercent = json.optIntOrNull("review_min_pct"),
     targetRate = json.optDouble("target_rate", 0.98),
     minDecisions = json.optInt("min_decisions", 20),
 )

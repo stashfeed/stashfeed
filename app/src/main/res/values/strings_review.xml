@@ -230,4 +230,12 @@
     <string name="library_see_all">All (%1$d)</string>
     <string name="settings_language_german_label">Deutsch</string>
     <string name="settings_language_german_description">Use German for app text.</string>
+    <string name="review_penalty">−%1$d %% penalty</string>
+    <string name="review_never">Never suggest</string>
+    <string name="review_never_confirm_title">Never suggest %1$s again?</string>
+    <string name="review_never_confirm">Her open suggestions disappear and her photos leave the index on the next scan. Nothing changes in Stash; if she is already there, delete her there yourself.</string>
+    <string name="review_never_done">%1$s blocked, %2$d suggestions removed</string>
+    <string name="review_min_now">Shown in the review from %1$d %%</string>
+    <string name="review_min_hint">Anything below is hidden, not deleted; it comes back when you lower the limit.</string>
+    <string name="review_min_from">from %1$d %%</string>
 </resources>

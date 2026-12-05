@@ -67,6 +67,21 @@ class PerformerReviewTest {
     }
 
     @Test
+    fun penaltyAndReviewMinimum() {
+        val summary = parseReviewSummary(
+            JSONObject(
+                """{"counts":{},"groups":[{"cand_key":"p:1","name":"A","performer_id":"1","n":4,"best":88,"avg":80,"penalty":18},
+                {"cand_key":"p:2","name":"B","performer_id":"2","n":2,"best":75,"avg":72}],"review_min_pct":70.0}""",
+            ),
+        )
+        assertEquals(listOf(18, 0), summary.groups.map { it.penalty })
+        assertEquals(70, summary.reviewMinPercent)
+        val c = parseReviewCalibration(JSONObject("""{"buckets":[],"auto_assign_pct":85,"review_min_pct":65.0}"""))
+        assertEquals(65, c.reviewMinPercent)
+        assertNull(parseReviewCalibration(JSONObject("""{"buckets":[]}""")).reviewMinPercent)
+    }
+
+    @Test
     fun groupLinksAndCropAvatar() {
         val detail = parseReviewGroupDetail(
             JSONObject(
