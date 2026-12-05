@@ -206,7 +206,7 @@ fun EditItemRoute(
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(StashSpace.L),
             )
-            current == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            current == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { gomeng.dev.stashplayer.core.ui.designsystem.StashLoadingIndicator() }
             else -> EditForm(
                 item = current,
                 dateValid = dateValid,

@@ -1,5 +1,7 @@
 package gomeng.dev.stashplayer.feature.gallery
 
+import androidx.compose.animation.togetherWith
+
 import gomeng.dev.stashplayer.core.ui.components.StashDeleteKind
 import gomeng.dev.stashplayer.core.ui.components.StashDeleteDialog
 import androidx.compose.material.icons.outlined.Delete
@@ -210,26 +212,30 @@ internal fun GalleryPhotoSelectionBar(
     onDelete: (() -> Unit)? = null,
 ) {
     var rateOpen by remember { mutableStateOf(false) }
-    Surface(
-        modifier = modifier.padding(12.dp),
-        shape = RoundedCornerShape(StashRadius.M),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 3.dp,
-        shadowElevation = 6.dp,
-    ) {
-        Row(Modifier.padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClear) { Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.gallery_selection_clear)) }
+    gomeng.dev.stashplayer.core.ui.designsystem.StashFloatingToolbar(modifier = modifier.padding(16.dp)) {
+        IconButton(onClick = onClear) { Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.gallery_selection_clear)) }
+        androidx.compose.animation.AnimatedContent(
+            targetState = count,
+            transitionSpec = {
+                val up = targetState > initialState
+                (androidx.compose.animation.slideInVertically(gomeng.dev.stashplayer.core.ui.designsystem.stashSpring()) { if (up) it else -it } +
+                    androidx.compose.animation.fadeIn()) togetherWith
+                    (androidx.compose.animation.slideOutVertically(gomeng.dev.stashplayer.core.ui.designsystem.stashSpring()) { if (up) -it else it } +
+                        androidx.compose.animation.fadeOut())
+            },
+            label = "selectionCount",
+        ) { shown ->
             Text(
-                pluralStringResource(R.plurals.gallery_selection_count, count, count),
+                pluralStringResource(R.plurals.gallery_selection_count, shown, shown),
                 style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.padding(end = 12.dp),
             )
-            IconButton(onClick = { rateOpen = true }) { Icon(Icons.Outlined.StarBorder, contentDescription = stringResource(R.string.gallery_selection_rate)) }
-            IconButton(onClick = onAddPerformer) { Icon(Icons.Outlined.PersonAdd, contentDescription = stringResource(R.string.gallery_selection_add_performer)) }
-            onDelete?.let { delete ->
-                IconButton(onClick = delete) {
-                    Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.delete_action), tint = MaterialTheme.colorScheme.error)
-                }
+        }
+        IconButton(onClick = { rateOpen = true }) { Icon(Icons.Outlined.StarBorder, contentDescription = stringResource(R.string.gallery_selection_rate)) }
+        IconButton(onClick = onAddPerformer) { Icon(Icons.Outlined.PersonAdd, contentDescription = stringResource(R.string.gallery_selection_add_performer)) }
+        onDelete?.let { delete ->
+            IconButton(onClick = delete) {
+                Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.delete_action), tint = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -273,6 +279,8 @@ internal fun GalleryPhotoGrid(
     contentPadding: PaddingValues,
     header: (LazyStaggeredGridScope.() -> Unit)? = null,
     footer: (LazyStaggeredGridScope.() -> Unit)? = null,
+    /** The month to show in the date pill while scrolling; null when the order isn't by time. */
+    dateLabel: ((GalleryImageModel) -> String?)? = null,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -321,9 +329,9 @@ internal fun GalleryPhotoGrid(
         )
         androidx.compose.animation.AnimatedVisibility(
             visible = selection.active,
-            enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
-            exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding(),
+            enter = gomeng.dev.stashplayer.core.ui.designsystem.StashFloatingToolbarEnter,
+            exit = gomeng.dev.stashplayer.core.ui.designsystem.StashFloatingToolbarExit,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
         ) {
             GalleryPhotoSelectionBar(
                 count = selection.ids.size,
@@ -331,6 +339,14 @@ internal fun GalleryPhotoGrid(
                 onAddPerformer = { pickPerformer = true },
                 onClear = { selection.clear() },
                 onDelete = { confirmDelete = true },
+            )
+        }
+        if (dateLabel != null) {
+            GalleryDatePill(
+                images = shown,
+                state = state,
+                dateLabel = dateLabel,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = contentPadding.calculateTopPadding() + 12.dp),
             )
         }
         androidx.compose.material3.SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp))
@@ -383,4 +399,44 @@ private fun kotlinx.coroutines.CoroutineScope.launchCatching(
         val failure = runCatching { block() }.exceptionOrNull()
         onDone(failure)
     }
+}
+
+/** Shows the month of the topmost visible photo while you scroll; hides a moment after you stop. */
+@Composable
+private fun GalleryDatePill(
+    images: List<GalleryImageModel>,
+    state: LazyStaggeredGridState,
+    dateLabel: (GalleryImageModel) -> String?,
+    modifier: Modifier = Modifier,
+) {
+    val byId = remember(images) { images.associateBy { it.id } }
+    val label by remember(byId, dateLabel) {
+        androidx.compose.runtime.derivedStateOf {
+            state.layoutInfo.visibleItemsInfo
+                .asSequence()
+                .mapNotNull { info -> (info.key as? String)?.let(byId::get) }
+                .firstNotNullOfOrNull(dateLabel)
+        }
+    }
+    val scrolling = state.isScrollInProgress
+    var visible by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(scrolling) {
+        if (scrolling) {
+            visible = true
+        } else {
+            kotlinx.coroutines.delay(GALLERY_DATE_PILL_LINGER_MS)
+            visible = false
+        }
+    }
+    gomeng.dev.stashplayer.core.ui.designsystem.StashDatePill(label = label, visible = visible, modifier = modifier)
+}
+
+internal const val GALLERY_DATE_PILL_LINGER_MS = 1200L
+
+/** "März 2026" from a Stash date ("2026-03-14") or time ("2026-03-14T10:00:00+01:00"); null if unreadable. */
+internal fun galleryMonthLabel(raw: String?, locale: java.util.Locale = java.util.Locale.getDefault()): String? {
+    val text = raw?.trim()?.takeIf { it.length >= 7 } ?: return null
+    val month = runCatching { java.time.YearMonth.parse(text.substring(0, 7)) }.getOrNull() ?: return null
+    return month.format(java.time.format.DateTimeFormatter.ofPattern("LLLL yyyy", locale))
+        .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
 }

@@ -97,4 +97,38 @@ class CoreComponentScreenshotTest {
             )
         }
     }
+
+    @Test
+    fun photoSelectionToolbar() = shot("photo_selection_toolbar") {
+        gomeng.dev.stashplayer.feature.gallery.GalleryPhotoSelectionBar(count = 3, onRate = {}, onAddPerformer = {}, onClear = {}, onDelete = {})
+    }
+
+    @Test
+    fun datePill() = shot("date_pill") {
+        gomeng.dev.stashplayer.core.ui.designsystem.StashDatePill(label = "March 2026", visible = true)
+    }
+
+    @Test
+    fun loadingIndicator() {
+        compose.mainClock.autoAdvance = false
+        shot("loading_indicator") {
+            gomeng.dev.stashplayer.core.ui.designsystem.StashLoadingIndicator(size = 64.dp)
+        }
+    }
+
+    @Test
+    fun performerInfo() = shot("performer_info") {
+        Box(Modifier.width(380.dp)) {
+            gomeng.dev.stashplayer.feature.performers.PerformerInfo(
+                gomeng.dev.stashplayer.core.model.PerformerDetailModel(
+                    card = gomeng.dev.stashplayer.core.model.PerformerCardModel(id = "1", name = "Jo"),
+                    aliases = listOf("Joanna"),
+                    country = "DE",
+                    heightCm = 168,
+                    eyeColor = "Green",
+                    details = "Sample text for the screenshot.",
+                ),
+            )
+        }
+    }
 }

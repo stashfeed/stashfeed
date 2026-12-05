@@ -130,6 +130,7 @@ query FindGalleryImages($perPage: Int!, $page: Int!, $q: String, $sort: String!,
       id
       title
       date
+      created_at
       rating100
       details
       photographer

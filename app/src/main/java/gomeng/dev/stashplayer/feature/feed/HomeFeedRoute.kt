@@ -601,7 +601,7 @@ private fun OlderFooter(isLoading: Boolean, error: String?, hasMore: Boolean, on
     Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
         when {
             error != null -> TextButton(onClick = onRetry) { Text(stashString(R.string.home_feed_older_retry)) }
-            isLoading || hasMore -> androidx.compose.material3.CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            isLoading || hasMore -> gomeng.dev.stashplayer.core.ui.designsystem.StashLoadingIndicator(size = 32.dp)
             else -> Text(
                 stashString(R.string.home_feed_older_end),
                 style = MaterialTheme.typography.bodySmall,

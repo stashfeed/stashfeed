@@ -51,6 +51,7 @@ internal suspend fun StashGraphQlClient.performerLoosePhotos(performerId: String
                     width = file?.onImageFile?.width ?: file?.onVideoFile?.width,
                     height = file?.onImageFile?.height ?: file?.onVideoFile?.height,
                     fileName = basename,
+                    createdAt = image.created_at,
                 ),
                 createdAt = image.created_at,
                 galleryId = gallery?.id,

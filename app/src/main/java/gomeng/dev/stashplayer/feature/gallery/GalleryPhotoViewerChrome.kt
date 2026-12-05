@@ -136,16 +136,13 @@ internal fun PhotoViewerBottomBar(
             .onSuccess { performers = it }
     }
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(StashRadius.M))
-            .background(ChromeScrim)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (performers.isNotEmpty() || identifyAvailable) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LazyRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(modifier = Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(performers, key = { it.id }) { performer -> PerformerPill(performer, profile) }
                 }
                 if (identifyAvailable) {
@@ -153,6 +150,7 @@ internal fun PhotoViewerBottomBar(
                         modifier = Modifier
                             .heightIn(min = 40.dp)
                             .clip(RoundedCornerShape(percent = 50))
+                            .background(ChromeScrim)
                             .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), RoundedCornerShape(percent = 50))
                             .stashClickable(onClick = onIdentify)
                             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -165,8 +163,8 @@ internal fun PhotoViewerBottomBar(
                 }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { rating() }
+        gomeng.dev.stashplayer.core.ui.designsystem.StashFloatingToolbar(onMedia = true) {
+            Box(modifier = Modifier.padding(start = 8.dp, end = 4.dp), contentAlignment = Alignment.CenterStart) { rating() }
             val oLabel = stringResource(R.string.gallery_image_o_counter_label, oCount)
             Row(
                 modifier = Modifier
@@ -191,7 +189,7 @@ private fun PerformerPill(performer: ItemPerformer, profile: StashServerProfile?
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(percent = 50))
-            .background(Color.White.copy(alpha = 0.12f))
+            .background(ChromeScrim)
             .padding(start = 3.dp, end = 12.dp, top = 3.dp, bottom = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),

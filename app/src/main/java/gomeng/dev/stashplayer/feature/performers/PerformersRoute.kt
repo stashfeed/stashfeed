@@ -435,7 +435,7 @@ internal fun PagedFooter(
         contentAlignment = Alignment.Center,
     ) {
         when {
-            isLoading -> CircularProgressIndicator()
+            isLoading -> gomeng.dev.stashplayer.core.ui.designsystem.StashLoadingIndicator()
             error != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = stashString(R.string.performer_load_more_failed, error),

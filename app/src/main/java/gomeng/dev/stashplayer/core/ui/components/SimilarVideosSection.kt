@@ -139,7 +139,7 @@ private fun SimilarVideosLoading(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CircularProgressIndicator(modifier = Modifier.width(24.dp))
+        gomeng.dev.stashplayer.core.ui.designsystem.StashLoadingIndicator(size = 32.dp)
         Text(
             text = stashString(R.string.auto_kr_0299),
             style = MaterialTheme.typography.bodyMedium,

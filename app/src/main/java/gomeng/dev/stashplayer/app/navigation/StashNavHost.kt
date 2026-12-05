@@ -136,6 +136,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.key
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.tween
@@ -930,18 +932,20 @@ fun StashNavHost(
                         if (navigator.lastChangeWasTabSwitch) {
                             fadeIn(tween(200)) togetherWith fadeOut(tween(160))
                         } else {
-                            (fadeIn(tween(220)) + slideInHorizontally(stashSpring()) { it / 10 }) togetherWith fadeOut(tween(160))
+                            (fadeIn(tween(220)) + slideInHorizontally(stashSpring()) { it / 10 } + scaleIn(stashSpring(), initialScale = 0.97f)) togetherWith
+                                (fadeOut(tween(160)) + scaleOut(stashSpring(), targetScale = 0.97f))
                         }
                     },
                     popTransitionSpec = {
                         if (navigator.lastChangeWasTabSwitch) {
                             fadeIn(tween(220)) togetherWith fadeOut(tween(160))
                         } else {
-                            fadeIn(tween(220)) togetherWith (fadeOut(tween(180)) + slideOutHorizontally(stashSpring()) { it / 10 })
+                            (fadeIn(tween(220)) + scaleIn(stashSpring(), initialScale = 0.97f)) togetherWith
+                                (fadeOut(tween(180)) + slideOutHorizontally(stashSpring()) { it / 10 })
                         }
                     },
                     predictivePopTransitionSpec = {
-                        fadeIn(tween(220)) togetherWith (fadeOut(tween(180)) + slideOutHorizontally(stashSpring()) { it / 10 })
+                        (fadeIn(tween(220)) + scaleIn(stashSpring(), initialScale = 0.97f)) togetherWith (fadeOut(tween(180)) + slideOutHorizontally(stashSpring()) { it / 10 })
                     },
                 )
                 }

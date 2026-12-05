@@ -1141,4 +1141,6 @@
     <string name="player_orientation_hud_landscape">Fullscreen landscape locked</string>
     <string name="explore_show_controls">Show search and filters</string>
     <string name="explore_hide_controls">Hide search and filters</string>
+    <string name="selection_play">Play selection</string>
+    <string name="selection_select_all">Select all</string>
 </resources>

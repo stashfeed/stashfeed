@@ -823,12 +823,19 @@ fun GalleryPhotoViewerOverlay(
                 refreshChrome(show = true)
             }
         }
-        if (policy.chromeVisible && viewerChromePolicy.showTopChrome) {
+        androidx.compose.animation.AnimatedVisibility(
+            visible = policy.chromeVisible && viewerChromePolicy.showTopChrome,
+            modifier = Modifier.align(Alignment.TopCenter),
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.spring(stiffness = 1600f)) +
+                androidx.compose.animation.slideInVertically(gomeng.dev.stashplayer.core.ui.designsystem.stashSpring()) { -it / 2 },
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.spring(stiffness = 3800f)) +
+                androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.spring(stiffness = 800f)) { -it / 2 },
+        ) {
             PhotoViewerTopBar(
                 title = policy.image?.title.takeIf { viewerChromePolicy.showPersistentMetadataChrome },
                 indexLabel = indexLabel,
                 onBack = closeViewer,
-                modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding(),
+                modifier = Modifier.statusBarsPadding(),
             ) { close ->
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.gallery_photo_viewer_details_content_description)) },
@@ -894,8 +901,13 @@ fun GalleryPhotoViewerOverlay(
             }
         }
 
-        if (policy.chromeVisible && viewerChromePolicy.showEditingControls) {
-            Box(modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp)) {
+        androidx.compose.animation.AnimatedVisibility(
+            visible = policy.chromeVisible && viewerChromePolicy.showEditingControls,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = gomeng.dev.stashplayer.core.ui.designsystem.StashFloatingToolbarEnter,
+            exit = gomeng.dev.stashplayer.core.ui.designsystem.StashFloatingToolbarExit,
+        ) {
+            Box(modifier = Modifier.navigationBarsPadding().padding(16.dp)) {
                 PhotoViewerBottomBar(
                     imageId = activeImage?.id,
                     profile = serverProfile,
@@ -938,7 +950,8 @@ fun GalleryPhotoViewerOverlay(
                     }
                 }
             }
-        } else if (policy.chromeVisible) {
+        }
+        if (policy.chromeVisible && !viewerChromePolicy.showEditingControls) {
             // Appreciation mode: only the way back out, tap navigation and the slideshow.
             Row(
                 modifier = Modifier

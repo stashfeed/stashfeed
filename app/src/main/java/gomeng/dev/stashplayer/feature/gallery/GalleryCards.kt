@@ -412,7 +412,7 @@ internal fun GalleryImageFooter(
         contentAlignment = Alignment.Center,
     ) {
         when {
-            pageState.isLoading -> CircularProgressIndicator()
+            pageState.isLoading -> gomeng.dev.stashplayer.core.ui.designsystem.StashLoadingIndicator()
             pageState.error != null -> StashSecondaryButton(
                 text = stringResource(R.string.auto_kr_0031),
                 onClick = onRetry,
@@ -441,7 +441,7 @@ internal fun GalleryGlobalImageFooter(
         contentAlignment = Alignment.Center,
     ) {
         when {
-            pageState.isLoading -> CircularProgressIndicator()
+            pageState.isLoading -> gomeng.dev.stashplayer.core.ui.designsystem.StashLoadingIndicator()
             pageState.error != null -> StashSecondaryButton(
                 text = stringResource(R.string.auto_kr_0031),
                 onClick = onRetry,

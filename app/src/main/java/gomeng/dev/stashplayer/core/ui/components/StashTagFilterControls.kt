@@ -378,7 +378,7 @@ fun StashTagFilterSheet(
                             .padding(horizontal = 20.dp, vertical = 16.dp),
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        CircularProgressIndicator()
+                        gomeng.dev.stashplayer.core.ui.designsystem.StashLoadingIndicator()
                     }
                     error != null -> Column(
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
@@ -521,7 +521,7 @@ fun StashEntityFilterSheet(
                     }
                 }
                 if (isLoading) {
-                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    gomeng.dev.stashplayer.core.ui.designsystem.StashLoadingIndicator(modifier = Modifier.align(Alignment.Center))
                 }
             }
             Row(

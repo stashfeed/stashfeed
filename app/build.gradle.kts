@@ -72,8 +72,8 @@ android {
         applicationId = "app.stashfeed"
         minSdk = 29
         targetSdk = 36
-        versionCode = 21
-        versionName = "1.14.1"
+        versionCode = 22
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -170,6 +170,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.graphics:graphics-shapes:1.1.0")
     // Navigation 3: the back stack is plain state the app owns (app/navigation/StashNavigation.kt).
     implementation("androidx.navigation3:navigation3-runtime:1.1.0")
     implementation("androidx.navigation3:navigation3-ui:1.1.0")

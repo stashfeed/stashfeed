@@ -43,6 +43,8 @@ data class GalleryImageModel(
     val previewUrl: String? = null,
     val imageUrl: String? = null,
     val date: String? = null,
+    /** When the photo was added to Stash (ISO time); the sort key for "recently added". */
+    val createdAt: String? = null,
     val studio: String? = null,
     val rating100: Int? = null,
     val width: Int? = null,

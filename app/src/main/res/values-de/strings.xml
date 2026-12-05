@@ -1140,4 +1140,6 @@
     <string name="player_orientation_hud_landscape">Vollbild im Querformat gesperrt</string>
     <string name="explore_show_controls">Suche und Filter zeigen</string>
     <string name="explore_hide_controls">Suche und Filter ausblenden</string>
+    <string name="selection_play">Auswahl abspielen</string>
+    <string name="selection_select_all">Alle auswählen</string>
 </resources>

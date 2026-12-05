@@ -284,7 +284,7 @@ fun StashMultiEntityFilterSheet(
                     }
                 }
                 if (isLoading) {
-                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    gomeng.dev.stashplayer.core.ui.designsystem.StashLoadingIndicator(modifier = Modifier.align(Alignment.Center))
                 }
             }
             Row(

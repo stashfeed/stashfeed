@@ -1229,7 +1229,7 @@ private fun CenteredState(error: String? = null, message: String? = null, onRetr
                 onRetry?.let { OutlinedButton(onClick = it) { Text(stringResource(R.string.review_retry)) } }
             }
             message != null -> Text(message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            else -> CircularProgressIndicator()
+            else -> gomeng.dev.stashplayer.core.ui.designsystem.StashLoadingIndicator()
         }
     }
 }

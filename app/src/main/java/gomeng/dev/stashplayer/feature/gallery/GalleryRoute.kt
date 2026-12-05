@@ -1589,6 +1589,11 @@ internal fun GalleryContent(
                         defaultColumns = if (isFoldLikeLayout) 4 else 3,
                         onOpen = { index -> onOpenImage(index, images) },
                         state = imageStaggeredState,
+                        dateLabel = when (imagePageState.sortOption.serverValue) {
+                            "date" -> { image -> galleryMonthLabel(image.date) }
+                            "created_at" -> { image -> galleryMonthLabel(image.createdAt) }
+                            else -> null
+                        },
                         contentPadding = PaddingValues(start = 2.dp, end = 2.dp, top = top, bottom = bottomContentPadding),
                         header = {
                             item(span = StaggeredGridItemSpan.FullLine) {
@@ -1725,7 +1730,7 @@ internal fun GalleryFooter(
         contentAlignment = Alignment.Center,
     ) {
         when {
-            pageState.isLoading -> CircularProgressIndicator()
+            pageState.isLoading -> gomeng.dev.stashplayer.core.ui.designsystem.StashLoadingIndicator()
             pageState.error != null -> StashSecondaryButton(
                 text = stringResource(R.string.auto_kr_0031),
                 onClick = onRetry,

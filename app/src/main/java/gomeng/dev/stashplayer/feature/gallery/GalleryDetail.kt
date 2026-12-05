@@ -486,7 +486,7 @@ internal fun GalleryDetailContent(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
-                CircularProgressIndicator()
+                gomeng.dev.stashplayer.core.ui.designsystem.StashLoadingIndicator()
             }
 
             pageState.error != null && images.isEmpty() -> StashErrorState(

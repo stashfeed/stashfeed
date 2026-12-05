@@ -39,6 +39,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -965,6 +971,47 @@ private fun ExploreContent(
                 }
             }
         }
+        // While scenes are selected: the common actions float at the bottom, the rest stay in the filter screen.
+        gomeng.dev.stashplayer.core.ui.designsystem.StashAnimatedFloatingToolbar(
+            visible = selectionState.selectedCount > 0,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+        ) {
+            androidx.compose.material3.IconButton(onClick = { selectionState = selectionState.clear() }) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Outlined.Close,
+                    contentDescription = stringResource(R.string.gallery_selection_clear),
+                )
+            }
+            Text(
+                pluralStringResource(R.plurals.gallery_selection_count, selectionState.selectedCount, selectionState.selectedCount),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(end = 8.dp),
+            )
+            androidx.compose.material3.IconButton(onClick = {
+                selectionState.toolbarPlaybackRequest(results)?.let { request ->
+                    selectionState = request.nextSelectionState
+                    onOpenScene(request.startSceneId, request.scenes, pageState.videoFilter.randomShuffle)
+                }
+            }) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Outlined.PlayArrow,
+                    contentDescription = stringResource(R.string.selection_play),
+                )
+            }
+            androidx.compose.material3.IconButton(onClick = { selectionState = selectionState.selectVisibleScenes(results.map { it.id }) }) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Outlined.SelectAll,
+                    contentDescription = stringResource(R.string.selection_select_all),
+                )
+            }
+            androidx.compose.material3.IconButton(onClick = { deleteConfirmation = SceneBulkDeleteConfirmationState.open(selectionState.selectedCount) }) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Outlined.Delete,
+                    contentDescription = stringResource(R.string.delete_action),
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -993,7 +1040,7 @@ private fun ExploreFooter(
         contentAlignment = Alignment.Center,
     ) {
         when {
-            pageState.isLoading -> CircularProgressIndicator()
+            pageState.isLoading -> gomeng.dev.stashplayer.core.ui.designsystem.StashLoadingIndicator()
             pageState.error != null -> StashSecondaryButton(text = stashString(R.string.auto_kr_0031), onClick = onRetry)
             pageState.hasMore -> StashSecondaryButton(text = stashString(R.string.auto_kr_0418), onClick = onLoadMore)
             pageState.results.isEmpty() -> StashEmptyState(
