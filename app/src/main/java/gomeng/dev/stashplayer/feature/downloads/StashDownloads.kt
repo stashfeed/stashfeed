@@ -397,7 +397,7 @@ object StashDownloads {
         val job = when {
             agentSiteLink(download.url) != null -> agent.downloadSiteLink(download.url, download.performerId, download.newPerformer)
             isRedditPostLink(download.url) -> agent.downloadPost(download.url)
-            else -> agent.downloadVideo(download.url, download.title, download.quality, download.performerId, download.stashId, force)
+            else -> agent.downloadVideo(download.url, download.title, download.quality, download.performerId, download.newPerformer, download.stashId, force)
         }
         followAgentJob(agent, download, job)
     }

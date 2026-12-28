@@ -45,21 +45,27 @@ internal fun SiteDownloadSection(
                 color = MaterialTheme.colorScheme.primary,
             )
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                when {
-                    performer?.id != null -> stringResource(R.string.downloads_site_performer, performer.name)
-                    performer != null -> stringResource(R.string.downloads_site_performer_new, performer.name)
-                    isProfile -> stringResource(R.string.downloads_site_performer_needed)
-                    else -> stringResource(R.string.downloads_site_performer_none)
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = onChoosePerformer) {
-                Text(stringResource(if (performer == null) R.string.downloads_site_choose else R.string.downloads_site_change))
-            }
+        DownloadPerformerRow(performer, required = isProfile, onChoosePerformer)
+    }
+}
+
+/** The performer a download will belong to, with a button to choose one. */
+@Composable
+internal fun DownloadPerformerRow(performer: EditableRef?, required: Boolean, onChoosePerformer: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            when {
+                performer?.id != null -> stringResource(R.string.downloads_site_performer, performer.name)
+                performer != null -> stringResource(R.string.downloads_site_performer_new, performer.name)
+                required -> stringResource(R.string.downloads_site_performer_needed)
+                else -> stringResource(R.string.downloads_site_performer_none)
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onChoosePerformer) {
+            Text(stringResource(if (performer == null) R.string.downloads_site_choose else R.string.downloads_site_change))
         }
     }
 }

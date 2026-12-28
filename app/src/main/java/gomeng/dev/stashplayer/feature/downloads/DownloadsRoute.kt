@@ -109,9 +109,10 @@ fun DownloadsRoute(
     var checkedImageCount by remember { mutableStateOf(0) }
     var duplicate by remember { mutableStateOf<LibraryMatch?>(null) }
     var viaRedditAgent by remember { mutableStateOf(false) }
-    // An Erome or RedGIFs link: what it holds, and the performer its files go to.
+    // An Erome or RedGIFs link: what it holds. The performer is for these and for videos the agent downloads.
     var site by remember { mutableStateOf<AgentSiteCheck?>(null) }
     var sitePerformer by remember { mutableStateOf<EditableRef?>(null) }
+    var videoViaAgent by remember { mutableStateOf(false) }
     var choosingPerformer by remember { mutableStateOf(false) }
 
     // Notifications report finished downloads while the app is in the background (Android 13+ asks first).
@@ -131,6 +132,7 @@ fun DownloadsRoute(
         viaRedditAgent = false
         site = null
         sitePerformer = null
+        videoViaAgent = false
         errorText = null
     }
 
@@ -174,6 +176,7 @@ fun DownloadsRoute(
                     if (links.singleOrNull() != link) return@onSuccess
                     site = check.site
                     sitePerformer = check.site?.performerName?.let { EditableRef(id = check.site.performerId, name = it) }
+                    videoViaAgent = check.videoViaAgent
                     metadata = check.metadata
                     checkedImageCount = check.imageCount
                     duplicate = check.duplicate
@@ -292,6 +295,7 @@ fun DownloadsRoute(
                                 onChoosePerformer = { choosingPerformer = true },
                             )
                         }
+                        if (videoViaAgent) DownloadPerformerRow(sitePerformer, required = false) { choosingPerformer = true }
                         if (viaRedditAgent) {
                             Text(
                                 stringResource(R.string.downloads_via_reddit_agent),
@@ -350,9 +354,17 @@ fun DownloadsRoute(
                                         performerId = sitePerformer?.id,
                                         newPerformer = sitePerformer?.takeIf { it.id == null }?.name,
                                     )
-                                    // Checked and already there: the user chose to download it anyway.
-                                    duplicate != null -> StashDownloads.start(target, links.first(), title, quality, metadata, force = true)
-                                    else -> StashDownloads.start(target, links.first(), title, quality, metadata)
+                                    else -> StashDownloads.start(
+                                        target,
+                                        links.first(),
+                                        title,
+                                        quality,
+                                        metadata,
+                                        // Checked and already there: the user chose to download it anyway.
+                                        force = duplicate != null,
+                                        performerId = sitePerformer?.id,
+                                        newPerformer = sitePerformer?.takeIf { it.id == null }?.name,
+                                    )
                                 }
                                 url = ""
                                 title = ""

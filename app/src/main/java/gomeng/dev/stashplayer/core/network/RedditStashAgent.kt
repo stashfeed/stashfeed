@@ -133,6 +133,7 @@ class RedditStashAgentClient(private val admin: StashServerAdminClient) {
         title: String?,
         quality: String,
         performerId: String?,
+        newPerformer: String?,
         stashId: OnlineStashId?,
         force: Boolean,
     ): RedditAgentDownload {
@@ -143,6 +144,7 @@ class RedditStashAgentClient(private val admin: StashServerAdminClient) {
             "title" to title,
             "quality" to quality,
             "performer_id" to performerId,
+            "new_performer" to newPerformer,
             "stash_id" to stashId?.id,
             "stash_endpoint" to stashId?.endpoint,
             "force" to force,

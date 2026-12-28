@@ -30,6 +30,8 @@ data class DownloadLinkCheck(
     val viaRedditAgent: Boolean = false,
     /** Set for Erome and RedGIFs links the agent downloads: how much is there and how much is new. */
     val site: AgentSiteCheck? = null,
+    /** The agent downloads this video, so a performer can be chosen or created for it. */
+    val videoViaAgent: Boolean = false,
 )
 
 internal const val SITE_LINK_NEEDS_AGENT =
@@ -110,6 +112,7 @@ suspend fun checkDownloadLink(profile: StashServerProfile, link: String): Downlo
             val check = RedditStashAgentClient(StashServerAdminClient(graph)).checkVideoLink(source)
             DownloadLinkCheck(
                 metadata = check.metadata,
+                videoViaAgent = true,
                 imageCount = if (isDirectImageUrl(link)) 1 else 0,
                 duplicate = when {
                     check.sceneId != null -> LibraryMatch(sceneId = check.sceneId)
