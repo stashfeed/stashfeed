@@ -57,15 +57,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import gomeng.dev.stashplayer.R
 import gomeng.dev.stashplayer.core.debug.StashDebugLogBuffer
+import gomeng.dev.stashplayer.core.network.AgentSiteCheck
 import gomeng.dev.stashplayer.core.network.DownloaderMetadata
+import gomeng.dev.stashplayer.core.network.EditableRef
 import gomeng.dev.stashplayer.core.network.StashDownloaderClient
 import gomeng.dev.stashplayer.core.network.StashDownloaderPlugin
 import gomeng.dev.stashplayer.core.network.StashGraphQlClient
+import gomeng.dev.stashplayer.core.network.StashItemEditing
 import gomeng.dev.stashplayer.core.network.StashSettingsRepository
+import gomeng.dev.stashplayer.core.network.agentSiteLink
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
 import gomeng.dev.stashplayer.core.ui.designsystem.StashSpace
 import gomeng.dev.stashplayer.core.ui.designsystem.StashSpacing
 import gomeng.dev.stashplayer.core.ui.designsystem.StashTopBar
+import gomeng.dev.stashplayer.feature.edit.EntityPickerSheet
+import gomeng.dev.stashplayer.feature.edit.PickerKind
 import kotlinx.coroutines.launch
 
 /**
@@ -79,6 +85,7 @@ fun DownloadsRoute(
     onBack: () -> Unit,
     onOpenScene: (String) -> Unit,
     onOpenGallery: (String) -> Unit,
+    onOpenPerformer: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val settingsRepository = remember(context) { StashSettingsRepository(context) }
@@ -100,6 +107,10 @@ fun DownloadsRoute(
     var checkedImageCount by remember { mutableStateOf(0) }
     var duplicate by remember { mutableStateOf<LibraryMatch?>(null) }
     var viaRedditAgent by remember { mutableStateOf(false) }
+    // An Erome or RedGIFs link: what it holds, and the performer its files go to.
+    var site by remember { mutableStateOf<AgentSiteCheck?>(null) }
+    var sitePerformer by remember { mutableStateOf<EditableRef?>(null) }
+    var choosingPerformer by remember { mutableStateOf(false) }
 
     // Notifications report finished downloads while the app is in the background (Android 13+ asks first).
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -116,11 +127,14 @@ fun DownloadsRoute(
         checkedImageCount = 0
         duplicate = null
         viaRedditAgent = false
+        site = null
+        sitePerformer = null
         errorText = null
     }
 
     val links = remember(url) { extractSharedUrls(url) }
     val bulk = links.size > 1
+    val siteLink = remember(links) { links.singleOrNull()?.let(::agentSiteLink) }
     val activeProfile = profile?.takeIf { it.isConfigured() }
     val client = remember(activeProfile) { activeProfile?.let { StashDownloaderClient(StashGraphQlClient(it)) } }
 
@@ -150,6 +164,10 @@ fun DownloadsRoute(
         scope.launch {
             runCatching { checkDownloadLink(target, link) }
                 .onSuccess { check ->
+                    // The link was changed while the server looked at the old one.
+                    if (links.singleOrNull() != link) return@onSuccess
+                    site = check.site
+                    sitePerformer = check.site?.performerName?.let { EditableRef(id = check.site.performerId, name = it) }
                     metadata = check.metadata
                     checkedImageCount = check.imageCount
                     duplicate = check.duplicate
@@ -162,6 +180,20 @@ fun DownloadsRoute(
                 }
             checking = false
         }
+    }
+
+    if (choosingPerformer && activeProfile != null) {
+        EntityPickerSheet(
+            kind = PickerKind.Performer,
+            editing = remember(activeProfile) { StashItemEditing(StashGraphQlClient(activeProfile)) },
+            selected = listOfNotNull(sitePerformer),
+            initialQuery = site?.user.orEmpty(),
+            onPick = {
+                sitePerformer = it
+                choosingPerformer = false
+            },
+            onDismiss = { choosingPerformer = false },
+        )
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -227,15 +259,33 @@ fun DownloadsRoute(
                         metadata?.let { found ->
                             found.thumbnailUrl?.let { DownloadThumbnail(it, Modifier.fillMaxWidth()) }
                         }
-                        OutlinedTextField(
-                            value = title,
-                            onValueChange = { title = it },
-                            label = { Text(stringResource(R.string.downloads_title_label)) },
-                            supportingText = { Text(stringResource(R.string.downloads_title_hint)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        metadata?.let { MetadataSummary(it, checkedImageCount) }
+                        if (siteLink == null) {
+                            OutlinedTextField(
+                                value = title,
+                                onValueChange = { title = it },
+                                label = { Text(stringResource(R.string.downloads_title_label)) },
+                                supportingText = { Text(stringResource(R.string.downloads_title_hint)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        } else if (site == null) {
+                            Text(
+                                stringResource(if (siteLink.isProfile) R.string.downloads_site_profile_hint else R.string.downloads_site_album_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else if (!siteLink.isProfile) {
+                            metadata?.title?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
+                        }
+                        if (siteLink?.isProfile != true) metadata?.let { MetadataSummary(it, checkedImageCount) }
+                        site?.let { found ->
+                            SiteDownloadSection(
+                                site = found,
+                                isProfile = siteLink?.isProfile == true,
+                                performer = sitePerformer,
+                                onChoosePerformer = { choosingPerformer = true },
+                            )
+                        }
                         if (viaRedditAgent) {
                             Text(
                                 stringResource(R.string.downloads_via_reddit_agent),
@@ -259,13 +309,16 @@ fun DownloadsRoute(
                             }
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StashDownloaderPlugin.QUALITIES.forEach { option ->
-                            FilterChip(
-                                selected = quality == option,
-                                onClick = { quality = option },
-                                label = { Text(if (option == "best") stringResource(R.string.downloads_quality_best) else option) },
-                            )
+                    // The agent always takes the best version.
+                    if (siteLink == null) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StashDownloaderPlugin.QUALITIES.forEach { option ->
+                                FilterChip(
+                                    selected = quality == option,
+                                    onClick = { quality = option },
+                                    label = { Text(if (option == "best") stringResource(R.string.downloads_quality_best) else option) },
+                                )
+                            }
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(StashSpace.S)) {
@@ -282,6 +335,15 @@ fun DownloadsRoute(
                                 askForNotifications()
                                 when {
                                     bulk -> StashDownloads.startAll(target, links, quality)
+                                    siteLink != null -> StashDownloads.start(
+                                        target,
+                                        links.first(),
+                                        siteLink.user,
+                                        quality,
+                                        metadata,
+                                        performerId = sitePerformer?.id,
+                                        newPerformer = sitePerformer?.takeIf { it.id == null }?.name,
+                                    )
                                     // Checked and already there: the user chose to download it anyway.
                                     duplicate != null -> StashDownloads.start(target, links.first(), title, quality, metadata, force = true)
                                     else -> StashDownloads.start(target, links.first(), title, quality, metadata)
@@ -290,12 +352,16 @@ fun DownloadsRoute(
                                 title = ""
                                 resetCheck()
                             },
-                            enabled = links.isNotEmpty() && installed == true,
+                            // A whole profile is checked first, has something new and belongs to someone.
+                            enabled = links.isNotEmpty() && installed == true &&
+                                (siteLink?.isProfile != true || ((site?.newPosts ?: 0) > 0 && sitePerformer != null)),
                             modifier = Modifier.weight(1f),
                         ) {
                             Text(
                                 when {
                                     bulk -> pluralStringResource(R.plurals.downloads_start_count, links.size, links.size)
+                                    siteLink?.isProfile == true && site != null ->
+                                        pluralStringResource(R.plurals.downloads_site_start, site?.newPosts ?: 0, site?.newPosts ?: 0)
                                     duplicate != null -> stringResource(R.string.downloads_download_anyway)
                                     else -> stringResource(R.string.downloads_start)
                                 },
@@ -311,7 +377,10 @@ fun DownloadsRoute(
                     download = download,
                     profile = activeProfile,
                     onCancel = { activeProfile?.let { StashDownloads.cancel(it, download.id) } },
-                    onOpen = { download.sceneId?.let(onOpenScene) ?: download.galleryId?.let(onOpenGallery) },
+                    onOpen = {
+                        if (download.isProfile) download.performerId?.let(onOpenPerformer)
+                        else download.sceneId?.let(onOpenScene) ?: download.galleryId?.let(onOpenGallery)
+                    },
                     onRetry = { force ->
                         activeProfile?.let {
                             askForNotifications()
@@ -391,7 +460,7 @@ private fun DownloadRow(
     val base = profile?.baseUrl?.trimEnd('/')
     val stashPath = download.sceneId?.let { "$base/scene/$it/screenshot" } ?: download.imageId?.let { "$base/image/$it/thumbnail" }
     val stashThumbnail = rememberStashThumbnailModel(stashPath, profile)
-    val openable = download.sceneId != null || download.galleryId != null
+    val openable = if (download.isProfile) download.performerId != null else download.sceneId != null || download.galleryId != null
     val inLibrary = download.phase == DownloadPhase.Done || download.phase == DownloadPhase.AlreadyInLibrary
     DownloadCard {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -489,7 +558,12 @@ private fun DownloadStatus(download: StashDownload) {
             )
             line(details.joinToString(" · ").ifBlank { stringResource(R.string.downloads_phase_downloading) })
         }
-        DownloadPhase.Done -> line(
+        DownloadPhase.Done -> if (download.isProfile) {
+            line(pluralStringResource(R.plurals.downloads_site_done, download.mediaCount, download.mediaCount), MaterialTheme.colorScheme.primary)
+            if (download.failedPosts > 0) {
+                line(pluralStringResource(R.plurals.downloads_site_failed, download.failedPosts, download.failedPosts), MaterialTheme.colorScheme.error)
+            }
+        } else line(
             stringResource(
                 when {
                     download.sceneId != null || download.galleryId != null || download.imageId != null -> R.string.downloads_phase_done

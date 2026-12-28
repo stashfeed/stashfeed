@@ -1,13 +1,16 @@
 package gomeng.dev.stashplayer.feature.downloads
 
+import gomeng.dev.stashplayer.core.network.AgentSiteCheck
 import gomeng.dev.stashplayer.core.network.DownloaderMetadata
 import gomeng.dev.stashplayer.core.network.RedditPostResolver
 import gomeng.dev.stashplayer.core.network.RedditStashAgent
+import gomeng.dev.stashplayer.core.network.RedditStashAgentClient
 import gomeng.dev.stashplayer.core.network.StashServerAdminClient
 import gomeng.dev.stashplayer.core.network.StashDownloaderClient
 import gomeng.dev.stashplayer.core.network.StashGraphQlClient
 import gomeng.dev.stashplayer.core.network.StashLibraryLinks
 import gomeng.dev.stashplayer.core.network.StashServerProfile
+import gomeng.dev.stashplayer.core.network.agentSiteLink
 import gomeng.dev.stashplayer.core.network.cleanSourceUrl
 import gomeng.dev.stashplayer.core.network.isDirectImageUrl
 import gomeng.dev.stashplayer.core.network.isRedditPostLink
@@ -25,7 +28,12 @@ data class DownloadLinkCheck(
     val imageCount: Int,
     val duplicate: LibraryMatch?,
     val viaRedditAgent: Boolean = false,
+    /** Set for Erome and RedGIFs links the agent downloads: how much is there and how much is new. */
+    val site: AgentSiteCheck? = null,
 )
+
+internal const val SITE_LINK_NEEDS_AGENT =
+    "Erome and RedGIFs profiles are downloaded by the Reddit Stash Agent. Install its container and enable its plugin in Stash."
 
 /** Whatever the library holds with [url] as its source: a scene, a gallery or an image. */
 internal suspend fun findInLibrary(links: StashLibraryLinks, url: String): LibraryMatch? {
@@ -44,8 +52,19 @@ suspend fun checkDownloadLink(profile: StashServerProfile, link: String): Downlo
     val links = StashLibraryLinks(graph)
     val source = cleanSourceUrl(link)
     // The Reddit Stash Agent downloads Reddit posts with its login; its details only come with the download.
-    val agentInstalled = isRedditPostLink(link) &&
+    val siteLink = agentSiteLink(link)
+    val agentInstalled = (siteLink != null || isRedditPostLink(link)) &&
         runCatching { StashServerAdminClient(graph).plugins().any { it.id == RedditStashAgent.PLUGIN_ID && it.enabled } }.getOrDefault(false)
+    if (siteLink != null) {
+        if (!agentInstalled) error(SITE_LINK_NEEDS_AGENT)
+        val site = RedditStashAgentClient(StashServerAdminClient(graph)).checkSiteLink(source)
+        return DownloadLinkCheck(
+            metadata = DownloaderMetadata(site.title, site.user, null, null, site.thumbnailUrl, emptyList(), emptyList()),
+            imageCount = site.images?.takeIf { !siteLink.isProfile } ?: 0,
+            duplicate = if (siteLink.isProfile || site.newPosts > 0) null else findInLibrary(links, link),
+            site = site,
+        )
+    }
     if (agentInstalled) {
         return DownloadLinkCheck(
             metadata = DownloaderMetadata(null, null, null, null, null, emptyList(), emptyList()),

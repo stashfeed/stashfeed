@@ -7,6 +7,7 @@ import gomeng.dev.stashplayer.core.network.DownloaderProgress
 import gomeng.dev.stashplayer.core.network.DownloaderSettings
 import gomeng.dev.stashplayer.core.network.LibraryDetails
 import gomeng.dev.stashplayer.core.network.OnlineStashId
+import gomeng.dev.stashplayer.core.network.agentSiteLink
 import gomeng.dev.stashplayer.core.network.RedditImagePost
 import gomeng.dev.stashplayer.core.network.RedditPostResolver
 import gomeng.dev.stashplayer.core.network.RedditStashAgent
@@ -65,6 +66,11 @@ data class StashDownload(
     val studio: String? = null,
     /** Set when it was started from a performer's Online tab: she is linked to the new scene in any case. */
     val performerId: String? = null,
+    /** Name of a performer the agent creates for an Erome or RedGIFs profile nobody in the library has yet. */
+    val newPerformer: String? = null,
+    /** Files a profile download added, and posts it could not download completely. */
+    val mediaCount: Int = 0,
+    val failedPosts: Int = 0,
     /** The stash-box entry of the video, stored on the new scene. */
     val stashId: OnlineStashId? = null,
     val phase: DownloadPhase = DownloadPhase.Starting,
@@ -75,12 +81,17 @@ data class StashDownload(
     val partDone: Int = 0,
     val partCount: Int = 0,
     val jobId: String? = null,
+    /** The download on the Reddit Stash Agent, for links it handles. */
+    val agentJobId: String? = null,
     val sceneId: String? = null,
     val imageId: String? = null,
     val galleryId: String? = null,
     val error: String? = null,
 ) {
     val active: Boolean get() = phase in ACTIVE_PHASES
+
+    /** A whole Erome or RedGIFs profile: opens the performer instead of one item. */
+    val isProfile: Boolean get() = agentSiteLink(url)?.isProfile == true
 
     /** Ended without a result that is in the library; can be tried again. */
     val retryable: Boolean get() = phase == DownloadPhase.Failed || phase == DownloadPhase.Cancelled || phase == DownloadPhase.Interrupted
@@ -152,9 +163,10 @@ object StashDownloads {
         thumbnailUrl: String? = null,
         performerId: String? = null,
         stashId: OnlineStashId? = null,
+        newPerformer: String? = null,
     ) {
         val download = newDownload(url, title, quality, metadata)
-            .let { it.copy(thumbnailUrl = it.thumbnailUrl ?: thumbnailUrl, performerId = performerId, stashId = stashId) }
+            .let { it.copy(thumbnailUrl = it.thumbnailUrl ?: thumbnailUrl, performerId = performerId, stashId = stashId, newPerformer = newPerformer) }
         _items.update { listOf(download) + it }
         save()
         launch(profile, download, force)
@@ -173,6 +185,7 @@ object StashDownloads {
             tags = old.tags,
             studio = old.studio,
             performerId = old.performerId,
+            newPerformer = old.newPerformer,
             stashId = old.stashId,
         )
         _items.update { items -> items.map { if (it.id == id) fresh else it } }
@@ -182,10 +195,15 @@ object StashDownloads {
 
     /** Stops the server job too, so the plugin stops downloading. */
     fun cancel(profile: StashServerProfile, id: String) {
-        val jobId = _items.value.firstOrNull { it.id == id }?.jobId
+        val download = _items.value.firstOrNull { it.id == id }
+        val jobId = download?.jobId
+        val agentJobId = download?.agentJobId
         running.remove(id)?.cancel()
         change(id) { it.copy(phase = DownloadPhase.Cancelled) }
         if (jobId != null) scope.launch { runCatching { StashServerAdminClient(StashGraphQlClient(profile)).stopJob(jobId) } }
+        if (agentJobId != null) {
+            scope.launch { runCatching { RedditStashAgentClient(StashServerAdminClient(StashGraphQlClient(profile))).cancelDownload(agentJobId) } }
+        }
     }
 
     fun clearFinished() {
@@ -222,6 +240,12 @@ object StashDownloads {
     }
 
     private suspend fun run(graph: StashGraphQlClient, download: StashDownload, force: Boolean) = coroutineScope {
+        // Erome and RedGIFs profiles: only the agent can download them.
+        if (agentSiteLink(download.url) != null) {
+            if (!redditAgentInstalled(graph)) error(SITE_LINK_NEEDS_AGENT)
+            runWithRedditAgent(graph, download, force = true)
+            return@coroutineScope
+        }
         // Reddit posts go to the Reddit Stash Agent when it's there: it has a Reddit login and imports them itself.
         if (isRedditPostLink(download.url) && redditAgentInstalled(graph)) {
             runWithRedditAgent(graph, download, force)
@@ -319,7 +343,12 @@ object StashDownloads {
             }
         }
         val agent = RedditStashAgentClient(StashServerAdminClient(graph))
-        var job = agent.downloadPost(download.url)
+        var job = if (agentSiteLink(download.url) != null) {
+            agent.downloadSiteLink(download.url, download.performerId, download.newPerformer)
+        } else {
+            agent.downloadPost(download.url)
+        }
+        val agentJobId = job.id
         var failedChecks = 0
         while (true) {
             val current = job
@@ -328,6 +357,7 @@ object StashDownloads {
                     phase = if (current.status == "queued") DownloadPhase.Queued else DownloadPhase.Downloading,
                     progress = DownloaderProgress(current.progress * 100f, null, null, null, null),
                     step = current.stepLabel,
+                    agentJobId = agentJobId,
                 )
             }
             if (current.finished) break
@@ -341,8 +371,13 @@ object StashDownloads {
                     current
                 }
         }
+        if (job.status == "cancelled") {
+            change(download.id) { it.copy(phase = DownloadPhase.Cancelled) }
+            return
+        }
         if (job.status != "success") error(job.error ?: "The Reddit Stash Agent could not download the post")
         val kind = when {
+            download.isProfile -> DownloadKind.Video
             job.galleryId != null || job.imageIds.size > 1 -> DownloadKind.Gallery
             job.imageIds.isNotEmpty() && job.sceneIds.isEmpty() -> DownloadKind.Image
             else -> DownloadKind.Video
@@ -357,6 +392,9 @@ object StashDownloads {
                 // A gallery shows its first image as the thumbnail.
                 imageId = job.imageIds.firstOrNull(),
                 galleryId = job.galleryId,
+                performerId = job.performerId ?: it.performerId,
+                mediaCount = job.sceneIds.size + job.imageIds.size,
+                failedPosts = job.failedPosts,
             )
         }
     }

@@ -810,6 +810,7 @@ fun StashNavHost(
                             onBack = { if (!navigator.pop()) navigateTopLevel(TopLevelDestination.Home) },
                             onOpenScene = ::showPlayer,
                             onOpenGallery = { galleryId -> navigator.navigate(StashDestination.GalleryDetail(galleryId)) },
+                            onOpenPerformer = { performerId -> navigator.navigate(StashDestination.PerformerProfile(performerId)) },
                         )
                     }
                     entry<StashDestination.Galleries>(metadata = listPaneMetadata) {

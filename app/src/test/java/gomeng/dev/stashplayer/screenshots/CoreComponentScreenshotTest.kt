@@ -16,8 +16,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import gomeng.dev.stashplayer.core.network.AgentSiteCheck
+import gomeng.dev.stashplayer.core.network.EditableRef
 import gomeng.dev.stashplayer.core.network.OnlineVideo
 import gomeng.dev.stashplayer.core.network.StashSceneMarker
+import gomeng.dev.stashplayer.feature.downloads.SiteDownloadSection
 import gomeng.dev.stashplayer.feature.performers.OnlineVideoCard
 import gomeng.dev.stashplayer.feature.performers.OnlineVideoStatus
 import gomeng.dev.stashplayer.core.player.PlayerExpandedStashAction
@@ -60,6 +63,16 @@ class CoreComponentScreenshotTest {
         contentDescription = action.name,
         visualState = if (active) PlayerExpandedStashActionVisualState.Active else PlayerExpandedStashActionVisualState.Inactive,
     )
+
+    @Test
+    fun siteDownloadSection() = shot("site_download_section") {
+        val site = AgentSiteCheck("example_user", null, null, 312, 29, 280, 32, null, null)
+        Column(Modifier.width(360.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            SiteDownloadSection(site, isProfile = true, performer = null, onChoosePerformer = {})
+            SiteDownloadSection(site, isProfile = true, performer = EditableRef(null, "Example User"), onChoosePerformer = {})
+            SiteDownloadSection(site.copy(newPosts = 0), isProfile = true, performer = EditableRef("7", "Sam"), onChoosePerformer = {})
+        }
+    }
 
     @Test
     fun watchPageActionBar() = shot("watch_page_action_bar") {

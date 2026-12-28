@@ -53,8 +53,9 @@ internal fun EntityPickerSheet(
     selected: List<EditableRef>,
     onPick: (EditableRef) -> Unit,
     onDismiss: () -> Unit,
+    initialQuery: String = "",
 ) {
-    var query by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf(initialQuery) }
     var results by remember { mutableStateOf<List<EditableRef>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }

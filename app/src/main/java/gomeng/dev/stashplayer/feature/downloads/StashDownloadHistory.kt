@@ -38,6 +38,9 @@ internal fun encodeDownloadHistory(downloads: List<StashDownload>): String = JSO
                 .put("imageId", download.imageId)
                 .put("galleryId", download.galleryId)
                 .put("performerId", download.performerId)
+                .put("newPerformer", download.newPerformer)
+                .put("mediaCount", download.mediaCount)
+                .put("failedPosts", download.failedPosts)
                 .put("stashEndpoint", download.stashId?.endpoint)
                 .put("stashId", download.stashId?.id)
                 .put("error", download.error),
@@ -63,6 +66,9 @@ internal fun decodeDownloadHistory(json: String?): List<StashDownload> {
             imageId = text("imageId"),
             galleryId = text("galleryId"),
             performerId = text("performerId"),
+            newPerformer = text("newPerformer"),
+            mediaCount = item.optInt("mediaCount"),
+            failedPosts = item.optInt("failedPosts"),
             stashId = text("stashEndpoint")?.let { endpoint -> text("stashId")?.let { OnlineStashId(endpoint, it) } },
             error = text("error"),
         )

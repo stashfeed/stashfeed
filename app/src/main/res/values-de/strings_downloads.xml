@@ -61,4 +61,37 @@
         <item quantity="one">Lädt nach Stash</item>
         <item quantity="other">Lädt %d Einträge nach Stash</item>
     </plurals>
+    <string name="downloads_site_profile_hint">Ein ganzes Profil. Prüfe den Link, um vor dem Download zu sehen, wie viele Beiträge neu sind.</string>
+    <string name="downloads_site_album_hint">Der Reddit Stash Agent lädt alle Videos und Bilder dieses Albums.</string>
+    <string name="downloads_site_all_known">Du hast schon alles davon.</string>
+    <string name="downloads_site_performer">Performer: %1$s</string>
+    <string name="downloads_site_performer_new">Neuer Performer: %1$s</string>
+    <string name="downloads_site_performer_needed">Niemand in deiner Bibliothek hat dieses Profil. Wähle, zu wem es gehört; der Profil-Link wird dort für das nächste Mal gespeichert.</string>
+    <string name="downloads_site_performer_none">Ohne Performer</string>
+    <string name="downloads_site_choose">Auswählen</string>
+    <string name="downloads_site_change">Ändern</string>
+    <plurals name="downloads_site_posts">
+        <item quantity="one">%1$d Beitrag</item>
+        <item quantity="other">%1$d Beiträge</item>
+    </plurals>
+    <plurals name="downloads_site_videos">
+        <item quantity="one">%1$d Video</item>
+        <item quantity="other">%1$d Videos</item>
+    </plurals>
+    <plurals name="downloads_site_new">
+        <item quantity="one">%1$d davon ist neu</item>
+        <item quantity="other">%1$d davon sind neu</item>
+    </plurals>
+    <plurals name="downloads_site_start">
+        <item quantity="one">%1$d Beitrag laden</item>
+        <item quantity="other">%1$d Beiträge laden</item>
+    </plurals>
+    <plurals name="downloads_site_done">
+        <item quantity="one">%1$d Datei in deiner Bibliothek.</item>
+        <item quantity="other">%1$d Dateien in deiner Bibliothek.</item>
+    </plurals>
+    <plurals name="downloads_site_failed">
+        <item quantity="one">%1$d Beitrag konnte nicht geladen werden. Prüfe den Link später noch einmal, um ihn erneut zu versuchen.</item>
+        <item quantity="other">%1$d Beiträge konnten nicht geladen werden. Prüfe den Link später noch einmal, um sie erneut zu versuchen.</item>
+    </plurals>
 </resources>

@@ -1,5 +1,8 @@
 package gomeng.dev.stashplayer.core.network
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /**
@@ -19,6 +22,27 @@ object RedditStashAgent {
 private const val OUTDATED_AGENT_MESSAGE =
     "The Reddit Stash Agent on your server is older than 0.8.0 and can't download single posts. Update the agent container."
 
+private const val AGENT_TOO_OLD_FOR_SITES =
+    "Erome and RedGIFs profiles need the Reddit Stash Agent 0.12.0 or newer. Update the agent container and its plugin in Stash."
+
+private const val SITE_CHECK_POLL_MS = 1_000L
+private const val SITE_CHECK_TIMEOUT_MS = 5 * 60_000L
+
+/** What an Erome or RedGIFs link holds, before anything is downloaded. */
+data class AgentSiteCheck(
+    val user: String?,
+    val title: String?,
+    val thumbnailUrl: String?,
+    val posts: Int,
+    val newPosts: Int,
+    /** Null for Erome users, whose albums are only opened when they are downloaded. */
+    val videos: Int?,
+    val images: Int?,
+    /** The performer whose links contain this profile. */
+    val performerId: String?,
+    val performerName: String?,
+)
+
 /** A single-post download on the agent (0.8.0+), as `download_post` and `download_status` report it. */
 data class RedditAgentDownload(
     val id: String,
@@ -32,6 +56,9 @@ data class RedditAgentDownload(
     val sceneIds: List<String>,
     val imageIds: List<String>,
     val galleryId: String?,
+    val performerId: String? = null,
+    /** Posts of a profile that could not be downloaded completely; the next run tries them again. */
+    val failedPosts: Int = 0,
 ) {
     val finished: Boolean get() = status != "queued" && status != "running"
 }
@@ -79,6 +106,36 @@ class RedditStashAgentClient(private val admin: StashServerAdminClient) {
         if ("HTTP 404" in failure.message.orEmpty()) error(OUTDATED_AGENT_MESSAGE) else throw failure
     }
 
+    /** Looks at an Erome or RedGIFs link on the server and waits for the answer (a large profile takes a while). */
+    suspend fun checkSiteLink(url: String): AgentSiteCheck = siteOperation {
+        var job = operation(mapOf("mode" to "check_link", "url" to url))
+        val id = job.optNullableString("id") ?: error("The agent returned no job")
+        withTimeoutOrNull(SITE_CHECK_TIMEOUT_MS) {
+            while (job.optString("status") == "queued" || job.optString("status") == "running") {
+                delay(SITE_CHECK_POLL_MS)
+                job = operation(mapOf("mode" to "download_status", "id" to id))
+            }
+        } ?: error("The agent took too long to read this link")
+        if (job.optString("status") != "success") error(job.optNullableString("error") ?: "The agent could not read this link")
+        parseAgentSiteCheck(job.optJSONObject("result") ?: error("The agent returned no result"))
+    }
+
+    /** Downloads everything new behind an Erome or RedGIFs link for a performer, or for a new one with that name. */
+    suspend fun downloadSiteLink(url: String, performerId: String?, newPerformer: String?): RedditAgentDownload = siteOperation {
+        val args = mapOf("mode" to "download_post", "url" to url, "wait" to false, "performer_id" to performerId, "new_performer" to newPerformer)
+        parseRedditAgentDownload(operation(args.filterValues { it != null }))
+    }
+
+    suspend fun cancelDownload(id: String) {
+        operation(mapOf("mode" to "cancel_download", "id" to id))
+    }
+
+    private suspend fun <T> siteOperation(block: suspend () -> T): T = try {
+        block()
+    } catch (failure: IllegalStateException) {
+        if (failure !is CancellationException && isOutdatedAgentError(failure.message)) error(AGENT_TOO_OLD_FOR_SITES) else throw failure
+    }
+
     suspend fun downloadStatus(id: String): RedditAgentDownload =
         parseRedditAgentDownload(operation(mapOf("mode" to "download_status", "id" to id)))
 
@@ -99,6 +156,26 @@ class RedditStashAgentClient(private val admin: StashServerAdminClient) {
 
 private fun JSONObject.toMap(): MutableMap<String, Any?> =
     keys().asSequence().associateWithTo(mutableMapOf()) { key -> if (isNull(key)) null else get(key) }
+
+/** An older plugin doesn't know the operation; an older agent doesn't know the address or takes only Reddit posts. */
+internal fun isOutdatedAgentError(message: String?): Boolean =
+    listOf("Unknown mode", "HTTP 404", "HTTP 405", "Not a Reddit post link").any { it in message.orEmpty() }
+
+internal fun parseAgentSiteCheck(json: JSONObject): AgentSiteCheck {
+    val performer = json.optJSONObject("performer")
+    fun count(key: String) = if (json.isNull(key)) null else json.optInt(key)
+    return AgentSiteCheck(
+        user = json.optNullableString("user"),
+        title = json.optNullableString("title"),
+        thumbnailUrl = json.optNullableString("thumbnail_url"),
+        posts = json.optInt("posts"),
+        newPosts = json.optInt("posts_new"),
+        videos = count("videos"),
+        images = count("images"),
+        performerId = performer?.optNullableString("id"),
+        performerName = performer?.optNullableString("name"),
+    )
+}
 
 internal fun parseRedditAgentStatus(json: JSONObject): RedditAgentStatus {
     val scheduler = json.optJSONObject("scheduler") ?: JSONObject()
@@ -146,5 +223,7 @@ internal fun parseRedditAgentDownload(json: JSONObject): RedditAgentDownload {
         sceneIds = ids("scene_ids"),
         imageIds = ids("image_ids"),
         galleryId = result.optNullableString("gallery_id"),
+        performerId = result.optNullableString("performer_id"),
+        failedPosts = result.optInt("posts_failed"),
     )
 }
