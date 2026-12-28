@@ -106,6 +106,18 @@ suspend fun checkDownloadLink(profile: StashServerProfile, link: String): Downlo
             imageCount = 1,
             duplicate = links.findImageIdByUrl(source)?.let { LibraryMatch(imageId = it) },
         )
+        downloadsWithAgent(graph, StashDownloaderClient(graph), link) -> {
+            val check = RedditStashAgentClient(StashServerAdminClient(graph)).checkVideoLink(source)
+            DownloadLinkCheck(
+                metadata = check.metadata,
+                imageCount = if (isDirectImageUrl(link)) 1 else 0,
+                duplicate = when {
+                    check.sceneId != null -> LibraryMatch(sceneId = check.sceneId)
+                    check.imageId != null -> LibraryMatch(imageId = check.imageId)
+                    else -> null
+                },
+            )
+        }
         else -> {
             val downloader = StashDownloaderClient(graph)
             val metadata = try {

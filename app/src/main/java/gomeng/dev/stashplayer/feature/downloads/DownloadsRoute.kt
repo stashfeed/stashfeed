@@ -62,8 +62,10 @@ import gomeng.dev.stashplayer.core.network.DownloaderMetadata
 import gomeng.dev.stashplayer.core.network.EditableRef
 import gomeng.dev.stashplayer.core.network.StashDownloaderClient
 import gomeng.dev.stashplayer.core.network.StashDownloaderPlugin
+import gomeng.dev.stashplayer.core.network.RedditStashAgentClient
 import gomeng.dev.stashplayer.core.network.StashGraphQlClient
 import gomeng.dev.stashplayer.core.network.StashItemEditing
+import gomeng.dev.stashplayer.core.network.StashServerAdminClient
 import gomeng.dev.stashplayer.core.network.StashSettingsRepository
 import gomeng.dev.stashplayer.core.network.agentSiteLink
 import gomeng.dev.stashplayer.core.ui.designsystem.StashRadius
@@ -75,7 +77,7 @@ import gomeng.dev.stashplayer.feature.edit.PickerKind
 import kotlinx.coroutines.launch
 
 /**
- * Download videos, images and Reddit galleries to the Stash server with the Stash Downloader plugin: paste or share
+ * Download videos, images and Reddit galleries to the Stash server with the Reddit Stash Agent or the Stash Downloader plugin: paste or share
  * one link and check it first (what it is, and whether it is already in the library), or several links at once to
  * queue them all. The list below follows each download until it is in the library, and keeps the history.
  */
@@ -140,8 +142,12 @@ fun DownloadsRoute(
 
     LaunchedEffect(client) {
         val downloader = client ?: return@LaunchedEffect
-        installed = runCatching { downloader.isInstalled() }.getOrDefault(false)
-        if (installed == true) {
+        val hasPlugin = runCatching { downloader.isInstalled() }.getOrDefault(false)
+        val server = activeProfile ?: return@LaunchedEffect
+        installed = hasPlugin ||
+            runCatching { RedditStashAgentClient(StashServerAdminClient(StashGraphQlClient(server))).downloadsVideos() }.getOrDefault(false)
+        launch { StashDownloads.addAgentDownloads(server) }
+        if (hasPlugin) {
             runCatching { downloader.settings() }.getOrNull()?.quality
                 ?.takeIf { it in StashDownloaderPlugin.QUALITIES }
                 ?.let { quality = it }

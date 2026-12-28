@@ -7,9 +7,11 @@ import androidx.compose.runtime.setValue
 import gomeng.dev.stashplayer.core.network.OnlineSource
 import gomeng.dev.stashplayer.core.network.OnlineVideo
 import gomeng.dev.stashplayer.core.network.OnlineVideoClient
+import gomeng.dev.stashplayer.core.network.RedditStashAgentClient
 import gomeng.dev.stashplayer.core.network.StashDownloaderClient
 import gomeng.dev.stashplayer.core.network.StashDownloaderPlugin
 import gomeng.dev.stashplayer.core.network.StashGraphQlClient
+import gomeng.dev.stashplayer.core.network.StashServerAdminClient
 import gomeng.dev.stashplayer.core.network.StashServerProfile
 import gomeng.dev.stashplayer.core.network.onlineUrlPattern
 import gomeng.dev.stashplayer.core.network.onlineVideoKey
@@ -128,8 +130,10 @@ internal class PerformerOnlineState(
             val client = StashGraphQlClient(activeProfile)
             val downloader = StashDownloaderClient(client)
             launch {
-                downloaderInstalled = runCatching { downloader.isInstalled() }.getOrDefault(false)
-                if (downloaderInstalled) {
+                val hasPlugin = runCatching { downloader.isInstalled() }.getOrDefault(false)
+                downloaderInstalled = hasPlugin ||
+                    runCatching { RedditStashAgentClient(StashServerAdminClient(client)).downloadsVideos() }.getOrDefault(false)
+                if (hasPlugin) {
                     runCatching { downloader.settings() }.getOrNull()?.quality?.takeIf { it in StashDownloaderPlugin.QUALITIES }?.let { quality = it }
                 }
             }

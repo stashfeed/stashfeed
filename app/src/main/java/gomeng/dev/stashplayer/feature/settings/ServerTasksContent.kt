@@ -56,6 +56,7 @@ import gomeng.dev.stashplayer.core.network.StashServerAdminClient
 import gomeng.dev.stashplayer.core.network.StashServerDirectory
 import gomeng.dev.stashplayer.core.network.StashSettingsRepository
 import gomeng.dev.stashplayer.core.network.StashDownloaderPlugin
+import gomeng.dev.stashplayer.core.network.isVideoAgentVersion
 import gomeng.dev.stashplayer.feature.downloads.DownloadPhase
 import gomeng.dev.stashplayer.feature.downloads.DownloadThumbnail
 import gomeng.dev.stashplayer.feature.downloads.StashDownloads
@@ -412,7 +413,7 @@ internal fun ServerTasksContent(onOpenDownloads: () -> Unit = {}) {
     if (adminClient != null && plugins.orEmpty().any { it.id == RedditStashAgent.PLUGIN_ID && it.enabled }) {
         RedditAgentCard(adminClient = adminClient, onJobStarted = refreshJobs)
     }
-    if (plugins.orEmpty().any { it.id == StashDownloaderPlugin.PLUGIN_ID && it.enabled }) {
+    if (plugins.orEmpty().any { it.enabled && (it.id == StashDownloaderPlugin.PLUGIN_ID || (it.id == RedditStashAgent.PLUGIN_ID && isVideoAgentVersion(it.version))) }) {
         DownloadsCard(onOpenDownloads = onOpenDownloads)
     }
     PluginsCard(

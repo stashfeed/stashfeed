@@ -3,7 +3,7 @@
     <string name="downloads_title">Downloads</string>
     <string name="downloads_library_subtitle">Videos, Bilder und Reddit-Galerien auf deinen Server laden</string>
     <string name="downloads_share_label">Nach Stash laden</string>
-    <string name="downloads_plugin_missing">Installiere und aktiviere das Plugin „Stash Downloader“ auf deinem Stash-Server, um Videos über Links zu laden. Du findest es auf github.com/Codename-11/Stash-Downloader.</string>
+    <string name="downloads_plugin_missing">Installiere den Reddit Stash Agent ab Version 0.13 und aktiviere sein Plugin in Stash, um Videos über Links zu laden. Du findest ihn auf github.com/carport727/reddit-stash-agent.</string>
     <string name="downloads_new_title">Neuer Download</string>
     <string name="downloads_url_label">Links</string>
     <string name="downloads_url_hint">Ein Link oder mehrere (einer pro Zeile), um alle zu laden.</string>

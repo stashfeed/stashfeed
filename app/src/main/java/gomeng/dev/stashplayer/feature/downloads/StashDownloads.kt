@@ -8,6 +8,7 @@ import gomeng.dev.stashplayer.core.network.DownloaderSettings
 import gomeng.dev.stashplayer.core.network.LibraryDetails
 import gomeng.dev.stashplayer.core.network.OnlineStashId
 import gomeng.dev.stashplayer.core.network.agentSiteLink
+import gomeng.dev.stashplayer.core.network.RedditAgentDownload
 import gomeng.dev.stashplayer.core.network.RedditImagePost
 import gomeng.dev.stashplayer.core.network.RedditPostResolver
 import gomeng.dev.stashplayer.core.network.RedditStashAgent
@@ -19,6 +20,7 @@ import gomeng.dev.stashplayer.core.network.StashLibraryLinks
 import gomeng.dev.stashplayer.core.network.StashScanOptions
 import gomeng.dev.stashplayer.core.network.StashServerAdminClient
 import gomeng.dev.stashplayer.core.network.StashServerProfile
+import gomeng.dev.stashplayer.core.network.StashSettingsRepository
 import gomeng.dev.stashplayer.core.network.cleanSourceUrl
 import gomeng.dev.stashplayer.core.network.isDirectImageUrl
 import gomeng.dev.stashplayer.core.network.isRedditPostLink
@@ -36,6 +38,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -118,9 +121,10 @@ private const val AGENT_POLL_MS = 2_000L
 private const val IMAGE_FOLDER = "Stashfeed"
 
 /**
- * Downloads through the Stash Downloader plugin, kept for the whole app process so they go on while you browse
- * (and, through [StashDownloadService], while the app is in the background). The plugin downloads on the server;
- * scanning the new files and filling in the scene, image or gallery happens here, as on the plugin's own page.
+ * Downloads through the Reddit Stash Agent (0.13+, any site) or the Stash Downloader plugin, kept for the whole app process so they go on while you browse
+ * (and, through [StashDownloadService], while the app is in the background). The agent does
+ * everything on its own, so its downloads also end while the app is closed. The plugin only downloads; scanning the
+ * new files and filling in the scene, image or gallery happens here then, as on the plugin's own page.
  */
 object StashDownloads {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -140,8 +144,41 @@ object StashDownloads {
         appContext = context.applicationContext
         val store = StashDownloadHistory(context.applicationContext)
         history = store
-        val restored = store.load().map { if (it.active) it.copy(phase = DownloadPhase.Interrupted) else it }
+        // The agent went on without the app; what the app did itself has stopped.
+        val restored = store.load().map { if (it.active && it.agentJobId == null) it.copy(phase = DownloadPhase.Interrupted) else it }
         _items.update { current -> current + restored.filter { old -> current.none { it.id == old.id } } }
+        val open = restored.filter { it.active }
+        if (open.isNotEmpty()) {
+            scope.launch {
+                val profile = StashSettingsRepository(context.applicationContext).serverProfile.first { it?.isConfigured() == true }
+                if (profile != null) open.forEach { follow(profile, it) }
+            }
+        }
+    }
+
+    /** Adds what is running on the agent but was started elsewhere, e.g. on its page in Stash. */
+    suspend fun addAgentDownloads(profile: StashServerProfile) {
+        val agent = RedditStashAgentClient(StashServerAdminClient(StashGraphQlClient(profile)))
+        if (!runCatching { agent.downloadsVideos() }.getOrDefault(false)) return
+        val jobs = runCatching { agent.downloads() }.getOrDefault(emptyList()).filter { !it.finished && it.url != null }
+        val added = mutableListOf<StashDownload>()
+        _items.update { items ->
+            added.clear()
+            // A download that is just being handed over has no job ID yet, but the same link.
+            jobs.filter { job -> items.none { it.agentJobId == job.id || (it.active && it.url == job.url) } }.mapTo(added) { job ->
+                StashDownload(
+                    id = UUID.randomUUID().toString(),
+                    url = job.url.orEmpty(),
+                    title = job.title,
+                    quality = "best",
+                    thumbnailUrl = job.thumbnailUrl,
+                    agentJobId = job.id,
+                )
+            }
+            added + items
+        }
+        if (added.isNotEmpty()) save()
+        added.forEach { follow(profile, it) }
     }
 
     /** Starts one download per link, listed and sent to the server in the given order. */
@@ -222,11 +259,20 @@ object StashDownloads {
         studio = metadata?.uploader,
     )
 
-    private fun launch(profile: StashServerProfile, download: StashDownload, force: Boolean) {
+    private fun launch(profile: StashServerProfile, download: StashDownload, force: Boolean) =
+        launch(download) { run(StashGraphQlClient(profile), download, force) }
+
+    /** Watches a download the agent already has. */
+    private fun follow(profile: StashServerProfile, download: StashDownload) = launch(download) {
+        val agent = RedditStashAgentClient(StashServerAdminClient(StashGraphQlClient(profile)))
+        followAgentJob(agent, download, agent.downloadStatus(requireNotNull(download.agentJobId)))
+    }
+
+    private fun launch(download: StashDownload, block: suspend () -> Unit) {
         appContext?.let(StashDownloadService::ensureRunning)
         running[download.id] = scope.launch {
             try {
-                run(StashGraphQlClient(profile), download, force)
+                block()
             } catch (cancelled: CancellationException) {
                 change(download.id) { it.copy(phase = DownloadPhase.Cancelled) }
                 throw cancelled
@@ -252,6 +298,11 @@ object StashDownloads {
             return@coroutineScope
         }
         val downloader = StashDownloaderClient(graph)
+        // Every other link goes to the agent as well when it is new enough; else to the Stash Downloader plugin.
+        if (downloadsWithAgent(graph, downloader, download.url)) {
+            runWithRedditAgent(graph, download, force)
+            return@coroutineScope
+        }
         val links = StashLibraryLinks(graph)
         val settings = downloader.settings()
 
@@ -343,11 +394,16 @@ object StashDownloads {
             }
         }
         val agent = RedditStashAgentClient(StashServerAdminClient(graph))
-        var job = if (agentSiteLink(download.url) != null) {
-            agent.downloadSiteLink(download.url, download.performerId, download.newPerformer)
-        } else {
-            agent.downloadPost(download.url)
+        val job = when {
+            agentSiteLink(download.url) != null -> agent.downloadSiteLink(download.url, download.performerId, download.newPerformer)
+            isRedditPostLink(download.url) -> agent.downloadPost(download.url)
+            else -> agent.downloadVideo(download.url, download.title, download.quality, download.performerId, download.stashId, force)
         }
+        followAgentJob(agent, download, job)
+    }
+
+    private suspend fun followAgentJob(agent: RedditStashAgentClient, download: StashDownload, started: RedditAgentDownload) {
+        var job = started
         val agentJobId = job.id
         var failedChecks = 0
         while (true) {
@@ -355,8 +411,11 @@ object StashDownloads {
             change(download.id) {
                 it.copy(
                     phase = if (current.status == "queued") DownloadPhase.Queued else DownloadPhase.Downloading,
-                    progress = DownloaderProgress(current.progress * 100f, null, null, null, null),
-                    step = current.stepLabel,
+                    progress = (current.transfer ?: NO_TRANSFER).copy(percentage = current.progress * 100f),
+                    // While bytes are coming in, size and speed say more than "Download".
+                    step = current.stepLabel.takeIf { current.transfer == null },
+                    title = it.title ?: current.title,
+                    thumbnailUrl = it.thumbnailUrl ?: current.thumbnailUrl,
                     agentJobId = agentJobId,
                 )
             }
@@ -375,7 +434,7 @@ object StashDownloads {
             change(download.id) { it.copy(phase = DownloadPhase.Cancelled) }
             return
         }
-        if (job.status != "success") error(job.error ?: "The Reddit Stash Agent could not download the post")
+        if (job.status != "success") error(job.error ?: "The Reddit Stash Agent could not download this link")
         val kind = when {
             download.isProfile -> DownloadKind.Video
             job.galleryId != null || job.imageIds.size > 1 -> DownloadKind.Gallery
@@ -398,6 +457,8 @@ object StashDownloads {
             )
         }
     }
+
+    private val NO_TRANSFER = DownloaderProgress(null, null, null, null, null)
 
     private sealed interface DownloadPart {
         data object Single : DownloadPart
@@ -517,6 +578,16 @@ object StashDownloads {
         val store = history ?: return
         scope.launch { store.save(_items.value) }
     }
+}
+
+/**
+ * Whether the agent takes this link. Direct image links stay with the Stash Downloader plugin where it is installed:
+ * it knows which library folder takes images.
+ */
+internal suspend fun downloadsWithAgent(graph: StashGraphQlClient, downloader: StashDownloaderClient, url: String): Boolean {
+    if (redditPostId(url) != null) return false
+    if (isDirectImageUrl(url) && runCatching { downloader.isInstalled() }.getOrDefault(false)) return false
+    return runCatching { RedditStashAgentClient(StashServerAdminClient(graph)).downloadsVideos() }.getOrDefault(false)
 }
 
 /** "Title [id]" with characters that are not allowed in folder names removed. */

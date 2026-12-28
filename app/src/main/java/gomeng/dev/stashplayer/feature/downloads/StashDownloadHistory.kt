@@ -37,6 +37,7 @@ internal fun encodeDownloadHistory(downloads: List<StashDownload>): String = JSO
                 .put("sceneId", download.sceneId)
                 .put("imageId", download.imageId)
                 .put("galleryId", download.galleryId)
+                .put("agentJobId", download.agentJobId)
                 .put("performerId", download.performerId)
                 .put("newPerformer", download.newPerformer)
                 .put("mediaCount", download.mediaCount)
@@ -65,6 +66,7 @@ internal fun decodeDownloadHistory(json: String?): List<StashDownload> {
             sceneId = text("sceneId"),
             imageId = text("imageId"),
             galleryId = text("galleryId"),
+            agentJobId = text("agentJobId"),
             performerId = text("performerId"),
             newPerformer = text("newPerformer"),
             mediaCount = item.optInt("mediaCount"),

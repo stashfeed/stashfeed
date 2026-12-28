@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Downloads through the Stash Downloader plugin, and the share target that opens them. -->
+    <!-- Downloads through the Reddit Stash Agent or the Stash Downloader plugin, and the share target that opens them. -->
     <string name="downloads_title">Downloads</string>
     <string name="downloads_library_subtitle">Download videos, images and Reddit galleries to your server</string>
     <string name="downloads_share_label">Download to Stash</string>
-    <string name="downloads_plugin_missing">Install and enable the Stash Downloader plugin on your Stash server to download videos from links. You find it on github.com/Codename-11/Stash-Downloader.</string>
+    <string name="downloads_plugin_missing">Install the Reddit Stash Agent 0.13 or newer and enable its plugin in Stash to download videos from links. You find it on github.com/carport727/reddit-stash-agent.</string>
     <string name="downloads_new_title">New download</string>
     <string name="downloads_url_label">Links</string>
     <string name="downloads_url_hint">One link, or several (one per line) to download them all.</string>

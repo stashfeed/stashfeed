@@ -94,6 +94,34 @@ class StashServerAdminTest {
     }
 
     @Test
+    fun videoDownloadsNeedAgent013() {
+        listOf("0.13.0", "0.14.2", "1.0", "0.13.0-beta").forEach { assertTrue(it, isVideoAgentVersion(it)) }
+        listOf(null, "", "0.12.0", "0.9.13").forEach { assertFalse(it, isVideoAgentVersion(it)) }
+    }
+
+    @Test
+    fun parsesRunningVideoDownloadAndLinkCheck() {
+        val job = parseRedditAgentDownload(
+            JSONObject(
+                """{"id":"v1","url":"https://videos.example/1","status":"running","progress":0.5,"title":"Clip","thumbnail_url":null,
+                   "transfer":{"downloaded_bytes":500,"total_bytes":1000,"speed":250.5,"eta":null},"result":null}""",
+            ),
+        )
+        assertEquals("Clip", job.title)
+        assertEquals("https://videos.example/1", job.url)
+        assertEquals(1000L, job.transfer!!.totalBytes)
+        assertNull(job.transfer!!.etaSeconds)
+
+        val check = parseAgentVideoCheck(
+            JSONObject("""{"site":"video","title":"Clip","uploader":"Studio","duration":61.5,"height":1080,"performers":["Ava"],"tags":[],"scene_id":"9","image_id":null}"""),
+        )
+        assertEquals(1080, check.metadata.height)
+        assertEquals(listOf("Ava"), check.metadata.performers)
+        assertEquals("9", check.sceneId)
+        assertNull(check.imageId)
+    }
+
+    @Test
     fun parsesRedditAgentDownloadJobs() {
         val running = parseRedditAgentDownload(
             JSONObject("""{"id":"abc123def456","url":"https://www.reddit.com/r/x/comments/k1/","status":"running","progress":0.4,"step_label":"Download media","result":null}"""),
