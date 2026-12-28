@@ -150,6 +150,8 @@ data class LibraryDetails(
     val performerIds: List<String> = emptyList(),
     val tagIds: List<String> = emptyList(),
     val studioId: String? = null,
+    /** Only scenes started from a stash-box entry have one. */
+    val stashId: OnlineStashId? = null,
 ) {
     internal fun input(id: String?): Map<String, Any?> = buildMap {
         id?.let { put("id", it) }
@@ -158,6 +160,7 @@ data class LibraryDetails(
         if (performerIds.isNotEmpty()) put("performer_ids", performerIds)
         if (tagIds.isNotEmpty()) put("tag_ids", tagIds)
         studioId?.let { put("studio_id", it) }
+        stashId?.let { put("stash_ids", listOf(mapOf("endpoint" to it.endpoint, "stash_id" to it.id))) }
     }
 }
 

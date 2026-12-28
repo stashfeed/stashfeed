@@ -31,6 +31,8 @@ enum class HomeFeedKind(@StringRes val labelRes: Int) {
     /** Kept so saved settings that hide it still parse; scenes are never grouped any more. */
     Packs(R.string.home_feed_kind_packs),
     Galleries(R.string.home_feed_kind_galleries),
+    /** Photos that are in no gallery. */
+    Photos(R.string.home_feed_kind_photos),
     Unidentified(R.string.home_feed_kind_unidentified),
 }
 
@@ -104,6 +106,37 @@ data class FeedGallery(
     val paths: List<String> = emptyList(),
 )
 
+/** A photo in no gallery, with what the feed needs to group and show it. */
+data class FeedPhoto(
+    val image: GalleryImageModel,
+    val performers: List<FeedPerformer>,
+    val createdAt: String,
+    val paths: List<String> = emptyList(),
+)
+
+/** Photos of the same performers added on the same day become one post, named after its newest photo. */
+internal fun groupFeedPhotos(photos: List<FeedPhoto>): List<HomeFeedItem.GalleryPost> =
+    photos.distinctBy { it.image.id }
+        .sortedByDescending { it.createdAt }
+        .groupBy { photo -> photo.createdAt.take(10) to photo.performers.map { it.id }.toSet() }
+        .values
+        .map { group ->
+            val newest = group.first()
+            HomeFeedItem.GalleryPost(
+                gallery = FeedGallery(
+                    gallery = GalleryCardModel(
+                        id = "photos:${newest.image.id}",
+                        title = "",
+                        coverUrl = newest.image.thumbnailUrl,
+                        imageCount = group.size,
+                    ),
+                    performers = newest.performers,
+                    createdAt = newest.createdAt,
+                ),
+                photos = group.map { it.image },
+            )
+        }
+
 sealed interface HomeFeedItem {
     val key: String
     val createdAt: String
@@ -113,8 +146,12 @@ sealed interface HomeFeedItem {
         override val createdAt: String get() = scene.createdAt
     }
 
-    data class GalleryPost(val gallery: FeedGallery) : HomeFeedItem {
-        override val key: String get() = "gallery:${gallery.gallery.id}"
+    /**
+     * A gallery, or with [photos] set, photos that are in no gallery: shown the same way, but [gallery] then only
+     * describes them and its ID does not exist in Stash.
+     */
+    data class GalleryPost(val gallery: FeedGallery, val photos: List<GalleryImageModel>? = null) : HomeFeedItem {
+        override val key: String get() = if (photos != null) gallery.gallery.id else "gallery:${gallery.gallery.id}"
         override val createdAt: String get() = gallery.createdAt
     }
 }
@@ -146,6 +183,7 @@ fun buildHomeFeed(
     galleries: List<FeedGallery>,
     settings: HomeFeedSettings,
     windowStartDate: String,
+    photos: List<FeedPhoto> = emptyList(),
 ): HomeFeed {
     val distinctScenes = scenes.distinctBy { it.scene.id }.sortedByDescending { it.createdAt }
     val (identified, unidentified) = distinctScenes.partition { it.performers.isNotEmpty() }
@@ -169,7 +207,12 @@ fun buildHomeFeed(
     val galleryItems = if (HomeFeedKind.Galleries in settings.hiddenKinds) {
         emptyList()
     } else {
-        identifiedGalleries.map(HomeFeedItem::GalleryPost)
+        identifiedGalleries.map { HomeFeedItem.GalleryPost(it) }
+    }
+    val photoItems = if (HomeFeedKind.Photos in settings.hiddenKinds) {
+        emptyList()
+    } else {
+        groupFeedPhotos(photos.filter { it.performers.isNotEmpty() && !noise(it.paths) })
     }
 
     val stories = identified
@@ -179,7 +222,7 @@ fun buildHomeFeed(
         .sortedWith(compareByDescending<HomeStory> { it.performer.favorite }.thenByDescending { it.latestCreatedAt })
 
     return HomeFeed(
-        items = (posts + galleryItems).sortedByDescending { it.createdAt },
+        items = (posts + galleryItems + photoItems).sortedByDescending { it.createdAt },
         stories = stories,
         unidentifiedSceneCount = unidentified.size,
         unidentifiedGalleryCount = unidentifiedGalleries.size,

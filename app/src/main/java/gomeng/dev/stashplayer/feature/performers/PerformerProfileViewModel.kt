@@ -36,7 +36,7 @@ private const val PROFILE_PHOTO_FEED_PAGE_SIZE = 40
 private const val PROFILE_SCENES_PAGE_SIZE = 30
 private const val PROFILE_PHOTOS_PAGE_SIZE = 60
 
-enum class PerformerProfileTab { Feed, Scenes, Photos, Info }
+enum class PerformerProfileTab { Feed, Scenes, Photos, Online, Info }
 
 sealed interface PerformerDetailState {
     data object Loading : PerformerDetailState
@@ -89,6 +89,8 @@ internal class PerformerProfileViewModel : ViewModel() {
 
     private fun client(): StashGraphQlClient = StashGraphQlClient(requireNotNull(profile))
 
+    val online = PerformerOnlineState(viewModelScope, { profile }, { performerId })
+
     val scenes = PagedLoader<SceneCardModel>(
         scope = viewModelScope,
         pageSize = PROFILE_SCENES_PAGE_SIZE,
@@ -129,6 +131,7 @@ internal class PerformerProfileViewModel : ViewModel() {
         resetFeed()
         scenes.reset()
         photos.reset()
+        online.reset()
     }
 
     fun loadDetail() {
@@ -265,14 +268,22 @@ internal class PerformerProfileViewModel : ViewModel() {
                     } else {
                         null
                     }
+                    val singleFetch = if (merge.needsSinglePhotoFetch) {
+                        async { StashGraphQlClient(activeProfile).performerSinglePhotos(performerId, merge.nextSinglePhotoPage, PROFILE_PHOTO_FEED_PAGE_SIZE) }
+                    } else {
+                        null
+                    }
                     sceneFetch?.await()?.let { merge = merge.withScenePage(it, PROFILE_FEED_PAGE_SIZE) }
                     galleryFetch?.await()?.let { merge = merge.withGalleryPage(it, PROFILE_FEED_PAGE_SIZE) }
                     photoFetch?.await()?.let { page ->
                         merge = merge.withPhotoPage(groupLoosePhotos(page.photos), page.rawCount, page.totalCount, PROFILE_PHOTO_FEED_PAGE_SIZE)
                     }
+                    singleFetch?.await()?.let { page ->
+                        merge = merge.withSinglePhotoPage(groupLoosePhotos(page.photos), page.rawCount, page.totalCount, PROFILE_PHOTO_FEED_PAGE_SIZE)
+                    }
                     val before = merge.emitted.size
                     merge = merge.merge()
-                } while (merge.emitted.size == before && !merge.isComplete && (merge.needsSceneFetch || merge.needsGalleryFetch || merge.needsPhotoFetch))
+                } while (merge.emitted.size == before && !merge.isComplete && merge.needsFetch)
                 merge
             }
             if (requestedPerformer != performerId) return@launch

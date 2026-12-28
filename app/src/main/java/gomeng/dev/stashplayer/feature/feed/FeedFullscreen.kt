@@ -103,7 +103,7 @@ internal fun FeedFullscreen(
     onOpenPerformer: (String) -> Unit,
     onRate: (SceneCardModel) -> Unit,
     onIdentifyScene: ((String) -> Unit)?,
-    onIdentifyGallery: ((galleryId: String, imageId: String?) -> Unit)?,
+    onIdentifyGallery: ((post: HomeFeedItem.GalleryPost, imageId: String?) -> Unit)?,
     onClose: (key: String) -> Unit,
 ) {
     val startIndex = items.indexOfFirst { it.key == startKey }.coerceAtLeast(0)
@@ -153,8 +153,8 @@ internal fun FeedFullscreen(
                     chromeVisible = chromeVisible,
                     onToggleChrome = { chromeVisible = !chromeVisible },
                     onOpenPerformer = onOpenPerformer,
-                    onIdentify = onIdentifyGallery?.let { identify -> { imageId -> identify(item.gallery.gallery.id, imageId) } },
-                    onOpen = { onOpenGallery(item.gallery.gallery.id) },
+                    onIdentify = onIdentifyGallery?.let { identify -> { imageId -> identify(item, imageId) } },
+                    onOpen = if (item.photos == null) ({ onOpenGallery(item.gallery.gallery.id) }) else null,
                 )
             }
         }
@@ -261,7 +261,7 @@ private fun GalleryPage(
     onToggleChrome: () -> Unit,
     onOpenPerformer: (String) -> Unit,
     onIdentify: ((String?) -> Unit)?,
-    onOpen: () -> Unit,
+    onOpen: (() -> Unit)?,
 ) {
     val gallery = post.gallery.gallery
     val loaded = viewModel.galleryImages[gallery.id]?.images.orEmpty()
@@ -302,7 +302,7 @@ private fun GalleryPage(
         PostChrome(
             visible = chromeVisible,
             performers = post.gallery.performers,
-            title = gallery.title,
+            title = post.displayTitle(),
             meta = listOfNotNull(gallery.studio, gallery.date).joinToString(" · "),
             profile = profile,
             onOpenPerformer = onOpenPerformer,
@@ -312,7 +312,9 @@ private fun GalleryPage(
                     identify(loaded.getOrNull(photos.currentPage)?.id)
                 }
             }
-            RailButton(Icons.AutoMirrored.Outlined.OpenInNew, stashString(R.string.feed_fullscreen_gallery), stashString(R.string.home_feed_open_gallery), onClick = onOpen)
+            onOpen?.let { open ->
+                RailButton(Icons.AutoMirrored.Outlined.OpenInNew, stashString(R.string.feed_fullscreen_gallery), stashString(R.string.home_feed_open_gallery), onClick = open)
+            }
         }
     }
 }

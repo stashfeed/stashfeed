@@ -445,7 +445,7 @@ fun HomeFeedRoute(
                 },
                 onRate = { ratingTarget = it },
                 onIdentifyScene = onIdentify?.let { identify -> { sceneId -> identify(IdentifyTarget(EditableKind.Scene, sceneId)) } },
-                onIdentifyGallery = onIdentify?.let { identify -> { galleryId, imageId -> identify(IdentifyTarget(EditableKind.Gallery, galleryId, imageId)) } },
+                onIdentifyGallery = onIdentify?.let { identify -> { post, imageId -> identify(post.identifyTarget(imageId)) } },
                 onClose = { key ->
                     FeedFullscreenState.openKey = null
                     // Back in the list at the post you left full screen on.
@@ -553,10 +553,10 @@ private fun LazyGridScope.feedPostItems(
                         FeedFullscreenState.startPhoto = index
                         FeedFullscreenState.openKey = item.key
                     },
-                    onOpenGallery = { onOpenGallery(item.gallery.gallery.id) },
+                    onOpenGallery = if (item.photos == null) ({ onOpenGallery(item.gallery.gallery.id) }) else null,
                     onOpenPerformer = onOpenPerformer,
                     onIdentify = onIdentify?.let { identify ->
-                        { imageId -> identify(IdentifyTarget(EditableKind.Gallery, item.gallery.gallery.id, imageId)) }
+                        { imageId -> identify(item.identifyTarget(imageId)) }
                     },
                 )
             }
@@ -1073,7 +1073,8 @@ internal fun GalleryPost(
     onNeedMoreImages: () -> Unit,
     /** Opens photo `index` full screen; the viewer reports the photo it closed on through the second argument. */
     onOpenPhoto: (index: Int, onClosed: (Int) -> Unit) -> Unit,
-    onOpenGallery: () -> Unit,
+    /** Null for photos that are in no gallery. */
+    onOpenGallery: (() -> Unit)?,
     onOpenPerformer: (String) -> Unit,
     /** Set when Stash Sense is installed: finds the performers, starting with the photo on screen. */
     onIdentify: ((currentImageId: String?) -> Unit)? = null,
@@ -1114,9 +1115,15 @@ internal fun GalleryPost(
         tokens = tokens,
         onOpenPerformer = onOpenPerformer,
         kindIcon = { Icon(Icons.Outlined.Collections, null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-        badge = stashString(R.string.home_feed_gallery_kind),
+        badge = stashString(
+            when {
+                post.photos == null -> R.string.home_feed_gallery_kind
+                post.photos.size == 1 -> R.string.home_feed_photo_kind
+                else -> R.string.home_feed_kind_photos
+            },
+        ),
     )
-    PostTitle(gallery.title, tokens)
+    PostTitle(post.displayTitle(), tokens)
     MediaFrame(ratio = ratio, tokens = tokens) {
         HorizontalPager(
             state = pagerState,
@@ -1128,7 +1135,7 @@ internal fun GalleryPost(
             when {
                 loaded.isEmpty() -> {
                     val cover = rememberStashThumbnailModel(gallery.bestThumbnailUrl, serverProfile)
-                    Box(Modifier.fillMaxSize().stashClickable(onClick = onOpenGallery)) {
+                    Box(Modifier.fillMaxSize().stashClickable { onOpenGallery?.invoke() }) {
                         if (cover != null) AsyncImage(model = cover, contentDescription = gallery.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     }
                 }
@@ -1170,12 +1177,29 @@ internal fun GalleryPost(
                 icon = { Icon(Icons.Outlined.Face, contentDescription = null, modifier = Modifier.size(18.dp)) },
             )
         }
-        ActionChip(
-            label = stashString(R.string.home_feed_open),
-            contentDescription = stashString(R.string.home_feed_open_gallery),
-            onClick = onOpenGallery,
-            icon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp)) },
-        )
+        onOpenGallery?.let { open ->
+            ActionChip(
+                label = stashString(R.string.home_feed_open),
+                contentDescription = stashString(R.string.home_feed_open_gallery),
+                onClick = open,
+                icon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp)) },
+            )
+        }
+    }
+}
+
+/** Photos in no gallery have no title of their own; they are named after the day they were added. */
+@Composable
+internal fun HomeFeedItem.GalleryPost.displayTitle(): String =
+    gallery.gallery.title.ifBlank { stashString(R.string.performer_feed_photos_title, createdAt.take(10)) }
+
+/** Identifies the gallery starting with the photo on screen, or just that photo when it is in no gallery. */
+internal fun HomeFeedItem.GalleryPost.identifyTarget(imageId: String?): IdentifyTarget {
+    val firstPhoto = photos?.firstOrNull()?.id
+    return if (firstPhoto != null) {
+        IdentifyTarget(EditableKind.Image, imageId ?: firstPhoto)
+    } else {
+        IdentifyTarget(EditableKind.Gallery, gallery.gallery.id, imageId)
     }
 }
 

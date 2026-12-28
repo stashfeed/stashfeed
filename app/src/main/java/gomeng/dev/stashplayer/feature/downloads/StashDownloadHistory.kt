@@ -1,6 +1,7 @@
 package gomeng.dev.stashplayer.feature.downloads
 
 import android.content.Context
+import gomeng.dev.stashplayer.core.network.OnlineStashId
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -36,6 +37,9 @@ internal fun encodeDownloadHistory(downloads: List<StashDownload>): String = JSO
                 .put("sceneId", download.sceneId)
                 .put("imageId", download.imageId)
                 .put("galleryId", download.galleryId)
+                .put("performerId", download.performerId)
+                .put("stashEndpoint", download.stashId?.endpoint)
+                .put("stashId", download.stashId?.id)
                 .put("error", download.error),
         )
     }
@@ -58,6 +62,8 @@ internal fun decodeDownloadHistory(json: String?): List<StashDownload> {
             sceneId = text("sceneId"),
             imageId = text("imageId"),
             galleryId = text("galleryId"),
+            performerId = text("performerId"),
+            stashId = text("stashEndpoint")?.let { endpoint -> text("stashId")?.let { OnlineStashId(endpoint, it) } },
             error = text("error"),
         )
     }

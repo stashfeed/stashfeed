@@ -3,6 +3,9 @@ package gomeng.dev.stashplayer.feature.performers
 import gomeng.dev.stashplayer.feature.feed.FeedGalleryImages
 import gomeng.dev.stashplayer.core.model.GalleryCardModel
 import gomeng.dev.stashplayer.core.ui.designsystem.stashPressable
+import android.content.Intent
+import android.net.Uri
+import gomeng.dev.stashplayer.feature.downloads.StashDownloads
 import androidx.compose.animation.animateContentSize
 import androidx.compose.runtime.derivedStateOf
 import gomeng.dev.stashplayer.feature.edit.QuickIdentifySheet
@@ -207,7 +210,16 @@ fun PerformerProfileRoute(
         PerformerProfileTab.Feed -> feedItems.size
         PerformerProfileTab.Scenes -> sceneState.items.size
         PerformerProfileTab.Photos -> photoState.items.size
+        PerformerProfileTab.Online -> viewModel.online.videos.state.items.size
         PerformerProfileTab.Info -> 0
+    }
+
+    val downloads by StashDownloads.items.collectAsState()
+    LaunchedEffect(viewModel.tab, profile, performerId) {
+        if (viewModel.tab == PerformerProfileTab.Online && profile != null) {
+            StashDownloads.attach(context)
+            viewModel.online.ensureLoaded()
+        }
     }
 
     LaunchedEffect(gridState, viewModel.tab, activeItemCount) {
@@ -220,6 +232,7 @@ fun PerformerProfileRoute(
                 PerformerProfileTab.Feed -> viewModel.loadMoreFeed()
                 PerformerProfileTab.Scenes -> viewModel.scenes.loadNext()
                 PerformerProfileTab.Photos -> viewModel.photos.loadNext()
+                PerformerProfileTab.Online -> viewModel.online.loadMore()
                 PerformerProfileTab.Info -> Unit
             }
         }
@@ -393,6 +406,7 @@ fun PerformerProfileRoute(
                         containerColor = MaterialTheme.colorScheme.background,
                     ) {
                         PerformerProfileTab.entries.forEach { entry ->
+                            // Without Tab's own side padding five names fit on a phone.
                             Tab(
                                 selected = viewModel.tab == entry,
                                 onClick = {
@@ -400,18 +414,20 @@ fun PerformerProfileRoute(
                                     // From far down another tab, start the new one at its top (tabs pinned).
                                     if (gridState.firstVisibleItemIndex > 1) scope.launch { gridState.scrollToItem(1) }
                                 },
-                                text = {
-                                    Text(
-                                        when (entry) {
-                                            PerformerProfileTab.Feed -> stashString(R.string.performer_tab_feed)
-                                            PerformerProfileTab.Scenes -> stashString(R.string.performer_tab_scenes)
-                                            PerformerProfileTab.Photos -> stashString(R.string.performer_tab_photos)
-                                            PerformerProfileTab.Info -> stashString(R.string.performer_tab_info)
-                                        },
-                                        maxLines = 1,
-                                    )
-                                },
-                            )
+                            ) {
+                                Text(
+                                    when (entry) {
+                                        PerformerProfileTab.Feed -> stashString(R.string.performer_tab_feed)
+                                        PerformerProfileTab.Scenes -> stashString(R.string.performer_tab_scenes)
+                                        PerformerProfileTab.Photos -> stashString(R.string.performer_tab_photos)
+                                        PerformerProfileTab.Online -> stashString(R.string.performer_tab_online)
+                                        PerformerProfileTab.Info -> stashString(R.string.performer_tab_info)
+                                    },
+                                    modifier = Modifier.padding(vertical = 14.dp),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
                 }
@@ -457,7 +473,7 @@ fun PerformerProfileRoute(
                                         createdAt = item.createdAt,
                                     )
                                     GalleryPost(
-                                        post = HomeFeedItem.GalleryPost(feedGallery),
+                                        post = HomeFeedItem.GalleryPost(feedGallery, photos = item.images),
                                         images = FeedGalleryImages(images = item.images, hasMore = false),
                                         serverProfile = profile,
                                         tokens = tokens,
@@ -475,7 +491,7 @@ fun PerformerProfileRoute(
                                                 ),
                                             )
                                         },
-                                        onOpenGallery = { item.galleryId?.let(onOpenGallery) },
+                                        onOpenGallery = item.galleryId?.let { galleryId -> { onOpenGallery(galleryId) } },
                                         onOpenPerformer = { id -> if (id != performerId) onOpenPerformer(id) },
                                         onIdentify = if (senseInstalled == true) {
                                             { imageId -> identifyTarget = IdentifyTarget(EditableKind.Image, imageId ?: first.id) }
@@ -572,6 +588,16 @@ fun PerformerProfileRoute(
                         onRetry = viewModel.scenes::retry,
                     )
                 }
+
+                PerformerProfileTab.Online -> onlineItems(
+                    online = viewModel.online,
+                    downloads = downloads,
+                    videoSpan = sceneSpan,
+                    onOpenPage = { url ->
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                    },
+                    onOpenScene = { sceneId -> onOpenScene(sceneId, emptyList(), false) },
+                )
 
                 PerformerProfileTab.Info -> item(key = "info", span = fullSpan) {
                     when (val detail = viewModel.detailState) {
@@ -697,7 +723,7 @@ private fun androidx.compose.foundation.lazy.grid.LazyGridScope.pagedFooterItems
 }
 
 @Composable
-private fun ProfileEmptyText(text: String) {
+internal fun ProfileEmptyText(text: String) {
     Text(
         text = text,
         modifier = Modifier

@@ -1,6 +1,7 @@
 package gomeng.dev.stashplayer.feature.feed
 
 import gomeng.dev.stashplayer.core.model.FeedGallery
+import gomeng.dev.stashplayer.core.model.FeedPhoto
 import gomeng.dev.stashplayer.core.model.FeedScene
 import gomeng.dev.stashplayer.core.model.GalleryCardModel
 import gomeng.dev.stashplayer.core.model.SceneCardModel
@@ -33,6 +34,7 @@ class OlderFeedPagerTest {
         val pager = OlderFeedPager(
             FeedStream(5, FeedScene::createdAt, scenes::page),
             FeedStream(5, FeedGallery::createdAt, galleries::page),
+            FeedStream(5, FeedPhoto::createdAt) { FeedPage(emptyList(), 0) },
         )
 
         pager.loadMore()
@@ -43,10 +45,10 @@ class OlderFeedPagerTest {
         assertEquals(emptyList<String>(), firstGalleries.map { it.gallery.id })
 
         pager.loadMore()
-        assertEquals(listOf("g25"), pager.shown().second.map { it.gallery.id })
+        assertEquals(listOf("g25"), pager.shown().galleries.map { it.gallery.id })
 
         while (pager.hasMore) pager.loadMore()
-        assertEquals(30, pager.shown().first.size)
+        assertEquals(30, pager.shown().scenes.size)
         assertFalse(pager.hasMore)
     }
 
@@ -57,6 +59,7 @@ class OlderFeedPagerTest {
         val pager = OlderFeedPager(
             FeedStream(2, FeedScene::createdAt, scenes::page),
             FeedStream(2, FeedGallery::createdAt, galleries::page),
+            FeedStream(2, FeedPhoto::createdAt) { FeedPage(emptyList(), 0) },
         )
         pager.loadMore()
         val (shownScenes, shownGalleries) = pager.shown()

@@ -1,11 +1,14 @@
 package gomeng.dev.stashplayer.core.network
 
 import gomeng.dev.stashplayer.graphql.FeedGalleriesPageQuery
+import gomeng.dev.stashplayer.graphql.FeedPhotosPageQuery
 import gomeng.dev.stashplayer.graphql.FeedScenesPageQuery
 import gomeng.dev.stashplayer.core.model.FeedGallery
 import gomeng.dev.stashplayer.core.model.FeedPerformer
+import gomeng.dev.stashplayer.core.model.FeedPhoto
 import gomeng.dev.stashplayer.core.model.FeedScene
 import gomeng.dev.stashplayer.core.model.GalleryCardModel
+import gomeng.dev.stashplayer.core.model.GalleryImageModel
 import gomeng.dev.stashplayer.core.model.SceneCardModel
 import gomeng.dev.stashplayer.core.model.SceneCardTagChip
 import gomeng.dev.stashplayer.core.model.StashPerformerGender
@@ -29,6 +32,8 @@ enum class HomeFeedWindowField(val graphQlField: String) {
 internal val FEED_SCENES_PAGE_QUERY = FeedScenesPageQuery.OPERATION_DOCUMENT
 
 internal val FEED_GALLERIES_PAGE_QUERY = FeedGalleriesPageQuery.OPERATION_DOCUMENT
+
+internal val FEED_PHOTOS_PAGE_QUERY = FeedPhotosPageQuery.OPERATION_DOCUMENT
 
 /** One page of feed posts and the total they come from. */
 data class FeedPage<T>(val items: List<T>, val totalCount: Int)
@@ -111,6 +116,31 @@ internal fun parseHomeFeedGalleriesResponse(json: String, resolveUrl: (String) -
             performers = performers,
             createdAt = createdAt,
             paths = listOfNotNull(folder?.optTrimmedString("path")) + files.mapNotNull { it.optTrimmedString("path") },
+        )
+    }
+
+internal fun parseFeedPhotosResponse(json: String, resolveUrl: (String) -> String): List<FeedPhoto> =
+    parseGraphQlData(json).optJSONObject("findImages")?.optJSONArray("images").objects().mapNotNull { image ->
+        val id = image.optTrimmedString("id") ?: return@mapNotNull null
+        val createdAt = image.optTrimmedString("created_at") ?: return@mapNotNull null
+        val files = image.optJSONArray("visual_files").objects()
+        val file = files.firstOrNull()
+        val paths = image.optJSONObject("paths")
+        FeedPhoto(
+            image = GalleryImageModel(
+                id = id,
+                title = image.optTrimmedString("title") ?: file?.optTrimmedString("basename").orEmpty(),
+                thumbnailUrl = paths?.optTrimmedString("thumbnail")?.let(resolveUrl),
+                previewUrl = paths?.optTrimmedString("preview")?.let(resolveUrl),
+                imageUrl = paths?.optTrimmedString("image")?.let(resolveUrl),
+                width = file?.optIntOrNull("width"),
+                height = file?.optIntOrNull("height"),
+                fileName = file?.optTrimmedString("basename"),
+                createdAt = createdAt,
+            ),
+            performers = image.optJSONArray("performers").objects().mapNotNull { it.toFeedPerformerOrNull(resolveUrl) },
+            createdAt = createdAt,
+            paths = files.mapNotNull { it.optTrimmedString("path") },
         )
     }
 

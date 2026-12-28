@@ -1,7 +1,10 @@
 package gomeng.dev.stashplayer.screenshots
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -13,7 +16,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import gomeng.dev.stashplayer.core.network.OnlineVideo
 import gomeng.dev.stashplayer.core.network.StashSceneMarker
+import gomeng.dev.stashplayer.feature.performers.OnlineVideoCard
+import gomeng.dev.stashplayer.feature.performers.OnlineVideoStatus
 import gomeng.dev.stashplayer.core.player.PlayerExpandedStashAction
 import gomeng.dev.stashplayer.core.player.PlayerExpandedStashActionRowItem
 import gomeng.dev.stashplayer.core.player.PlayerExpandedStashActionVisualState
@@ -129,6 +135,23 @@ class CoreComponentScreenshotTest {
                     details = "Sample text for the screenshot.",
                 ),
             )
+        }
+    }
+
+    @Test
+    fun onlineVideoCards() = shot("online_video_cards") {
+        val video = OnlineVideo("k", "A title long enough to need the second line of the card", "https://example.org", null, durationText = "12:34", date = "2026-01-02", studio = "Studio")
+        Column(Modifier.width(368.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            listOf(
+                OnlineVideoStatus.InStash("1") to OnlineVideoStatus.Downloadable,
+                OnlineVideoStatus.Downloading(0.4f) to OnlineVideoStatus.PageOnly,
+                OnlineVideoStatus.Failed to OnlineVideoStatus.Downloaded,
+            ).forEach { (left, right) ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OnlineVideoCard(video, left, {}, {}, {}, Modifier.weight(1f))
+                    OnlineVideoCard(video.copy(title = "Short"), right, {}, {}, {}, Modifier.weight(1f))
+                }
+            }
         }
     }
 }

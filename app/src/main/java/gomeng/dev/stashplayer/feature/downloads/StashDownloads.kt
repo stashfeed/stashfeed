@@ -6,6 +6,7 @@ import gomeng.dev.stashplayer.core.network.DownloaderMetadata
 import gomeng.dev.stashplayer.core.network.DownloaderProgress
 import gomeng.dev.stashplayer.core.network.DownloaderSettings
 import gomeng.dev.stashplayer.core.network.LibraryDetails
+import gomeng.dev.stashplayer.core.network.OnlineStashId
 import gomeng.dev.stashplayer.core.network.RedditImagePost
 import gomeng.dev.stashplayer.core.network.RedditPostResolver
 import gomeng.dev.stashplayer.core.network.RedditStashAgent
@@ -62,6 +63,10 @@ data class StashDownload(
     val performers: List<String> = emptyList(),
     val tags: List<String> = emptyList(),
     val studio: String? = null,
+    /** Set when it was started from a performer's Online tab: she is linked to the new scene in any case. */
+    val performerId: String? = null,
+    /** The stash-box entry of the video, stored on the new scene. */
+    val stashId: OnlineStashId? = null,
     val phase: DownloadPhase = DownloadPhase.Starting,
     val progress: DownloaderProgress? = null,
     /** What the Reddit Stash Agent is doing right now, for downloads it handles. */
@@ -144,8 +149,12 @@ object StashDownloads {
         quality: String,
         metadata: DownloaderMetadata? = null,
         force: Boolean = false,
+        thumbnailUrl: String? = null,
+        performerId: String? = null,
+        stashId: OnlineStashId? = null,
     ) {
         val download = newDownload(url, title, quality, metadata)
+            .let { it.copy(thumbnailUrl = it.thumbnailUrl ?: thumbnailUrl, performerId = performerId, stashId = stashId) }
         _items.update { listOf(download) + it }
         save()
         launch(profile, download, force)
@@ -163,6 +172,8 @@ object StashDownloads {
             performers = old.performers,
             tags = old.tags,
             studio = old.studio,
+            performerId = old.performerId,
+            stashId = old.stashId,
         )
         _items.update { items -> items.map { if (it.id == id) fresh else it } }
         save()
@@ -443,9 +454,10 @@ object StashDownloads {
         return LibraryDetails(
             title = download.title,
             url = download.url,
-            performerIds = (listOfNotNull(redditPerformer) + performerIds).distinct(),
+            performerIds = (listOfNotNull(download.performerId, redditPerformer) + performerIds).distinct(),
             tagIds = runCatching { links.resolveTags(download.tags, settings.createTags) }.getOrDefault(emptyList()),
             studioId = runCatching { links.resolveStudio(download.studio, settings.createStudios) }.getOrNull(),
+            stashId = download.stashId,
         )
     }
 

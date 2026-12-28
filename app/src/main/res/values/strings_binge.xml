@@ -70,6 +70,8 @@
     <string name="home_feed_kind_reposts">Reposts</string>
     <string name="home_feed_kind_packs">Packs</string>
     <string name="home_feed_kind_galleries">Galleries</string>
+    <string name="home_feed_kind_photos">Photos</string>
+    <string name="home_feed_photo_kind">Photo</string>
     <string name="home_feed_kind_unidentified">Without performer</string>
     <string name="gender_female">Female</string>
     <string name="gender_male">Male</string>
@@ -235,4 +237,18 @@
     <string name="home_feed_older_end">That\'s everything.</string>
     <string name="performer_feed_photos_title">Photos · %1$s</string>
     <string name="detail_pane_placeholder">Pick something from the list.</string>
+    <string name="performer_tab_online">Online</string>
+    <string name="online_in_stash">In Stash</string>
+    <string name="online_play">Play</string>
+    <string name="online_download">Download</string>
+    <string name="online_download_failed">Try again</string>
+    <string name="online_downloaded">Downloaded</string>
+    <string name="online_downloading">Downloading</string>
+    <string name="online_open_page">Open page</string>
+    <string name="online_no_sources">No online source yet. Link this performer to a stash-box in Stash, or add a Pornhub or xHamster profile to the links.</string>
+    <string name="online_count">%1$d videos</string>
+    <string name="online_library_unknown">Could not check which ones are in Stash</string>
+    <string name="online_only_missing">Not in Stash</string>
+    <string name="online_empty">No videos found here.</string>
+    <string name="online_all_in_stash">All of these are in Stash already.</string>
 </resources>

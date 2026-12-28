@@ -1,6 +1,7 @@
 package gomeng.dev.stashplayer.feature.feed
 
 import androidx.compose.runtime.mutableStateMapOf
+import gomeng.dev.stashplayer.core.model.GalleryImageModel
 import gomeng.dev.stashplayer.core.model.StashSortDirection
 import gomeng.dev.stashplayer.core.network.StashGraphQlClient
 import gomeng.dev.stashplayer.core.network.StashServerProfile
@@ -20,6 +21,11 @@ internal class FeedGalleryImageStore(
     operator fun get(galleryId: String): FeedGalleryImages? = images[galleryId]
 
     fun clear() = images.clear()
+
+    /** Photos that are already known (a post of photos in no gallery), so nothing is requested for [id]. */
+    fun provide(id: String, photos: List<GalleryImageModel>) {
+        if (images[id]?.images != photos) images[id] = FeedGalleryImages(images = photos, hasMore = false)
+    }
 
     fun ensure(galleryId: String) {
         if (images[galleryId] == null) loadMore(galleryId)

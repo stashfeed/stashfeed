@@ -11,6 +11,7 @@ import gomeng.dev.stashplayer.core.model.FeedGallery
 import gomeng.dev.stashplayer.core.model.GalleryImageModel
 import gomeng.dev.stashplayer.core.model.SceneCardModel
 import gomeng.dev.stashplayer.core.model.StashSortDirection
+import gomeng.dev.stashplayer.core.model.FeedPhoto
 import gomeng.dev.stashplayer.core.model.FeedScene
 import gomeng.dev.stashplayer.core.model.HomeFeed
 import gomeng.dev.stashplayer.core.model.HomeFeedFilter
@@ -48,6 +49,7 @@ sealed interface HomeFeedState {
 private data class HomeFeedSource(
     val scenes: List<FeedScene>,
     val galleries: List<FeedGallery>,
+    val photos: List<FeedPhoto>,
     val windowStartDate: String,
 )
 
@@ -156,9 +158,12 @@ internal class HomeFeedViewModel : ViewModel() {
                         async { client.findHomeFeedGalleries(HomeFeedWindowField.CreatedAt, sinceTimestamp, criteria) },
                         async { client.findHomeFeedGalleries(HomeFeedWindowField.Date, sinceDate, criteria) },
                     )
+                    // Extra to scenes and galleries: the feed still loads when only this fails.
+                    val photos = async { runCatching { client.findHomeFeedPhotos(sinceTimestamp, criteria) }.getOrDefault(emptyList()) }
                     HomeFeedSource(
                         scenes = scenes.awaitAll().flatten(),
                         galleries = galleries.awaitAll().flatten(),
+                        photos = photos.await(),
                         windowStartDate = sinceDate,
                     )
                 }
@@ -178,7 +183,13 @@ internal class HomeFeedViewModel : ViewModel() {
         }
     }
 
-    private fun HomeFeedSource.toFeed(): HomeFeed = buildHomeFeed(scenes, galleries, settings, windowStartDate)
+    private fun HomeFeedSource.toFeed(): HomeFeed =
+        buildHomeFeed(scenes, galleries, settings, windowStartDate, photos).also { it.items.providePhotos() }
+
+    /** Photo posts bring their photos along; the carousel and full screen read them like a gallery's. */
+    private fun List<HomeFeedItem>.providePhotos() = forEach { item ->
+        if (item is HomeFeedItem.GalleryPost && item.photos != null) galleryStore.provide(item.gallery.gallery.id, item.photos)
+    }
 
     /** Starts the older timeline over: everything added before the window, newest first. */
     private fun startOlder(profile: StashServerProfile, before: String, criteria: Map<String, Any?>) {
@@ -191,6 +202,9 @@ internal class HomeFeedViewModel : ViewModel() {
             },
             galleries = FeedStream(HOME_FEED_OLDER_PAGE_SIZE, FeedGallery::createdAt) { page ->
                 client.findFeedGalleriesPage(HOME_FEED_OLDER_PAGE_SIZE, page, sceneFilter)
+            },
+            photos = FeedStream(HOME_FEED_OLDER_PAGE_SIZE, FeedPhoto::createdAt) { page ->
+                client.findFeedPhotosPage(HOME_FEED_OLDER_PAGE_SIZE, page, sceneFilter)
             },
         )
         olderItems = emptyList()
@@ -225,14 +239,16 @@ internal class HomeFeedViewModel : ViewModel() {
     /** Older posts go through the same settings (hidden kinds, ignored folders); none of them is a repost. */
     private fun rebuildOlder() {
         val pager = olderPager ?: return
-        val (scenes, galleries) = pager.shown()
+        val (scenes, galleries, photos) = pager.shown()
         val inWindow = source?.let { loaded -> loaded.scenes.map { it.scene.id }.toSet() + loaded.galleries.map { it.gallery.id } }.orEmpty()
         olderItems = buildHomeFeed(
             scenes = scenes.filterNot { it.scene.id in inWindow },
             galleries = galleries.filterNot { it.gallery.id in inWindow },
             settings = settings,
             windowStartDate = "",
+            photos = photos,
         ).items
+        olderItems.providePhotos()
     }
 
     /** Every scene in feed order (new, then older), so the player can continue through the feed. */

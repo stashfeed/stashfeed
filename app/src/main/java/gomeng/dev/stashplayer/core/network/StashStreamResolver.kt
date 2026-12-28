@@ -43,6 +43,7 @@ import gomeng.dev.stashplayer.core.model.SceneBulkDeleteResult
 import gomeng.dev.stashplayer.core.model.FeedGallery
 import gomeng.dev.stashplayer.core.model.StashSavedFilterMode
 import gomeng.dev.stashplayer.core.model.StashServerSavedFilter
+import gomeng.dev.stashplayer.core.model.FeedPhoto
 import gomeng.dev.stashplayer.core.model.FeedScene
 import gomeng.dev.stashplayer.core.model.PerformerDetailModel
 import gomeng.dev.stashplayer.core.model.PerformerListScope
@@ -605,6 +606,20 @@ class StashGraphQlClient(
         extraFilter: Map<String, Any?> = emptyMap(),
     ): List<FeedGallery> = collectAllFeedPages { page ->
         findFeedGalleriesPage(HOME_FEED_PAGE_SIZE, page, extraFilter + homeFeedWindowCriterion(field, since), sort = field.graphQlField)
+    }
+
+    /** Every photo in no gallery that was added after [since]. */
+    suspend fun findHomeFeedPhotos(since: String, extraFilter: Map<String, Any?> = emptyMap()): List<FeedPhoto> = collectAllFeedPages { page ->
+        findFeedPhotosPage(HOME_FEED_PAGE_SIZE, page, extraFilter + homeFeedWindowCriterion(HomeFeedWindowField.CreatedAt, since))
+    }
+
+    /** A page of photos (newest added first) that are in no gallery and match [imageFilter]. */
+    suspend fun findFeedPhotosPage(perPage: Int, page: Int, imageFilter: Map<String, Any?>): FeedPage<FeedPhoto> {
+        val json = execute(
+            FEED_PHOTOS_PAGE_QUERY,
+            mapOf("perPage" to perPage, "page" to page, "imageFilter" to imageFilter + ("is_missing" to "galleries")),
+        )
+        return FeedPage(parseFeedPhotosResponse(json, resolveUrl = profile::authenticatedUrl), parseFeedPageCount(json, "findImages"))
     }
 
     /** A page of feed scenes (newest added first) matching [sceneFilter]; used by a performer's profile feed. */

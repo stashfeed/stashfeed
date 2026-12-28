@@ -120,21 +120,27 @@ data class PerformerFeedMergeState(
     val sceneBuffer: List<PerformerFeedItem.Scene> = emptyList(),
     val galleryBuffer: List<PerformerFeedItem.Gallery> = emptyList(),
     val photoBuffer: List<PerformerFeedItem.Photos> = emptyList(),
+    val singlePhotoBuffer: List<PerformerFeedItem.Photos> = emptyList(),
     val nextScenePage: Int = 1,
     val nextGalleryPage: Int = 1,
     val nextPhotoPage: Int = 1,
+    val nextSinglePhotoPage: Int = 1,
     val scenesExhausted: Boolean = false,
     val galleriesExhausted: Boolean = false,
     /** Start exhausted to merge only scenes and galleries (as before loose photos existed). */
     val photosExhausted: Boolean = false,
+    /** Photos in no gallery at all; Stash can't return them together with the ones above. */
+    val singlePhotosExhausted: Boolean = false,
 ) {
     val isComplete: Boolean
-        get() = scenesExhausted && galleriesExhausted && photosExhausted &&
-            sceneBuffer.isEmpty() && galleryBuffer.isEmpty() && photoBuffer.isEmpty()
+        get() = scenesExhausted && galleriesExhausted && photosExhausted && singlePhotosExhausted &&
+            sceneBuffer.isEmpty() && galleryBuffer.isEmpty() && photoBuffer.isEmpty() && singlePhotoBuffer.isEmpty()
 
     val needsSceneFetch: Boolean get() = sceneBuffer.isEmpty() && !scenesExhausted
     val needsGalleryFetch: Boolean get() = galleryBuffer.isEmpty() && !galleriesExhausted
     val needsPhotoFetch: Boolean get() = photoBuffer.isEmpty() && !photosExhausted
+    val needsSinglePhotoFetch: Boolean get() = singlePhotoBuffer.isEmpty() && !singlePhotosExhausted
+    val needsFetch: Boolean get() = needsSceneFetch || needsGalleryFetch || needsPhotoFetch || needsSinglePhotoFetch
 
     /** [rawCount]: images on the server page before grouping, which decides whether more pages exist. */
     fun withPhotoPage(posts: List<PerformerFeedItem.Photos>, rawCount: Int, totalCount: Int, perPage: Int): PerformerFeedMergeState {
@@ -143,6 +149,16 @@ data class PerformerFeedMergeState(
             photoBuffer = photoBuffer + posts,
             nextPhotoPage = nextPhotoPage + 1,
             photosExhausted = rawCount == 0 || loadedSoFar >= totalCount,
+        )
+    }
+
+    /** Like [withPhotoPage], for photos that are in no gallery. */
+    fun withSinglePhotoPage(posts: List<PerformerFeedItem.Photos>, rawCount: Int, totalCount: Int, perPage: Int): PerformerFeedMergeState {
+        val loadedSoFar = (nextSinglePhotoPage - 1) * perPage + rawCount
+        return copy(
+            singlePhotoBuffer = singlePhotoBuffer + posts,
+            nextSinglePhotoPage = nextSinglePhotoPage + 1,
+            singlePhotosExhausted = rawCount == 0 || loadedSoFar >= totalCount,
         )
     }
 
@@ -170,7 +186,13 @@ data class PerformerFeedMergeState(
         val scenes = ArrayDeque(sceneBuffer)
         val galleries = ArrayDeque(galleryBuffer)
         val photos = ArrayDeque(photoBuffer)
-        val sources = listOf(scenes to scenesExhausted, galleries to galleriesExhausted, photos to photosExhausted)
+        val singlePhotos = ArrayDeque(singlePhotoBuffer)
+        val sources = listOf(
+            scenes to scenesExhausted,
+            galleries to galleriesExhausted,
+            photos to photosExhausted,
+            singlePhotos to singlePhotosExhausted,
+        )
         while (true) {
             // The newest head is certain only when every source either has a head or has nothing more.
             if (sources.any { (buffer, exhausted) -> buffer.isEmpty() && !exhausted }) break
@@ -178,6 +200,12 @@ data class PerformerFeedMergeState(
                 .maxByOrNull { (_, item) -> item.createdAt } ?: break
             output += next.first.removeFirst()
         }
-        return copy(emitted = output, sceneBuffer = scenes.toList(), galleryBuffer = galleries.toList(), photoBuffer = photos.toList())
+        return copy(
+            emitted = output,
+            sceneBuffer = scenes.toList(),
+            galleryBuffer = galleries.toList(),
+            photoBuffer = photos.toList(),
+            singlePhotoBuffer = singlePhotos.toList(),
+        )
     }
 }

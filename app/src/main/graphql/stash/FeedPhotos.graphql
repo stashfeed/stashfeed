@@ -1,0 +1,14 @@
+# Photos for the Home feed, newest added first; the filter limits them to those in no gallery.
+query FeedPhotosPage($perPage: Int!, $page: Int!, $imageFilter: ImageFilterType) {
+  findImages(filter: { per_page: $perPage, page: $page, sort: "created_at", direction: DESC }, image_filter: $imageFilter) {
+    count
+    images {
+      id
+      title
+      created_at
+      paths { thumbnail preview image }
+      visual_files { ... on ImageFile { basename path width height } ... on VideoFile { basename path width height } }
+      performers { id name image_path gender favorite }
+    }
+  }
+}

@@ -129,4 +129,25 @@ class HomeFeedBuilderTest {
         assertEquals(listOf("scene:a", "scene:c"), sections.unseen.map { it.key })
         assertEquals(listOf("scene:b"), sections.seen.map { it.key })
     }
+
+    @Test
+    fun singlePhotosBecomePostsPerDayAndPerson() {
+        fun photo(id: String, date: String, vararg people: String, path: String = "/lib/$id.jpg") =
+            FeedPhoto(GalleryImageModel(id, id), people.map { FeedPerformer(it, it) }, date, listOf(path))
+        val photos = listOf(
+            photo("1", "2026-09-10T08:00:00Z", "a"),
+            photo("2", "2026-09-10T09:00:00Z", "a"),
+            photo("3", "2026-09-10T10:00:00Z", "b"),
+            photo("4", "2026-09-09T10:00:00Z", "a"),
+            photo("5", "2026-09-09T11:00:00Z"),
+            photo("6", "2026-09-09T12:00:00Z", "a", path = "/lib/screens/6.jpg"),
+        )
+        val posts = buildHomeFeed(emptyList(), emptyList(), HomeFeedSettings(), "2026-09-01", photos).items.map { it as HomeFeedItem.GalleryPost }
+        assertEquals(listOf("photos:3", "photos:2", "photos:4"), posts.map { it.key })
+        assertEquals(listOf("2", "1"), posts[1].photos?.map { it.id })
+        assertEquals(2, posts[1].gallery.gallery.imageCount)
+
+        val hidden = HomeFeedSettings(hiddenKinds = setOf(HomeFeedKind.Photos))
+        assertEquals(emptyList<HomeFeedItem>(), buildHomeFeed(emptyList(), emptyList(), hidden, "2026-09-01", photos).items)
+    }
 }

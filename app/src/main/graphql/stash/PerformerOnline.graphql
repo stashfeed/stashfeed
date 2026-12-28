@@ -1,0 +1,16 @@
+# Where a performer's videos can be found online: her stash-box IDs and links, and the boxes Stash is set up with.
+query PerformerOnlineSources($id: ID!) {
+  findPerformer(id: $id) { urls stash_ids { endpoint stash_id } }
+  configuration { general { stashBoxes { endpoint name api_key } } }
+}
+
+# Which of the videos found online are in the library already.
+query OnlineScenesByUrl($pattern: String!) {
+  findScenes(scene_filter: { url: { value: $pattern, modifier: MATCHES_REGEX } }, filter: { per_page: -1 }) { scenes { id urls } }
+}
+
+query OnlineScenesByStashId($endpoint: String!, $ids: [String]!) {
+  findScenes(scene_filter: { stash_ids_endpoint: { endpoint: $endpoint, stash_ids: $ids, modifier: EQUALS } }, filter: { per_page: -1 }) {
+    scenes { id stash_ids { endpoint stash_id } }
+  }
+}

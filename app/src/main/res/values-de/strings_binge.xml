@@ -62,6 +62,8 @@
     <string name="home_feed_kind_reposts">Reposts</string>
     <string name="home_feed_kind_packs">Pakete</string>
     <string name="home_feed_kind_galleries">Galerien</string>
+    <string name="home_feed_kind_photos">Fotos</string>
+    <string name="home_feed_photo_kind">Foto</string>
     <string name="home_feed_kind_unidentified">Ohne Performer</string>
     <string name="gender_female">Weiblich</string>
     <string name="gender_male">Männlich</string>
@@ -219,4 +221,18 @@
     <string name="home_feed_older_end">Das war alles.</string>
     <string name="performer_feed_photos_title">Fotos · %1$s</string>
     <string name="detail_pane_placeholder">Wähle links etwas aus.</string>
+    <string name="performer_tab_online">Online</string>
+    <string name="online_in_stash">In Stash</string>
+    <string name="online_play">Abspielen</string>
+    <string name="online_download">Laden</string>
+    <string name="online_download_failed">Nochmal</string>
+    <string name="online_downloaded">Geladen</string>
+    <string name="online_downloading">Lädt</string>
+    <string name="online_open_page">Seite öffnen</string>
+    <string name="online_no_sources">Noch keine Online-Quelle. Verknüpfe die Person in Stash mit einer Stash-Box oder trage ein Pornhub- oder xHamster-Profil bei den Links ein.</string>
+    <string name="online_count">%1$d Videos</string>
+    <string name="online_library_unknown">Abgleich mit Stash nicht möglich</string>
+    <string name="online_only_missing">Nicht in Stash</string>
+    <string name="online_empty">Hier wurden keine Videos gefunden.</string>
+    <string name="online_all_in_stash">Alle sind schon in Stash.</string>
 </resources>
